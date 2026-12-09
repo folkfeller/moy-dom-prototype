@@ -34,7 +34,7 @@ function imv(s) {
       <span class="knob" style="left:${knob}"><img src="${A("drag-dots.svg")}" alt=""></span>
     </div>
     <div class="imv-status">
-      <button class="card" data-toast="Что учитываем в оценке — экран в разработке">
+      <button class="card" data-set='{"sheet":"accuracy"}'>
         <span class="h40">Высокая<br>точность</span>
         <span class="lnk m20">Что учитываем <img src="${A("chevron-right-s.svg")}" alt=""></span>
         <img class="ico" src="${A("circular-check.svg")}" alt="">
@@ -47,6 +47,48 @@ function imv(s) {
     </div>
   </section>`;
 }
+
+// Шторка «Высокая точность»: что учитываем в оценке (макет 7232:167997)
+const ACC_FILTERS = ["Продать", "3 комнаты", "Площадь 87,4 м²", "Косметический ремонт", "7 этаж", "16 этажей", "ул. Новоче... 17 к 3"];
+const ACC_SNIPPETS = [
+  ["snip-1.jpg", "14 530 000 ₽", "4-к. квартира, 406,3 м², 4 / 6 эт."],
+  ["snip-2.jpg", "14 530 000 ₽", "4-к. квартира, 406,3 м², 4 / 6 эт."],
+  ["snip-3.jpg", "16 200 000 ₽", "4-к. квартира, 112 м², 7 / 16 эт."],
+  ["snip-4.jpg", "13 900 000 ₽", "3-к. квартира, 87 м², 5 / 12 эт."],
+];
+const ACC_FACTORS = [
+  ["pin", "Расположение и*район", "Сравниваем с квартирами в том же районе и рядом с теми же станциями метро."],
+  ["apartment", "Площадь", "Учитываем общую площадь — 87,4 м² — и цену квадратного метра у похожих квартир."],
+  ["brush", "Ремонт", "Косметический ремонт: сравниваем с квартирами в похожем состоянии."],
+  ["bed", "Количество комнат", "3 комнаты — берём в расчёт квартиры с тем же числом комнат."],
+  ["camera", "Фотографии", "По фотографиям уточняем состояние квартиры и ремонта."],
+  ["height", "На*каком этаже квартира", "7 этаж: первые и последние этажи обычно стоят дешевле."],
+  ["building", "Количество этажей в*доме", "16 этажей: учитываем тип и высоту дома."],
+  ["items", "Похожие объявления", "579 похожих объявлений за последние 3 месяца."],
+];
+SHEETS.accuracy = () => `<div class="bs-dim" data-set='{"sheet":""}'></div>
+  <section class="bs acc" role="dialog" aria-label="Высокая точность">
+    <i class="grabber"></i>
+    <button class="bs-close" data-set='{"sheet":""}' aria-label="Закрыть"><img src="${A("close.svg")}" alt=""></button>
+    <div class="bs-scroll">
+      <header class="acc-head">
+        <img class="acc-ring" src="${A("circular-check.svg")}" alt="">
+        <div><div class="h30">Высокая точность</div><p class="m20">Оцениваем по 7 параметрам</p></div>
+      </header>
+      <div class="chips scroll acc-filters">${ACC_FILTERS.map((t) => `<button class="chip" data-toast="Изменить параметр — в разработке">${t}<img class="dd" src="${A("acc/expand.svg")}" alt=""></button>`).join("")}</div>
+      <div class="h40 acc-h">Сравнили с 579 похожими</div>
+      <div class="acc-snips">${ACC_SNIPPETS.map(([img, price, title]) => `<button class="acc-snip" data-toast="Объявление — в разработке">
+          <img src="${A("acc/" + img)}" alt="">
+          <b>${price}</b><span class="m20">${title}</span><span class="metro m20"><i></i>Домодедовская</span>
+        </button>`).join("")}</div>
+      <div class="h40 acc-h">${nb("Что влияет на*оценку")}</div>
+      <div class="acc-list">${ACC_FACTORS.map(([ic, t, d]) => `<div class="acc-row" data-acc role="button" tabindex="0" aria-expanded="false">
+          <div class="acc-line"><img class="acc-ico" src="${A("acc/" + ic + ".svg")}" alt=""><span class="m20">${nb(t)}</span><img class="acc-chev" src="${A("acc/expand.svg")}" alt=""><span class="acc-ok"><img src="${A("acc/check.svg")}" alt="Учтено"></span></div>
+          <p class="acc-more m20">${nb(d)}</p>
+        </div>`).join("")}</div>
+    </div>
+    <div class="bs-foot"><button class="btn primary" data-toast="Оценка эксперта — в разработке">Получить оценку эксперта</button></div>
+  </section>`;
 
 // «Продать выгоднее» — два состояния: Комфортная сделка / Самостоятельно
 function sellBetter(s) {

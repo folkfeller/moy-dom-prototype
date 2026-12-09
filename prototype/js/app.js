@@ -20,7 +20,9 @@ const DEFAULT_STATE = {
   repairPhoto: false,
   brigades: [],
   services: ["prep", "floor"],
+  sheet: "",             // открытая шторка поверх экрана (accuracy — «Высокая точность»)
 };
+const SHEETS = {};
 
 let state = load();
 function load() {
@@ -40,6 +42,7 @@ function go(id) {
 }
 
 let currentId = null;
+let sheetNav = false; // переход из пульта сразу в состояние с открытой шторкой
 function render(keepScroll = false) {
   const id = (location.hash.replace(/^#\/?/, "") || (state.onboarded ? "home" : "start")).split("?")[0];
   const def = SCREENS[id] || SCREENS.start;
@@ -51,6 +54,14 @@ function render(keepScroll = false) {
   root.className = "screen" + (def.dark ? " dark" : "");
   root.innerHTML = def.html(state);
   phone.prepend(root);
+  phone.querySelectorAll(".bs-wrap").forEach((n) => n.remove());
+  if (SHEETS[state.sheet]) {
+    const wrap = document.createElement("div");
+    wrap.className = "bs-wrap" + (currentId === id && def._sheetWas === state.sheet ? "" : " enter");
+    wrap.innerHTML = SHEETS[state.sheet](state);
+    phone.append(wrap);
+  }
+  def._sheetWas = state.sheet;
   phone.classList.toggle("dark-ui", !!def.dark);
   phone.classList.toggle("no-ind", !!def.noInd);
   root.scrollTop = scroll;
@@ -64,10 +75,11 @@ function render(keepScroll = false) {
 const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Мой дом", "Примерить ремонт"];
 const VARIANTS = {
   home: [
-    ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true }],
-    ["Главная: после продажи", { tab: "sell", sold: true, goal: "sell", onboarded: true }],
-    ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true }],
-    ["Главная: владеть", { tab: "own", goal: "own", onboarded: true }],
+    ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "" }],
+    ["Высокая точность", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "accuracy" }],
+    ["Главная: после продажи", { tab: "sell", sold: true, goal: "sell", onboarded: true, sheet: "" }],
+    ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, sheet: "" }],
+    ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "" }],
   ],
   "rr-editor": [
     ["Редактор: генерация", { rrPhase: "loading", rrCost: false }],
@@ -90,7 +102,7 @@ function activeIndex(list, id) { return list.findIndex((e) => isOn(e, id)); }
 
 function openEntry(e) {
   if (!e) return;
-  if (e.patch) { state = { ...state, ...e.patch }; save(); }
+  if (e.patch) { state = { ...state, ...e.patch }; save(); sheetNav = !!state.sheet && location.hash !== "#/" + e.id; }
   if (location.hash === "#/" + e.id) render(); else go(e.id);
 }
 function step(dir) {
@@ -110,7 +122,10 @@ function buildThumbs() {
     if (e.group !== g) { if (g) html += "</div>"; g = e.group; html += `<h2>${g}</h2><div class="pgrid">`; }
     const def = SCREENS[e.id];
     let inner = "";
-    try { inner = def.html({ ...state, ...(e.patch || {}) }); } catch { inner = ""; }
+    try {
+      const st = { ...state, ...(e.patch || {}) };
+      inner = def.html(st) + (e.patch && SHEETS[e.patch.sheet] ? `<div class="bs-wrap">${SHEETS[e.patch.sheet](st)}</div>` : "");
+    } catch { inner = ""; }
     html += `<div class="thumb" role="button" tabindex="0" data-i="${i}" title="${e.title}"><div class="mini"><div class="scale"><div class="screen${def.dark ? " dark" : ""}">${inner}</div></div></div><span>${e.title}</span></div>`;
   });
   box.innerHTML = html + (g ? "</div>" : "");
@@ -155,7 +170,9 @@ function applyDevice() {
   if (d) d.dataset.color = localStorage.getItem("moydom-device") || "silver";
 }
 function fitDevice() {
-  const k = Math.min(1, (innerHeight - 48) / 906);
+  // В узком окне рамка делит ширину с пультом: оставляем пульту не меньше 220px
+  const kw = innerWidth <= 860 ? (innerWidth - 32 - 16 - 220) / 438 : 1;
+  const k = Math.max(0.5, Math.min(1, (innerHeight - 48) / 906, kw));
   document.documentElement.style.setProperty("--k", k.toFixed(3));
   // На телефоне экран в макетной ширине 375 масштабируется под ширину устройства целиком
   document.documentElement.style.setProperty("--m", (innerWidth / 375).toFixed(4));
@@ -194,6 +211,8 @@ document.addEventListener("click", (e) => {
     inp.value = ""; inp.focus(); inp.dispatchEvent(new Event("input", { bubbles: true }));
     return;
   }
+  const acc = e.target.closest("[data-acc]");
+  if (acc && acc.closest(".phone")) { acc.classList.toggle("open"); acc.setAttribute("aria-expanded", acc.classList.contains("open")); return; }
   const el = e.target.closest("[data-go],[data-toast],[data-set]");
   if (!el || !el.closest(".phone")) return;
   if (el.dataset.set) {
@@ -201,7 +220,7 @@ document.addEventListener("click", (e) => {
     set(patch);
   }
   if (el.dataset.toast) toast(el.dataset.toast);
-  if (el.dataset.go) go(el.dataset.go);
+  if (el.dataset.go) { if (state.sheet) { state.sheet = ""; save(); } go(el.dataset.go); }
 });
 
 // Крестик в поле виден, только когда в поле что-то введено
@@ -239,7 +258,12 @@ document.addEventListener("focusout", (e) => {
   if (e.target.matches?.("[data-suggest]")) setTimeout(() => { const box = e.target.closest(".addr-field")?.querySelector(".suggest"); if (box) box.hidden = true; }, 0);
 });
 
-window.addEventListener("hashchange", () => render());
+// Шторка живёт поверх своего экрана: при переходе на другой экран закрываем её
+window.addEventListener("hashchange", () => {
+  if (state.sheet && !sheetNav) { state.sheet = ""; save(); }
+  sheetNav = false;
+  render();
+});
 window.addEventListener("DOMContentLoaded", () => {
   const pult = document.querySelector(".pult");
   pult.addEventListener("click", (e) => {
