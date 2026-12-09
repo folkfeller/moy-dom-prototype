@@ -29,11 +29,13 @@ const DEFAULT_STATE = {
 };
 const SHEETS = {};
 
+const NO_DATA_RESET = { imvData: "ok", blocks: "ok" };
 let state = load();
 function load() {
   // ?s={...} в адресе подставляет состояние (для скриншотов и ссылок на конкретный вариант)
   const q = new URLSearchParams(location.search).get("s");
-  try { return { ...DEFAULT_STATE, ...JSON.parse(q || localStorage.getItem("moydom-state") || "{}") }; }
+  // Состояния «без данных» (загрузка, пусто, ошибка) включаются только из пульта и не переживают перезагрузку
+  try { return { ...DEFAULT_STATE, ...JSON.parse(q || localStorage.getItem("moydom-state") || "{}"), ...(q ? {} : NO_DATA_RESET) }; }
   catch { return { ...DEFAULT_STATE }; }
 }
 function save() { try { localStorage.setItem("moydom-state", JSON.stringify(state)); } catch {} }
@@ -47,7 +49,8 @@ function go(id) {
 }
 
 let currentId = null;
-let sheetNav = false; // переход из пульта сразу в состояние с открытой шторкой
+let sheetNav = false;
+let keepData = false; // переход из пульта сразу в состояние без данных — не сбрасывать его // переход из пульта сразу в состояние с открытой шторкой
 function render(keepScroll = false) {
   const id = (location.hash.replace(/^#\/?/, "") || (state.onboarded ? "home" : "start")).split("?")[0];
   const def = SCREENS[id] || SCREENS.start;
@@ -278,7 +281,9 @@ document.addEventListener("focusout", (e) => {
 // Шторка живёт поверх своего экрана: при переходе на другой экран закрываем её
 window.addEventListener("hashchange", () => {
   if (state.sheet && !sheetNav) { state.sheet = ""; save(); }
-  sheetNav = false;
+  // При переходе по сценарию оценка и ленты всегда с данными; другие состояния — только из пульта
+  if (!keepData && (state.imvData !== "ok" || state.blocks !== "ok")) { state = { ...state, ...NO_DATA_RESET }; save(); thumbsBuilt = false; }
+  sheetNav = false; keepData = false;
   render();
 });
 // Мобильный пульт: шторка сверху. Открывается нажатием на язычок или протягиванием вниз,
@@ -321,7 +326,10 @@ window.addEventListener("DOMContentLoaded", () => {
     else if (b.dataset.ctl) {
       const patch = JSON.parse(b.dataset.ctl);
       // Цель и продажа меняют главную — переходим на неё; остальные переключатели меняют текущий экран
-      const toHome = "goal" in patch || "sold" in patch;
+      // Состояния оценки и лент видны на главной (оценка — ещё и на старте): с других экранов ведём туда
+      const onImvScreen = ["#/home", "#/start"].includes(location.hash) && !("blocks" in patch && location.hash === "#/start");
+      const toHome = "goal" in patch || "sold" in patch || (["imvGoal", "imvData", "acc", "blocks"].some((k) => k in patch) && !onImvScreen);
+      keepData = toHome && location.hash !== "#/home";
       state = { ...state, ...patch, ...(toHome ? { onboarded: true } : {}) }; save(); thumbsBuilt = false;
       if (!toHome || location.hash === "#/home") render(); else go("home");
     }
