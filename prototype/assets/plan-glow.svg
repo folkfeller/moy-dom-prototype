@@ -1,0 +1,25 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="343" height="134" viewBox="0 0 343 134" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Glow" clip-path="url(#clip0_0_655)">
+<g id="Ellipse 3130" opacity="0.5" filter="url(#filter0_f_0_655)">
+<ellipse cx="-104" cy="-54.5196" rx="92" ry="53.2059" fill="#6CF68D"/>
+</g>
+<g id="Ellipse 3131" filter="url(#filter1_f_0_655)">
+<ellipse cx="432.663" cy="250.922" rx="62.6635" ry="67" fill="#6CF68D"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_0_655" x="-296" y="-207.725" width="384" height="306.412" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="50" result="effect1_foregroundBlur_0_655"/>
+</filter>
+<filter id="filter1_f_0_655" x="270" y="83.9216" width="325.327" height="334" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="50" result="effect1_foregroundBlur_0_655"/>
+</filter>
+<clipPath id="clip0_0_655">
+<rect width="343" height="134" fill="white"/>
+</clipPath>
+</defs>
+</svg>

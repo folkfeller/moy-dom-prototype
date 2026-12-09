@@ -1,0 +1,156 @@
+/* Мой дом — прототип. Токены и базовые компоненты по макетам Figma (файл «DAU в RRE»). */
+
+@font-face { font-family: "Manrope"; font-weight: 400; font-display: swap; src: url("../fonts/manrope-cyrillic-400-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Manrope"; font-weight: 400; font-display: swap; src: url("../fonts/manrope-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+20BD, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Manrope"; font-weight: 500; font-display: swap; src: url("../fonts/manrope-cyrillic-500-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Manrope"; font-weight: 500; font-display: swap; src: url("../fonts/manrope-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+20BD, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Manrope"; font-weight: 600; font-display: swap; src: url("../fonts/manrope-cyrillic-600-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Manrope"; font-weight: 600; font-display: swap; src: url("../fonts/manrope-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+20BD, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Manrope"; font-weight: 700; font-display: swap; src: url("../fonts/manrope-cyrillic-700-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Manrope"; font-weight: 700; font-display: swap; src: url("../fonts/manrope-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+20BD, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Manrope"; font-weight: 800; font-display: swap; src: url("../fonts/manrope-cyrillic-800-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Manrope"; font-weight: 800; font-display: swap; src: url("../fonts/manrope-latin-800-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+20BD, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  --bg-page: #fff;
+  --bg-default: #f2f1f0;
+  --bg-badge: #ebeae8;
+  --bg-inverse: #141414;
+  --text: #000;
+  --text-secondary: #757575;
+  --text-disabled: #a3a3a3;
+  --text-success: #00b253;
+  --border-success: #02d15c;
+  --btn-primary: #141414;
+  --accent-blue: #00aaff;
+  --violet: #965eeb;
+  --hero: #564637;
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-s: 12px;
+  --r-m: 16px;
+  --r-l: 24px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  font-size: 15px; line-height: 20px;
+  color: var(--text);
+  background: #e9e7e4;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit; }
+img { display: block; max-width: none; }
+p { margin: 0; }
+h1, h2, h3, h4 { margin: 0; font-weight: inherit; }
+
+/* Типографика (имена стилей из Figma) */
+.h20 { font-size: 26px; line-height: 30px; font-weight: 800; }
+.h25 { font-size: 24px; line-height: 28px; font-weight: 800; }
+.h30 { font-size: 22px; line-height: 26px; font-weight: 800; }
+.h40 { font-size: 18px; line-height: 22px; font-weight: 700; }
+.h50 { font-size: 16px; line-height: 20px; font-weight: 800; }
+.m20 { font-size: 15px; line-height: 20px; }
+.s20 { font-size: 13px; line-height: 16px; }
+.xs  { font-size: 11px; line-height: 14px; }
+.sec { color: var(--text-secondary); }
+.ok { color: var(--text-success); }
+.b { font-weight: 700; }
+
+/* ---------- Оболочка: телефон + карта экранов ---------- */
+.stage { min-height: 100%; display: flex; justify-content: center; align-items: flex-start; gap: 32px; padding: 24px; }
+.phone {
+  position: relative; width: 375px; height: 812px; flex: none;
+  background: var(--bg-page); border-radius: 44px; overflow: hidden;
+  box-shadow: 0 0 0 10px #1c1c1c, 0 30px 80px rgba(0,0,0,.35);
+}
+.screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; background: var(--bg-page); }
+.screen::-webkit-scrollbar { display: none; }
+.screen.dark { background: #000; color: #fff; }
+.home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #000; z-index: 50; pointer-events: none; }
+.dark-ui .home-ind { background: #fff; }
+
+.map { width: 300px; flex: none; position: sticky; top: 24px; font-size: 13px; line-height: 18px; max-height: calc(100vh - 48px); overflow: auto; }
+.map h1 { font-size: 20px; line-height: 24px; font-weight: 800; margin-bottom: 4px; }
+.map .hint { color: var(--text-secondary); margin-bottom: 16px; }
+.map h2 { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); margin: 16px 0 6px; }
+.map a { display: block; color: var(--text); text-decoration: none; padding: 5px 10px; border-radius: 10px; }
+.map a:hover { background: rgba(0,0,0,.06); }
+.map a.on { background: #141414; color: #fff; }
+.map .reset { margin-top: 16px; color: var(--text-secondary); text-decoration: underline; }
+
+@media (max-width: 760px) {
+  body { background: #fff; }
+  .stage { padding: 0; display: block; }
+  .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .map { display: none; }
+}
+
+/* ---------- Статус-бар и навбар ---------- */
+.statusbar { position: relative; height: 44px; flex: none; }
+.statusbar .time { position: absolute; left: 21px; top: 14px; width: 40px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -.24px; }
+.statusbar .sb-r { position: absolute; right: 10px; top: 16px; display: flex; gap: 2px; align-items: center; }
+.statusbar.inv { color: #fff; }
+.statusbar.inv .sb-icons img { filter: none; }
+.statusbar:not(.inv) .sb-icons img { filter: invert(1); }
+.sb-icons { position: absolute; right: 10px; top: 16px; height: 14px; width: 80px; }
+.sb-icons img { position: absolute; top: 0; height: 14px; }
+
+.navbar { position: relative; height: 52px; display: flex; align-items: center; justify-content: center; flex: none; }
+.navbar .nb-left, .navbar .nb-right { position: absolute; top: 6px; width: 40px; height: 40px; display: grid; place-items: center; }
+.navbar .nb-left { left: 6px; }
+.navbar .nb-right { right: 6px; }
+.navbar .nb-title { font-size: 16px; line-height: 20px; font-weight: 700; }
+.icon { width: 24px; height: 24px; }
+.inv-icon { filter: invert(1); }
+
+/* ---------- Кнопки ---------- */
+.btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 52px; padding: 15px 20px 17px; border-radius: 16px; font-size: 16px; line-height: 20px; font-weight: 500; background: var(--bg-default); color: var(--text); }
+.btn.primary { background: var(--btn-primary); color: #fff; }
+.btn.s { min-height: 36px; width: auto; padding: 8px 14px 9px; border-radius: 12px; font-size: 15px; line-height: 20px; }
+.btn.m { min-height: 44px; padding: 11px 18px 13px; border-radius: 14px; font-size: 15px; }
+.btn.white { background: #fff; }
+.btn.overlay { background: rgba(255,255,255,.95); border-radius: 100px; }
+.btn.violet { background: #965eeb; color: #fff; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn:active { transform: scale(.98); }
+
+.chip { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 9px 14px 11px; border-radius: 12px; background: var(--bg-default); font-size: 13px; line-height: 16px; white-space: nowrap; border: 2px solid transparent; }
+.chip.on { border-color: #000; padding: 7px 12px 9px; border-width: 2px; }
+.chip.ml { min-height: 44px; font-size: 15px; line-height: 20px; padding: 11px 16px 13px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.chips.scroll::-webkit-scrollbar { display: none; }
+
+.badge { display: inline-flex; align-items: center; padding: 3px 8px 5px; border-radius: 48px; font-size: 13px; line-height: 16px; background: #fff; white-space: nowrap; }
+.badge.dark { background: var(--bg-inverse); color: #fff; }
+.badge.green { background: #02d15c; color: #fff; }
+
+.arrow-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--btn-primary); display: grid; place-items: center; flex: none; }
+.arrow-dot img { width: 14px; height: 20px; }
+
+/* ---------- Раскладка экрана ---------- */
+.col { padding: 0 16px; }
+.sec-title { display: flex; align-items: center; gap: 8px; }
+.sec-title .arrow-dot { width: 21px; height: 21px; }
+.sec-title .arrow-dot img { width: 12px; height: 18px; }
+.block { padding-bottom: 40px; }
+.card { background: var(--bg-default); border-radius: var(--r-l); position: relative; overflow: hidden; }
+.compensate { margin-left: -6px; margin-right: -6px; }
+.hscroll { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; }
+.hscroll::-webkit-scrollbar { display: none; }
+.hscroll > * { scroll-snap-align: start; flex: none; }
+
+.sticky-bottom { position: sticky; bottom: 0; padding: 12px 16px 34px; background: linear-gradient(rgba(255,255,255,0), #fff 18px); z-index: 20; }
+
+/* ---------- Тост ---------- */
+.toast { position: absolute; left: 16px; right: 16px; bottom: 100px; z-index: 60; background: #141414; color: #fff; border-radius: 16px; padding: 14px 16px 16px; font-size: 15px; line-height: 20px; opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none; }
+.toast.show { opacity: 1; transform: none; }
+
+/* ---------- Нижний лист ---------- */
+.sheet-wrap { position: absolute; inset: 0; z-index: 70; background: rgba(0,0,0,.4); display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.sheet-wrap.show { opacity: 1; pointer-events: auto; }
+.sheet { width: 100%; background: #fff; border-radius: 28px 28px 0 0; padding: 8px 16px 34px; transform: translateY(40px); transition: transform .25s; max-height: 92%; overflow: auto; }
+.sheet-wrap.show .sheet { transform: none; }
+.sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: #d9d9d9; margin: 0 auto 16px; }
