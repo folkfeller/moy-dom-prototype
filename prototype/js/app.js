@@ -64,7 +64,15 @@ function render(keepScroll = false) {
   root.className = "screen" + (def.dark ? " dark" : "");
   root.innerHTML = def.html(state);
   phone.prepend(root);
-  phone.querySelectorAll(".bs-wrap").forEach((n) => n.remove());
+  phone.querySelectorAll(".bs-wrap, .floating.pinned").forEach((n) => n.remove());
+  // Нижняя панель с кнопками всегда пришита к низу экрана телефона: выносим её из прокрутки,
+  // а экрану добавляем отступ снизу на её высоту (sticky внутри масштаба вёл себя нестабильно)
+  const fl = root.querySelector(".floating");
+  if (fl) {
+    fl.classList.add("pinned"); phone.append(fl);
+    const pad = () => { const last = root.firstElementChild; if (last) last.style.paddingBottom = fl.offsetHeight + "px"; };
+    pad(); requestAnimationFrame(pad);
+  }
   if (SHEETS[state.sheet]) {
     const wrap = document.createElement("div");
     wrap.className = "bs-wrap" + (currentId === id && def._sheetWas === state.sheet ? "" : " enter");
@@ -131,21 +139,36 @@ function buildThumbs() {
   let html = "", g = null;
   list.forEach((e, i) => {
     if (e.group !== g) { if (g) html += "</div>"; g = e.group; html += `<h2>${g}</h2><div class="pgrid">`; }
-    const def = SCREENS[e.id];
-    let inner = "";
-    try {
-      const st = { ...state, ...(e.patch || {}) };
-      inner = def.html(st) + (e.patch && SHEETS[e.patch.sheet] ? `<div class="bs-wrap">${SHEETS[e.patch.sheet](st)}</div>` : "");
-    } catch { inner = ""; }
-    html += `<div class="thumb" role="button" tabindex="0" data-i="${i}" title="${e.title}"><div class="mini"><div class="scale"><div class="screen${def.dark ? " dark" : ""}">${inner}</div></div></div><span>${e.title}</span></div>`;
+    html += `<div class="thumb" role="button" tabindex="0" data-i="${i}" title="${e.title}"><div class="mini">${thumbScale(e.id, { ...state, ...(e.patch || {}) })}</div><span>${e.title}</span></div>`;
   });
   box.innerHTML = html + (g ? "</div>" : "");
+  box.querySelectorAll(".mini .scale").forEach(pinThumb);
   box.querySelectorAll(".thumb").forEach((b) => {
     b.addEventListener("click", () => openEntry(list[+b.dataset.i]));
     b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openEntry(list[+b.dataset.i]); } });
   });
   scaleThumbs();
   thumbsBuilt = true;
+}
+// Превью повторяет телефон: экран, нижняя панель у низа, шторка поверх, полоска iPhone
+function thumbScale(id, st) {
+  const def = SCREENS[id];
+  let inner = "", sheet = "";
+  try { inner = def.html(st); sheet = SHEETS[st.sheet] ? `<div class="bs-wrap">${SHEETS[st.sheet](st)}</div>` : ""; } catch { inner = ""; }
+  return `<div class="scale${def.dark ? " dark-ui" : ""}"><div class="screen${def.dark ? " dark" : ""}">${inner}</div>${sheet}${def.noInd ? "" : `<i class="home-ind"></i>`}</div>`;
+}
+function pinThumb(sc) {
+  const fl = sc.querySelector(".screen .floating");
+  if (fl) { fl.classList.add("pinned"); sc.insertBefore(fl, sc.querySelector(":scope > .bs-wrap, :scope > .home-ind")); }
+}
+// Миниатюра открытого экрана обновляется вместе с ним
+function refreshActiveThumb(i) {
+  const t = document.querySelector(`.pult .thumb[data-i="${i}"] .mini`);
+  if (!t) return;
+  t.innerHTML = thumbScale(currentId, state);
+  pinThumb(t.querySelector(".scale"));
+  const sc = t.querySelector(".scale");
+  if (t.clientWidth) sc.style.transform = `scale(${t.clientWidth / 375})`;
 }
 function scaleThumbs() {
   document.querySelectorAll(".pult .mini").forEach((m) => {
@@ -181,6 +204,7 @@ function renderPult(id) {
   if (now) now.textContent = (i >= 0 ? `${i + 1} из ${list.length} · ${list[i].title}` : (SCREENS[id] || {}).title || "");
   if (!thumbsBuilt) buildThumbs();
   document.querySelectorAll(".pult .thumb").forEach((b) => b.classList.toggle("on", +b.dataset.i === i));
+  if (i >= 0) refreshActiveThumb(i);
   renderCtl();
 }
 
@@ -216,6 +240,9 @@ let toastTimer;
 function toast(text) {
   const t = document.querySelector(".toast");
   t.textContent = text;
+  // Сервисное уведомление — низко, чуть выше полоски iPhone; если внизу закреплена панель с кнопками — над ней
+  const fl = document.querySelector(".phone > .floating.pinned");
+  t.style.bottom = (fl ? fl.offsetHeight + 8 : 28) + "px";
   t.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
