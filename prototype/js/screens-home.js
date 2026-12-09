@@ -12,7 +12,7 @@ function hero({ tab = "sell", geo = "Проспект Славы, 51", segments 
     ${UI.navBar({ inverse: true, backTo: "start" })}
     <div class="hero-body">
       <img class="hero-title" src="${A("title-moy-dom.svg")}" alt="Мой дом">
-      <div class="geo">${nb(geo)}${editGeo ? ` <img src="${A("edit.svg")}" alt="">` : ""}</div>
+      ${editGeo ? `<button class="geo" data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
       <div class="dots"><i class="${dot === 0 ? "on" : ""}"></i><i class="${dot === 1 ? "on" : ""}"></i><button data-go="new-address" aria-label="Добавить адрес"><img src="${A("page-plus.svg")}" alt=""></button></div>
       ${seg}${cta}
     </div>

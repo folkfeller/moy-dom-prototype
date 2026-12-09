@@ -109,11 +109,12 @@ function choiceCards(s) {
   </div>`;
 }
 
-const inputClear = `<button class="ico" data-toast="Поле очищено"><img src="${A("input-close.svg")}" alt=""></button>`;
+const inputClear = `<button class="ico" data-clear type="button" aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button>`;
 
 function addressField() {
-  return `<div><div class="field-label">Проверьте адрес</div>
-    <button class="input" style="width:100%" data-go="add-address"><span style="flex:1">Санкт-Петербург, Проспект Славы, 51</span><img class="ico chev" src="${A("chevron-down-ios.svg")}" alt=""></button></div>`;
+  return `<div class="addr-field"><div class="field-label">Проверьте адрес</div>
+    <label class="input" style="width:100%"><input data-suggest value="Санкт-Петербург, Проспект Славы, 51" style="flex:1;min-width:0" autocomplete="off" aria-label="Адрес">${inputClear}</label>
+    <div class="suggest" hidden></div></div>`;
 }
 
 screen("ob-sell-terms", {
