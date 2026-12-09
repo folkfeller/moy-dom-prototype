@@ -31,7 +31,7 @@ function load() {
   try { return { ...DEFAULT_STATE, ...JSON.parse(q || localStorage.getItem("moydom-state") || "{}") }; }
   catch { return { ...DEFAULT_STATE }; }
 }
-function save() { localStorage.setItem("moydom-state", JSON.stringify(state)); }
+function save() { try { localStorage.setItem("moydom-state", JSON.stringify(state)); } catch {} }
 function set(patch, rerender = true) { state = { ...state, ...patch }; save(); if (rerender) render(true); }
 
 const historyStack = [];
@@ -143,10 +143,13 @@ function scaleThumbs() {
   });
 }
 
+// Хранилище может быть недоступно (встроенный просмотр) — тогда цвет по умолчанию
+function deviceColor() { try { return localStorage.getItem("moydom-device") || "silver"; } catch { return "silver"; } }
+
 function renderCtl() {
   const ctl = document.querySelector(".pult-ctl");
   if (!ctl) return;
-  const color = localStorage.getItem("moydom-device") || "silver";
+  const color = deviceColor();
   const seg = (items, cur) => `<div class="seg">${items.map(([v, t, attr]) => `<button class="${v === cur ? "on" : ""}" ${attr}>${t}</button>`).join("")}</div>`;
   ctl.innerHTML = `
     <span class="lbl">Цель</span>${seg([["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([v, t]) => [v, t, `data-ctl='${JSON.stringify({ goal: v, tab: v })}'`]), state.tab)}
@@ -167,7 +170,7 @@ function renderPult(id) {
 
 function applyDevice() {
   const d = document.querySelector(".device");
-  if (d) d.dataset.color = localStorage.getItem("moydom-device") || "silver";
+  if (d) d.dataset.color = deviceColor();
 }
 function fitDevice() {
   // В узком окне рамка делит ширину с пультом: оставляем пульту не меньше 220px
@@ -271,7 +274,7 @@ window.addEventListener("DOMContentLoaded", () => {
     if (!b) return;
     if (b.dataset.step) step(+b.dataset.step);
     else if (b.dataset.ctl) { state = { ...state, ...JSON.parse(b.dataset.ctl), onboarded: true }; save(); if (location.hash === "#/home") render(); else go("home"); }
-    else if (b.dataset.color) { localStorage.setItem("moydom-device", b.dataset.color); applyDevice(); renderCtl(); }
+    else if (b.dataset.color) { try { localStorage.setItem("moydom-device", b.dataset.color); } catch {} applyDevice(); renderCtl(); }
     else { state = { ...DEFAULT_STATE }; save(); thumbsBuilt = false; if (location.hash === "#/start") render(); else go("start"); }
   });
   document.addEventListener("keydown", (e) => {
