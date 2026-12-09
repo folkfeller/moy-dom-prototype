@@ -1,6 +1,6 @@
 // Главная «Мой дом» после онбординга: вкладки Продать / Купить / Владеть.
 
-function hero({ tab = "sell", geo = "Проспект Славы, 51", segments = true, cta = "", img = "hero-bedroom.jpg", editGeo = true, dot = 0 } = {}) {
+function hero({ tab = "sell", geo = "Проспект Славы, 51", segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0 } = {}) {
   const seg = segments ? `<div class="segments" role="tablist">
       ${[["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([k, t]) =>
         `<button class="${tab === k ? "on" : ""}" data-set='{"tab":"${k}"}'>${t}</button>`).join("")}
@@ -242,7 +242,7 @@ screen("home", {
     if (s.tab === "own") body = ownTab(s);
     const before = s.tab === "sell" && !s.sold;
     const geo = s.tab === "buy" ? "Ваш план на жильё" : "Проспект Славы, 51";
-    return `${hero({ tab: s.tab, img: before ? "hero-bedroom.jpg" : "hero-window.jpg", geo, editGeo: s.tab !== "buy" })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
+    return `${hero({ tab: s.tab, img: "hero-window.jpg", geo, editGeo: s.tab !== "buy" })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
   },
 });
 
