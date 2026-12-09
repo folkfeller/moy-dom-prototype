@@ -141,8 +141,26 @@ body { background: #e9e7e4; }
   .device, .bezel, .glass { width: auto; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; }
   .hw, .island { display: none; }
   .phone { width: 375px; height: calc(100dvh / var(--m, 1)); zoom: var(--m, 1); }
-  .pult { display: none; }
+  /* Пульт — шторка, которая вытягивается сверху */
+  .pult { display: flex; position: fixed; z-index: 200; left: 0; right: 0; top: 0; width: auto; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding: env(safe-area-inset-top) 12px 0; background: #e9e7e4; border-radius: 0 0 24px 24px; box-shadow: 0 12px 40px rgba(0,0,0,.25);
+    transform: translateY(calc(-100% - 20px)); transition: transform .3s cubic-bezier(.2,.8,.2,1); visibility: hidden; }
+  body.pult-open .pult { transform: none; visibility: visible; }
+  .pult-head { flex-wrap: nowrap; }
+  .pult-ctl { grid-template-columns: auto 1fr; }
+  .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pult-hint { display: none; }
+  html .pult-grab { display: block; position: sticky; bottom: 0; margin: 0 -12px; padding: 10px 0 12px; background: #e9e7e4; }
+  html .pult-pull { display: block; }
+  html .pult-scrim:not([hidden]) { display: block; }
 }
+
+/* Язычок и затемнение мобильного пульта (на десктопе скрыты) */
+.pult-pull, .pult-grab, .pult-scrim { display: none; }
+.pult-pull { position: fixed; z-index: 190; top: calc(env(safe-area-inset-top) + 2px); left: 50%; width: 72px; height: 22px; margin-left: -36px; touch-action: none; }
+.pult-pull i, .pult-grab i { display: block; width: 44px; height: 5px; margin: 0 auto; border-radius: 3px; background: rgba(0,0,0,.35); }
+.pult-pull i { background: rgba(120,120,120,.75); box-shadow: 0 0 0 1px rgba(255,255,255,.5); }
+.pult-scrim { position: fixed; inset: 0; z-index: 180; background: rgba(0,0,0,.35); }
 
 /* ---------- Статус-бар и навбар ---------- */
 .statusbar { position: relative; height: 44px; flex: none; }
