@@ -20,6 +20,11 @@ const DEFAULT_STATE = {
   repairPhoto: false,
   brigades: [],
   services: ["prep", "floor"],
+  imvGoal: "sell",       // цель оценки: sell | ltr (сдать надолго) | str (посуточно)
+  imvData: "ok",         // ok | loading | approx | noarea | nosimilar | nosimilar-ks | error
+  acc: "high",           // точность: high | limited | photo | few
+  blocks: "ok",          // ленты в блоках: ok | loading | empty | error
+  night: false,          // шапка «Мой дом»: день или ночь (Хиро-баннер, 8186:100120)
   sheet: "",             // открытая шторка поверх экрана (accuracy — «Высокая точность»)
 };
 const SHEETS = {};
@@ -102,6 +107,7 @@ function activeIndex(list, id) { return list.findIndex((e) => isOn(e, id)); }
 
 function openEntry(e) {
   if (!e) return;
+  setPultOpen(false);
   if (e.patch) { state = { ...state, ...e.patch }; save(); sheetNav = !!state.sheet && location.hash !== "#/" + e.id; }
   if (location.hash === "#/" + e.id) render(); else go(e.id);
 }
@@ -154,6 +160,11 @@ function renderCtl() {
   ctl.innerHTML = `
     <span class="lbl">Цель</span>${seg([["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([v, t]) => [v, t, `data-ctl='${JSON.stringify({ goal: v, tab: v })}'`]), state.tab)}
     <span class="lbl">Продажа</span>${seg([[false, "До", `data-ctl='{"sold":false}'`], [true, "После", `data-ctl='{"sold":true}'`]], !!state.sold)}
+    <span class="lbl">Оценка</span>${seg([["sell", "Продать"], ["ltr", "Надолго"], ["str", "Посуточно"]].map(([v, t]) => [v, t, `data-ctl='{"imvGoal":"${v}"}'`]), state.imvGoal)}
+    <span class="lbl">Данные</span>${seg([["ok", "Есть"], ["loading", "Загрузка"], ["approx", "Примерно"], ["noarea", "Нет площади"], ["nosimilar", "Нет похожих"], ["nosimilar-ks", "Нет похожих + агент"], ["error", "Ошибка"]].map(([v, t]) => [v, t, `data-ctl='{"imvData":"${v}"}'`]), state.imvData)}
+    <span class="lbl">Точность</span>${seg([["high", "Высокая"], ["limited", "Снижена"], ["photo", "Нет фото"], ["few", "Мало похожих"]].map(([v, t]) => [v, t, `data-ctl='{"acc":"${v}"}'`]), state.acc)}
+    <span class="lbl">Блоки</span>${seg([["ok", "Есть"], ["loading", "Загрузка"], ["empty", "Пусто"], ["error", "Ошибка"]].map(([v, t]) => [v, t, `data-ctl='{"blocks":"${v}"}'`]), state.blocks)}
+    <span class="lbl">Шапка</span>${seg([[false, "День", `data-ctl='{"night":false}'`], [true, "Ночь", `data-ctl='{"night":true}'`]], !!state.night)}
     <span class="lbl">Корпус</span>${seg(COLORS.map(([v, t, c]) => [v, `<i class="sw" style="background:${c}"></i>${t}`, `data-color="${v}"`]), color)}
     <span></span><div><button class="reset">Сбросить сценарий</button></div>`;
 }
@@ -215,7 +226,10 @@ document.addEventListener("click", (e) => {
     return;
   }
   const acc = e.target.closest("[data-acc]");
-  if (acc && acc.closest(".phone")) { acc.classList.toggle("open"); acc.setAttribute("aria-expanded", acc.classList.contains("open")); return; }
+  if (acc && acc.closest(".phone")) {
+    const box = acc.closest(".acc-row") || acc;
+    box.classList.toggle("open"); acc.setAttribute("aria-expanded", box.classList.contains("open")); return;
+  }
   const el = e.target.closest("[data-go],[data-toast],[data-set]");
   if (!el || !el.closest(".phone")) return;
   if (el.dataset.set) {
@@ -267,13 +281,50 @@ window.addEventListener("hashchange", () => {
   sheetNav = false;
   render();
 });
+// Мобильный пульт: шторка сверху. Открывается нажатием на язычок или протягиванием вниз,
+// закрывается язычком внизу шторки, нажатием на затемнение или выбором экрана.
+function setPultOpen(open) {
+  document.body.classList.toggle("pult-open", open);
+  const pull = document.querySelector(".pult-pull"), scrim = document.querySelector(".pult-scrim");
+  if (pull) pull.setAttribute("aria-expanded", open);
+  if (scrim) scrim.hidden = !open;
+  if (open) { const a = document.querySelector(".pult .thumb.on"); a && a.scrollIntoView({ block: "center" }); }
+}
+function initPultPull() {
+  const pull = document.querySelector(".pult-pull");
+  if (!pull) return;
+  let y0 = null;
+  pull.addEventListener("pointerdown", (e) => { y0 = e.clientY; pull.setPointerCapture(e.pointerId); });
+  pull.addEventListener("pointermove", (e) => { if (y0 !== null && e.clientY - y0 > 24) { y0 = null; setPultOpen(true); } });
+  pull.addEventListener("pointerup", () => { if (y0 !== null) setPultOpen(true); y0 = null; });
+  document.querySelector(".pult-scrim").addEventListener("click", () => setPultOpen(false));
+  document.querySelector(".pult-grab").addEventListener("click", () => setPultOpen(false));
+  // Свайп вверх по шторке, когда она прокручена до конца, закрывает её
+  const pult = document.querySelector(".pult");
+  let ty = null;
+  pult.addEventListener("touchstart", (e) => { ty = e.touches[0].clientY; }, { passive: true });
+  pult.addEventListener("touchend", (e) => {
+    const dy = e.changedTouches[0].clientY - (ty ?? 0);
+    if (dy < -60 && pult.scrollTop + pult.clientHeight >= pult.scrollHeight - 2) setPultOpen(false);
+    ty = null;
+  }, { passive: true });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setPultOpen(false); });
+}
+
 window.addEventListener("DOMContentLoaded", () => {
+  initPultPull();
   const pult = document.querySelector(".pult");
   pult.addEventListener("click", (e) => {
     const b = e.target.closest("[data-step],[data-ctl],[data-color],.reset");
     if (!b) return;
     if (b.dataset.step) step(+b.dataset.step);
-    else if (b.dataset.ctl) { state = { ...state, ...JSON.parse(b.dataset.ctl), onboarded: true }; save(); if (location.hash === "#/home") render(); else go("home"); }
+    else if (b.dataset.ctl) {
+      const patch = JSON.parse(b.dataset.ctl);
+      // Цель и продажа меняют главную — переходим на неё; остальные переключатели меняют текущий экран
+      const toHome = "goal" in patch || "sold" in patch;
+      state = { ...state, ...patch, ...(toHome ? { onboarded: true } : {}) }; save(); thumbsBuilt = false;
+      if (!toHome || location.hash === "#/home") render(); else go("home");
+    }
     else if (b.dataset.color) { try { localStorage.setItem("moydom-device", b.dataset.color); } catch {} applyDevice(); renderCtl(); }
     else { state = { ...DEFAULT_STATE }; save(); thumbsBuilt = false; if (location.hash === "#/start") render(); else go("start"); }
   });

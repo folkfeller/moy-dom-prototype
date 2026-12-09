@@ -54,6 +54,19 @@ const UI = {
     return `<section class="journal">${UI.secTitle(title, true)}<div class="hscroll">${c}${c}${c}</div></section>`;
   },
 
+  // Лента в блоке (объявления, товары) с состояниями из макета «Состояния компонентов»:
+  // загрузка — скелетон, пусто — заголовок и подсказка, ошибка — «Попробовать снова».
+  // Состояние общее для всех лент, переключается в пульте («Блоки»).
+  feed(html, { empty = ["Ничего не*нашлось", "Загляните в*соседние вкладки*— вдруг там есть то, что вы*давно искали."], error = "Не*удалось загрузить объявления", wide = false } = {}) {
+    const st = state.blocks || "ok";
+    if (st === "loading") return `<div class="hscroll compensate feed-sk" style="margin-top:16px" aria-label="Загружаем">${[0, 1, 2].map(() =>
+      `<div class="sk-card ${wide ? "wide" : ""}"><i class="sk img"></i><i class="sk" style="width:60%;height:18px"></i><i class="sk" style="width:85%;height:14px"></i><i class="sk" style="width:50%;height:14px"></i></div>`).join("")}</div>`;
+    if (st === "empty") return `<div class="feed-msg"><p class="h40">${nb(empty[0])}</p><p class="m20">${nb(empty[1])}</p></div>`;
+    if (st === "error") return `<div class="feed-msg"><p class="h40">${nb(error)}</p><p class="m20">${nb("Попробуйте ещё раз*— должно сработать.")}</p>
+      <button class="btn m" data-set='{"blocks":"ok"}'>Попробовать снова</button></div>`;
+    return html;
+  },
+
   listItem({ title, sub, imgs = ["st-a.jpg", "st-b.jpg", "st-c.jpg"], go = "" }) {
     return `<button class="list-item" data-go="${go}">
       <span class="stopka"><img class="s1" src="${A(imgs[0])}" alt=""><img class="s2" src="${A(imgs[1])}" alt=""><img class="s3" src="${A(imgs[2])}" alt=""></span>
