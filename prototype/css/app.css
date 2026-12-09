@@ -116,8 +116,10 @@ body { background: #e9e7e4; }
 .pgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .thumb { cursor: pointer; display: flex; flex-direction: column; gap: 6px; text-align: left; border-radius: 16px; padding: 6px; }
 .thumb:hover { background: rgba(255,255,255,.6); }
-.thumb .mini { font-weight: 500; position: relative; width: 100%; aspect-ratio: 375 / 812; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
-.thumb .mini > .scale { position: absolute; left: 0; top: 0; width: 375px; height: 812px; transform-origin: 0 0; pointer-events: none; }
+.thumb .mini { font-weight: 500; position: relative; width: 100%; aspect-ratio: 375 / 815; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+.thumb .mini > .scale { position: absolute; left: 0; top: 0; width: 375px; height: 815px; overflow: hidden; transform-origin: 0 0; pointer-events: none; }
+.thumb .mini > .scale > .floating.pinned { position: absolute; margin: 0; z-index: 45; }
+.thumb .mini > .scale.dark-ui > .home-ind { background: #fff; }
 .thumb .mini .screen { overflow: hidden; }
 .thumb .mini.dark { background: #000; }
 .thumb span { font-size: 12px; line-height: 15px; font-weight: 600; }
