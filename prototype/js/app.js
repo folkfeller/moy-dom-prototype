@@ -64,7 +64,15 @@ function render(keepScroll = false) {
   root.className = "screen" + (def.dark ? " dark" : "");
   root.innerHTML = def.html(state);
   phone.prepend(root);
-  phone.querySelectorAll(".bs-wrap").forEach((n) => n.remove());
+  phone.querySelectorAll(".bs-wrap, .floating.pinned").forEach((n) => n.remove());
+  // Нижняя панель с кнопками всегда пришита к низу экрана телефона: выносим её из прокрутки,
+  // а экрану добавляем отступ снизу на её высоту (sticky внутри масштаба вёл себя нестабильно)
+  const fl = root.querySelector(".floating");
+  if (fl) {
+    fl.classList.add("pinned"); phone.append(fl);
+    const pad = () => { const last = root.firstElementChild; if (last) last.style.paddingBottom = fl.offsetHeight + "px"; };
+    pad(); requestAnimationFrame(pad);
+  }
   if (SHEETS[state.sheet]) {
     const wrap = document.createElement("div");
     wrap.className = "bs-wrap" + (currentId === id && def._sheetWas === state.sheet ? "" : " enter");
