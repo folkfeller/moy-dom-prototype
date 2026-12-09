@@ -45,6 +45,8 @@ const historyStack = [];
 function go(id) {
   if (id === "back") { history.length > 1 ? history.back() : (location.hash = "#/start"); return; }
   if (!id) return;
+  // Вход в «Мой дом»: в первый раз всегда онбординг, потом — главная
+  if (id === "my-dom") id = state.onboarded ? "home" : "ob-goal";
   location.hash = "#/" + id;
 }
 
@@ -52,7 +54,7 @@ let currentId = null;
 let sheetNav = false;
 let keepData = false; // переход из пульта сразу в состояние без данных — не сбрасывать его // переход из пульта сразу в состояние с открытой шторкой
 function render(keepScroll = false) {
-  const id = (location.hash.replace(/^#\/?/, "") || (state.onboarded ? "home" : "start")).split("?")[0];
+  const id = (location.hash.replace(/^#\/?/, "") || (state.onboarded ? "home" : "ob-goal")).split("?")[0];
   const def = SCREENS[id] || SCREENS.start;
   const phone = document.querySelector(".phone");
   const old = phone.querySelector(".screen");
@@ -169,7 +171,7 @@ function renderCtl() {
     <span class="lbl">Блоки</span>${seg([["ok", "Есть"], ["loading", "Загрузка"], ["empty", "Пусто"], ["error", "Ошибка"]].map(([v, t]) => [v, t, `data-ctl='{"blocks":"${v}"}'`]), state.blocks)}
     <span class="lbl">Шапка</span>${seg([[false, "День", `data-ctl='{"night":false}'`], [true, "Ночь", `data-ctl='{"night":true}'`]], !!state.night)}
     <span class="lbl">Корпус</span>${seg(COLORS.map(([v, t, c]) => [v, `<i class="sw" style="background:${c}"></i>${t}`, `data-color="${v}"`]), color)}
-    <span></span><div><button class="reset">Сбросить сценарий</button></div>`;
+    <span></span><div><button class="reset pbtn">Начать с начала</button></div>`;
 }
 
 function renderPult(id) {
@@ -286,6 +288,14 @@ window.addEventListener("hashchange", () => {
   sheetNav = false; keepData = false;
   render();
 });
+// «Начать с начала»: сбрасываем весь прогресс и открываем случайную точку входа
+function restart() {
+  state = { ...DEFAULT_STATE }; save(); thumbsBuilt = false;
+  const pool = ENTRY.map(([id]) => id).filter((id) => "#/" + id !== location.hash);
+  setPultOpen(false);
+  go(pool[Math.floor(Math.random() * pool.length)]);
+}
+
 // Мобильный пульт: шторка сверху. Открывается нажатием на язычок или протягиванием вниз,
 // закрывается язычком внизу шторки, нажатием на затемнение или выбором экрана.
 function setPultOpen(open) {
@@ -334,7 +344,7 @@ window.addEventListener("DOMContentLoaded", () => {
       if (!toHome || location.hash === "#/home") render(); else go("home");
     }
     else if (b.dataset.color) { try { localStorage.setItem("moydom-device", b.dataset.color); } catch {} applyDevice(); renderCtl(); }
-    else { state = { ...DEFAULT_STATE }; save(); thumbsBuilt = false; if (location.hash === "#/start") render(); else go("start"); }
+    else restart();
   });
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
