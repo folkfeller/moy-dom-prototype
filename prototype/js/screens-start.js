@@ -99,7 +99,7 @@ screen("add-address", {
   group: "До онбординга",
   html: () => `<div class="aa">
     <div class="aa-map"><img src="${A("map-msk.jpg")}" alt="Карта"><span class="aa-pin"></span></div>
-    <div class="aa-top">${UI.statusBar()}${UI.navBar({ title: "Добавить адрес", back: true, right: `<button class="nb-right" data-go="back" aria-label="Удалить"><img src="${A("trash.svg")}" alt=""></button>` })}</div>
+    <div class="aa-top">${UI.statusBar()}${UI.navBar({ title: "Добавить адрес", back: true, right: `<button class="nb-right" data-go="new-address" data-toast="Адрес удалён" aria-label="Удалить адрес"><img src="${A("trash.svg")}" alt=""></button>` })}</div>
     <div class="aa-sheet">
       <i class="grabber"></i>
       <label class="input"><input value="Москва, ул. Лубянка, 13" style="flex:1"><button class="ico" data-clear type="button" aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button></label>
