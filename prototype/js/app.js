@@ -55,36 +55,106 @@ function render(keepScroll = false) {
   root.scrollTop = scroll;
   currentId = id;
   def.mount && def.mount(root, state);
-  renderMap(id);
+  renderPult(id);
 }
 
-// Порядок разделов в карте экранов и состояния главной, на которые можно перейти сразу
+// Пульт управления: все экраны и их ключевые состояния списком в порядке сценария
 const GROUP_ORDER = ["До онбординга", "Онбординг", "Мой дом", "Примерить ремонт"];
-const HOME_STATES = [
-  ["Продать — до продажи", { tab: "sell", sold: false }],
-  ["Продать — после продажи", { tab: "sell", sold: true }],
-  ["Купить", { tab: "buy" }],
-  ["Владеть", { tab: "own" }],
-];
+const VARIANTS = {
+  home: [
+    ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true }],
+    ["Главная: после продажи", { tab: "sell", sold: true, goal: "sell", onboarded: true }],
+    ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true }],
+    ["Главная: владеть", { tab: "own", goal: "own", onboarded: true }],
+  ],
+  "rr-editor": [
+    ["Редактор: генерация", { rrPhase: "loading", rrCost: false }],
+    ["Редактор: готово", { rrPhase: "ready", rrCost: false }],
+    ["Редактор: стоимость", { rrPhase: "ready", rrCost: true }],
+  ],
+};
+const COLORS = [["silver", "Silver", "#e3e4e6"], ["black", "Black", "#2b2c2f"], ["glacier", "Glacier", "#c9d6e0"], ["burgundy", "Burgundy", "#6a2a33"]];
 
-function renderMap(activeId) {
-  const map = document.querySelector(".map nav");
-  if (!map) return;
+function entries() {
   const groups = [...GROUP_ORDER.filter((g) => GROUPS.includes(g)), ...GROUPS.filter((g) => !GROUP_ORDER.includes(g))];
-  map.innerHTML = groups.map((g) => `<h2>${g}</h2>` + Object.entries(SCREENS)
-    .filter(([, d]) => d.group === g && !d.hidden)
-    .map(([id, d]) => {
-      if (id !== "home") return `<a href="#/${id}" class="${id === activeId ? "on" : ""}">${d.title}</a>`;
-      return HOME_STATES.map(([t, patch]) => {
-        const on = activeId === "home" && Object.entries(patch).every(([k, v]) => state[k] === v);
-        return `<a href="#/home" class="${on ? "on" : ""}" data-map-set='${JSON.stringify({ ...patch, onboarded: true })}'>Главная: ${t}</a>`;
-      }).join("");
-    }).join("")).join("");
-  map.querySelectorAll("[data-map-set]").forEach((a) => a.addEventListener("click", (e) => {
-    e.preventDefault();
-    state = { ...state, ...JSON.parse(a.dataset.mapSet) }; save();
-    if (location.hash === "#/home") render(); else go("home");
+  const list = [];
+  groups.forEach((g) => Object.entries(SCREENS).filter(([, d]) => d.group === g && !d.hidden).forEach(([id, d]) => {
+    (VARIANTS[id] || [[d.title, null]]).forEach(([title, patch]) => list.push({ id, title, patch, group: g }));
   }));
+  return list;
+}
+const isOn = (e, id) => e.id === id && (!e.patch || Object.entries(e.patch).every(([k, v]) => state[k] === v));
+function activeIndex(list, id) { return list.findIndex((e) => isOn(e, id)); }
+
+function openEntry(e) {
+  if (!e) return;
+  if (e.patch) { state = { ...state, ...e.patch }; save(); }
+  if (location.hash === "#/" + e.id) render(); else go(e.id);
+}
+function step(dir) {
+  const list = entries();
+  let i = activeIndex(list, currentId);
+  if (i < 0) i = list.findIndex((e) => e.id === currentId);
+  openEntry(list[Math.max(0, Math.min(list.length - 1, i + dir))]);
+}
+
+let thumbsBuilt = false;
+function buildThumbs() {
+  const box = document.querySelector(".pult-screens");
+  if (!box) return;
+  const list = entries();
+  let html = "", g = null;
+  list.forEach((e, i) => {
+    if (e.group !== g) { if (g) html += "</div>"; g = e.group; html += `<h2>${g}</h2><div class="pgrid">`; }
+    const def = SCREENS[e.id];
+    let inner = "";
+    try { inner = def.html({ ...state, ...(e.patch || {}) }); } catch { inner = ""; }
+    html += `<div class="thumb" role="button" tabindex="0" data-i="${i}" title="${e.title}"><div class="mini"><div class="scale"><div class="screen${def.dark ? " dark" : ""}">${inner}</div></div></div><span>${e.title}</span></div>`;
+  });
+  box.innerHTML = html + (g ? "</div>" : "");
+  box.querySelectorAll(".thumb").forEach((b) => {
+    b.addEventListener("click", () => openEntry(list[+b.dataset.i]));
+    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openEntry(list[+b.dataset.i]); } });
+  });
+  scaleThumbs();
+  thumbsBuilt = true;
+}
+function scaleThumbs() {
+  document.querySelectorAll(".pult .mini").forEach((m) => {
+    const sc = m.querySelector(".scale");
+    if (sc && m.clientWidth) sc.style.transform = `scale(${m.clientWidth / 375})`;
+  });
+}
+
+function renderCtl() {
+  const ctl = document.querySelector(".pult-ctl");
+  if (!ctl) return;
+  const color = localStorage.getItem("moydom-device") || "silver";
+  const seg = (items, cur) => `<div class="seg">${items.map(([v, t, attr]) => `<button class="${v === cur ? "on" : ""}" ${attr}>${t}</button>`).join("")}</div>`;
+  ctl.innerHTML = `
+    <span class="lbl">Цель</span>${seg([["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([v, t]) => [v, t, `data-ctl='${JSON.stringify({ goal: v, tab: v })}'`]), state.tab)}
+    <span class="lbl">Продажа</span>${seg([[false, "До", `data-ctl='{"sold":false}'`], [true, "После", `data-ctl='{"sold":true}'`]], !!state.sold)}
+    <span class="lbl">Корпус</span>${seg(COLORS.map(([v, t, c]) => [v, `<i class="sw" style="background:${c}"></i>${t}`, `data-color="${v}"`]), color)}
+    <span></span><div><button class="reset">Сбросить сценарий</button></div>`;
+}
+
+function renderPult(id) {
+  const list = entries();
+  const i = activeIndex(list, id);
+  const now = document.querySelector(".pult-now");
+  if (now) now.textContent = (i >= 0 ? `${i + 1} из ${list.length} · ${list[i].title}` : (SCREENS[id] || {}).title || "");
+  if (!thumbsBuilt) buildThumbs();
+  document.querySelectorAll(".pult .thumb").forEach((b) => b.classList.toggle("on", +b.dataset.i === i));
+  renderCtl();
+}
+
+function applyDevice() {
+  const d = document.querySelector(".device");
+  if (d) d.dataset.color = localStorage.getItem("moydom-device") || "silver";
+}
+function fitDevice() {
+  const k = Math.min(1, (innerHeight - 48) / 906);
+  document.documentElement.style.setProperty("--k", k.toFixed(3));
 }
 
 let toastTimer;
@@ -110,9 +180,21 @@ document.addEventListener("click", (e) => {
 
 window.addEventListener("hashchange", () => render());
 window.addEventListener("DOMContentLoaded", () => {
-  document.querySelector(".map .reset").addEventListener("click", (e) => {
-    e.preventDefault();
-    state = { ...DEFAULT_STATE }; save(); go("start"); render();
+  const pult = document.querySelector(".pult");
+  pult.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-step],[data-ctl],[data-color],.reset");
+    if (!b) return;
+    if (b.dataset.step) step(+b.dataset.step);
+    else if (b.dataset.ctl) { state = { ...state, ...JSON.parse(b.dataset.ctl), onboarded: true }; save(); if (location.hash === "#/home") render(); else go("home"); }
+    else if (b.dataset.color) { localStorage.setItem("moydom-device", b.dataset.color); applyDevice(); renderCtl(); }
+    else { state = { ...DEFAULT_STATE }; save(); thumbsBuilt = false; if (location.hash === "#/start") render(); else go("start"); }
   });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+  });
+  window.addEventListener("resize", () => { fitDevice(); scaleThumbs(); });
+  applyDevice(); fitDevice();
   render();
 });
