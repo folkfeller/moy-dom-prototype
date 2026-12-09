@@ -51,10 +51,10 @@ function buyTab(s) {
         <button class="chip" data-go="ob-buy-terms">25,4—26,8 млн ₽ <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
         <button class="chip" data-go="ob-district">Фрунзенский <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
       </div>
-      <div class="hscroll compensate lst-scroll" style="margin-top:16px">
+      ${UI.feed(`<div class="hscroll compensate lst-scroll" style="margin-top:16px">
         ${listingCard({ img: "listing-1.jpg", price: "25 890 000 ₽", badge: "В вашем бюджете" })}
         ${listingCard({ img: "listing-2.jpg", price: "26 400 000 ₽", params: "3-к. квартира, 98*м², 7/12*эт.", metro: "Купчино", badge: "В вашем бюджете" })}
-      </div>
+      </div>`, { wide: true, empty: ["В*этой категории нет ничего лучше", "Ещё ищем варианты, которые не*уступают вашему жилью по*комфорту"], error: "Не*удалось загрузить варианты" })}
       <button class="btn" style="margin-top:16px" data-toast="Проверка жилья — экран в разработке">Проверить это жильё</button>
       <div class="card ks-banner" data-toast="Комфортная сделка — экран в разработке">
         <p class="m20">${nb("Доверить поиск «Комфортной*сделке»")}</p>
@@ -173,11 +173,11 @@ function ownTab(s) {
       <div class="chips scroll" style="margin-top:12px">
         ${["Все", "Обустроиться", "Добавить уюта", "Навести порядок"].map((t, i) => `<button class="chip ${(s.goods || 0) === i ? "on" : ""}" data-set='{"goods":${i}}'>${t}</button>`).join("")}
       </div>
-      <div class="hscroll compensate" style="margin-top:12px">
+      ${UI.feed(`<div class="hscroll compensate" style="margin-top:12px">
         ${[["prod-vase.jpg", "800 ₽", "Ваза с*озона"], ["prod-bowl.jpg", "500 ₽", "Декоративная чаша"]].map(([img, p, t]) => `
         <div class="prod"><img src="${A(img)}" alt=""><div class="pr-price h40">${p}<button class="fav" data-toast="Добавлено в избранное"><img src="${A("heart.svg")}" alt=""></button></div>
           <div class="m20">${nb(t)}</div><div class="s20 sec">${nb("Доставка от 2*дней, от*3*449*₽")}</div></div>`).join("")}
-      </div>
+      </div>`)}
     </section>
     <section class="col block">
       <div class="card neighbors compensate">
@@ -212,10 +212,10 @@ function sellAfterSale(s) {
     </section>
     <section class="col block">
       <div class="h25">Временное жильё</div>
-      <div class="hscroll compensate lst-scroll" style="margin-top:16px">
+      ${UI.feed(`<div class="hscroll compensate lst-scroll" style="margin-top:16px">
         ${listingCard({ img: "listing-3.jpg", price: "888 000 ₽ в*месяц", params: "4-к. квартира, 406,3*м², 4 / 6*эт." })}
         ${listingCard({ img: "listing-1.jpg", price: "120 000 ₽ в*месяц", params: "2-к. квартира, 64*м², 9 / 16*эт.", metro: "Звёздная" })}
-      </div>
+      </div>`, { wide: true, empty: ["Пока ничего не*нашлось", "Ещё ищем подходящее временное жильё рядом"], error: "Не*удалось загрузить варианты" })}
     </section>
     ${movingHelp(s)}
     <div class="col" style="padding-bottom:40px"><button class="btn" data-set='{"sold":false}' data-toast="Показан контент до продажи">Вернуться к продаже</button></div>`;

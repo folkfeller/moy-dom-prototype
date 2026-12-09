@@ -23,7 +23,7 @@ ENTRY.forEach(([id, title, img, h, [x, y, w, hh]]) => {
     noInd: true,
     html: () => `<div class="entry" style="height:${h}px">
       <img class="entry-img" src="${A("entry/" + img + ".jpg")}" alt="${title}">
-      <button class="entry-hot" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px" data-go="start" aria-label="Открыть «Мой дом»"></button>
+      <button class="entry-hot" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px" data-go="my-dom" aria-label="Открыть «Мой дом»"></button>
     </div>`,
   });
 });

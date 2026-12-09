@@ -8,7 +8,7 @@ function fastBuyer() {
   return `<section class="pv">
     <div class="h25">Быстрее найти покупателя</div>
     <div class="pv-grid" style="margin-top:16px">
-      <div class="card pv-big" data-go="ob-goal" style="cursor:pointer">
+      <div class="card pv-big" data-toast="Комфортная сделка — экран в разработке" style="cursor:pointer">
         <p class="m20">${nb("Ускорьтесь с*«Комфортной сделкой»")}</p>
         <p class="s20 sec">Найдём покупателя <span style="white-space:nowrap">за 1—3 месяца</span></p>
         <img src="${A("k-badge.png")}" style="position:absolute;left:52px;bottom:-14px;width:118px;height:118px" alt="">
@@ -99,7 +99,7 @@ screen("add-address", {
   group: "До онбординга",
   html: () => `<div class="aa">
     <div class="aa-map"><img src="${A("map-msk.jpg")}" alt="Карта"><span class="aa-pin"></span></div>
-    <div class="aa-top">${UI.statusBar()}${UI.navBar({ title: "Добавить адрес", back: true, right: `<button class="nb-right" data-go="back" aria-label="Удалить"><img src="${A("trash.svg")}" alt=""></button>` })}</div>
+    <div class="aa-top">${UI.statusBar()}${UI.navBar({ title: "Добавить адрес", back: true, right: `<button class="nb-right" data-go="new-address" data-toast="Адрес удалён" aria-label="Удалить адрес"><img src="${A("trash.svg")}" alt=""></button>` })}</div>
     <div class="aa-sheet">
       <i class="grabber"></i>
       <label class="input"><input value="Москва, ул. Лубянка, 13" style="flex:1"><button class="ico" data-clear type="button" aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button></label>

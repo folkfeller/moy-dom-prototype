@@ -1,12 +1,12 @@
 // Главная «Мой дом» после онбординга: вкладки Продать / Купить / Владеть.
 
-function hero({ tab = "sell", geo = "Проспект Славы, 51", segments = true, cta = "", img = "hero-bedroom.jpg", editGeo = true, dot = 0 } = {}) {
+function hero({ tab = "sell", geo = "Проспект Славы, 51", segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0 } = {}) {
   const seg = segments ? `<div class="segments" role="tablist">
       ${[["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([k, t]) =>
         `<button class="${tab === k ? "on" : ""}" data-set='{"tab":"${k}"}'>${t}</button>`).join("")}
     </div>` : "";
   return `<header class="hero">
-    <img class="hero-img ${img.replace(/\..*/, "")}" src="${A(img)}" alt="">
+    <img class="hero-img ${img.replace(/\..*/, "")}" src="${A(state.night ? img.replace(".jpg", "-night.jpg") : img)}" alt="">
     <div class="hero-shade"></div>
     ${UI.statusBar(true)}
     ${UI.navBar({ inverse: true, backTo: "start" })}
@@ -19,34 +19,140 @@ function hero({ tab = "sell", geo = "Проспект Славы, 51", segments 
   </header>`;
 }
 
-function imv(s) {
-  const modes = ["Быстрее", "По рынку", "Дороже"];
-  const prices = ["21 300 000 ₽", "22 900 000 ₽", "24 100 000 ₽"];
-  const days = ["30—45 дней", "60—90 дней", "120—180 дней"];
-  const knob = ["calc(50% - 120px)", "50%", "calc(50% + 120px)"][s.priceMode];
-  return `<section class="imv">
-    <div class="imv-price"><div class="h20">${prices[s.priceMode]}</div>
-      <div class="imv-dur m20">Продадите за <span class="ok">${days[s.priceMode]}</span><img src="${A("question-outline.svg")}" alt=""></div></div>
-    <div class="imv-modes m20">${modes.map((m, i) => `<button class="${i === s.priceMode ? "on" : ""}" data-set='{"priceMode":${i}}'>${m}</button>`).join("")}</div>
-    <div class="imv-scale">
-      <img class="bar" src="${A("imv-bar.svg")}" alt="">
-      <i class="div" style="left:calc(50% - 121px)"></i><i class="div" style="left:calc(50% + 0.5px)"></i><i class="div" style="left:calc(50% + 118px)"></i>
-      <span class="knob" style="left:${knob}"><img src="${A("drag-dots.svg")}" alt=""></span>
-    </div>
-    <div class="imv-status">
-      <button class="card" data-toast="Что учитываем в оценке — экран в разработке">
-        <span class="h40">Высокая<br>точность</span>
-        <span class="lnk m20">Что учитываем <img src="${A("chevron-right-s.svg")}" alt=""></span>
-        <img class="ico" src="${A("circular-check.svg")}" alt="">
+// Оценка (IMV) по компоненту «Состояния компонентов → IMV» (7998:76541):
+// цель Продать / Сдать надолго / Сдать посуточно × режим Быстрее / По рынку / Дороже,
+// плюс состояния данных: загрузка, примерная цена, нет площади, нет похожих, ошибка.
+const IMV_GOALS = {
+  sell: { prices: ["19 600 000 ₽", "22 900 000 ₽", "25 500 000 ₽"], verb: "Продадите", days: ["30—60 дней", "60—90 дней", "90—120 дней"], card: "Хочу<br>продать", ico: "compare.svg", approx: "~20 000 000 ₽" },
+  ltr: { prices: ["39 000 ₽ в*месяц", "42 000 ₽ в*месяц", "45 000 ₽ в*месяц"], verb: "Сдадите", days: ["15—30 дней", "15—30 дней", "30—60 дней"], card: "Сдать<br>надолго", ico: "imv/goal-ltr.png", approx: "~40 000 ₽ в*месяц" },
+  str: { prices: ["2 200 ₽ за*сутки", "2 600 ₽ за*сутки", "3 200 ₽ за*сутки"], verb: "Сдадите", days: ["2—5 дней", "5—7 дней", "12—14 дней"], card: "Сдать<br>посуточно", ico: "imv/goal-str.png", approx: "~3 500 ₽ в*сутки" },
+};
+const IMV_NEXT = { sell: "ltr", ltr: "str", str: "sell" };
+// Карточка точности (компонент «Точность», 7569:100666)
+const ACC_CARD = {
+  high: { t: "Высокая<br>точность", l: "Что учитываем" },
+  limited: { t: "Точность<br>снижена", l: "Повысить", p: 70 },
+  photo: { t: "Точность<br>снижена", l: "Добавить фото", p: 35 },
+  few: { t: "Точность<br>снижена", l: "Мало похожих", p: 100 },
+};
+function accRing(p) {
+  return `<span class="ico acc-ring-s" style="--p:${p}%"><b>!</b></span>`;
+}
+function imvCards(s, accKey) {
+  const g = IMV_GOALS[s.imvGoal] || IMV_GOALS.sell;
+  const a = ACC_CARD[accKey] || ACC_CARD.high;
+  return `<div class="imv-status">
+      <button class="card" data-set='{"sheet":"accuracy"}'>
+        <span class="h40">${a.t}</span>
+        <span class="lnk m20">${a.l} <img src="${A("chevron-right-s.svg")}" alt=""></span>
+        ${a.p ? accRing(a.p) : `<img class="ico" src="${A("circular-check.svg")}" alt="">`}
       </button>
-      <button class="card" data-toast="Другой вид оценки — экран в разработке">
-        <span class="h40">Оценка<br>продажи</span>
-        <span class="lnk m20">Изменить вид <img src="${A("chevron-right-s.svg")}" alt=""></span>
-        <span class="ico round"><img src="${A("compare.svg")}" alt=""></span>
+      <button class="card" data-set='{"imvGoal":"${IMV_NEXT[s.imvGoal] || "ltr"}","imvData":"ok"}' data-toast="Цель оценки изменена">
+        <span class="h40">${g.card}</span>
+        <span class="lnk m20">Изменить цель <img src="${A("chevron-right-s.svg")}" alt=""></span>
+        <span class="ico round"><img src="${A(g.ico)}" alt=""></span>
       </button>
-    </div>
+    </div>`;
+}
+function imvEmpty(img, title, text, btn) {
+  return `<section class="imv imv-empty">
+    <img class="imv-person ${img === "person-hand.png" ? "hand" : ""}" src="${A("imv/" + img)}" alt="">
+    <div class="h30">${nb(title)}</div>
+    <p class="m20">${nb(text)}</p>${btn || ""}
   </section>`;
 }
+function imv(s) {
+  const g = IMV_GOALS[s.imvGoal] || IMV_GOALS.sell;
+  const data = s.imvData || "ok";
+  if (data === "loading") return `<section class="imv imv-loading" aria-label="Загружаем оценку">
+      <i class="sk" style="width:180px;height:28px;margin:0 auto"></i><i class="sk" style="width:120px;height:16px;margin:8px auto 0"></i>
+      <i class="sk" style="height:40px;margin-top:40px;border-radius:20px"></i>
+      <div class="imv-status"><i class="sk card"></i><i class="sk card"></i></div>
+    </section>`;
+  if (data === "nosimilar-ks") return imvEmpty("person-hand.png", "Пока не*можем оценить эту недвижимость", "Не*хватает похожих объявлений. Опытный агент подскажет, на*что ориентироваться.",
+    `<button class="btn primary" data-toast="Чат с агентом — в разработке">${nb("Обсудить цену с*агентом")}</button>`);
+  if (data === "nosimilar") return imvEmpty("person-shrug.png", "Пока не*можем оценить эту недвижимость", "Не*хватает похожих объявлений. Заходите в*«Мой дом» почаще, чтобы*не*пропустить, когда*цена появится.");
+  if (data === "error") return imvEmpty("person-shrug.png", "Не*удалось загрузить оценку жилья", "Попробуйте ещё раз*— должно сработать.",
+    `<button class="btn m imv-retry" data-set='{"imvData":"ok"}'>Перезагрузить</button>`);
+  if (data === "approx") return `<section class="imv">
+      <div class="imv-price"><div class="h20">${nb(g.approx)}</div><div class="m20" style="margin-top:2px">${nb("Средняя цена похожих в*этом районе")}</div></div>
+      <div style="margin-top:20px">${imvCards(s, s.acc === "high" ? "limited" : s.acc)}</div>
+    </section>`;
+  if (data === "noarea") return `<section class="imv">
+      <div class="imv-price"><div class="h20">Укажите площадь</div><div class="m20" style="margin-top:2px">${nb("Без неё не*сможем рассчитать оценку")}</div></div>
+      <div style="margin-top:20px">${imvCards(s, s.acc === "high" ? "limited" : s.acc)}</div>
+    </section>`;
+  const modes = ["Быстрее", "По рынку", "Дороже"];
+  const knob = ["calc(50% - 120px)", "50%", "calc(50% + 120px)"][s.priceMode];
+  const knobIco = ["imv/knob-fast.png", "drag-dots.svg", "imv/knob-high.png"][s.priceMode];
+  return `<section class="imv">
+    <div class="imv-price"><div class="h20">${nb(g.prices[s.priceMode])}</div>
+      <div class="imv-dur m20">${g.verb} за <span class="${s.priceMode === 2 ? "warn" : "ok"}">${g.days[s.priceMode]}</span><img src="${A("question-outline.svg")}" alt=""></div></div>
+    <div class="imv-modes m20">${modes.map((m, i) => `<button class="${i === s.priceMode ? "on" : ""}" data-set='{"priceMode":${i}}'>${m}</button>`).join("")}</div>
+    <div class="imv-scale mode-${s.priceMode}">
+      <img class="bar" src="${A("imv-bar.svg")}" alt="">
+      <i class="div" style="left:calc(50% - 121px)"></i><i class="div" style="left:calc(50% + 0.5px)"></i><i class="div" style="left:calc(50% + 118px)"></i>
+      <span class="knob" style="left:${knob}"><img class="${s.priceMode === 1 ? "" : "flat"}" src="${A(knobIco)}" alt=""></span>
+    </div>
+    ${imvCards(s, s.acc)}
+  </section>`;
+}
+
+// Шторка «Высокая точность»: что учитываем в оценке (макет 7232:167997)
+const ACC_FILTERS = ["Продать", "3 комнаты", "Площадь 87,4 м²", "Косметический ремонт", "7 этаж", "16 этажей", "ул. Новоче... 17 к 3"];
+const ACC_SNIPPETS = [
+  ["snip-1.jpg", "14 530 000 ₽", "4-к. квартира, 406,3 м², 4 / 6 эт."],
+  ["snip-2.jpg", "14 530 000 ₽", "4-к. квартира, 406,3 м², 4 / 6 эт."],
+  ["snip-3.jpg", "16 200 000 ₽", "4-к. квартира, 112 м², 7 / 16 эт."],
+  ["snip-4.jpg", "13 900 000 ₽", "3-к. квартира, 87 м², 5 / 12 эт."],
+];
+const ACC_FACTORS = [
+  ["pin", "Расположение и*район", "Сравниваем с квартирами в том же районе и рядом с теми же станциями метро."],
+  ["apartment", "Площадь", "Учитываем общую площадь — 87,4 м² — и цену квадратного метра у похожих квартир."],
+  ["brush", "Ремонт", "Косметический ремонт: сравниваем с квартирами в похожем состоянии.", "+4,0%"],
+  ["bed", "Количество комнат", "3 комнаты — берём в расчёт квартиры с тем же числом комнат."],
+  ["camera", "Фотографии", "По фотографиям уточняем состояние квартиры и ремонта.", "+6,0%"],
+  ["height", "На*каком этаже квартира", "7 этаж: первые и последние этажи обычно стоят дешевле."],
+  ["building", "Количество этажей в*доме", "16 этажей: учитываем тип и высоту дома."],
+  ["items", "Похожие объявления", "Похожие объявления за последние 3 месяца — учитываем всегда."],
+];
+// Какие параметры не заполнены в каждом состоянии точности
+const ACC_MISSING = { high: [], limited: ["Ремонт", "Фотографии"], photo: ["Фотографии"], few: [] };
+SHEETS.accuracy = (s) => {
+  const key = ACC_MISSING[s.acc] ? s.acc : "high";
+  const missing = ACC_MISSING[key];
+  const few = key === "few";
+  const snips = few ? ACC_SNIPPETS.slice(0, 2) : ACC_SNIPPETS;
+  // Незаполненные параметры поднимаются наверх (правило из макета)
+  const rows = [...ACC_FACTORS.filter((f) => missing.includes(f[1])), ...ACC_FACTORS.filter((f) => !missing.includes(f[1]))];
+  const head = key === "high"
+    ? `<img class="acc-ring" src="${A("circular-check.svg")}" alt=""><div><div class="h30">Высокая точность</div><p class="m20">Оцениваем по 7 параметрам</p></div>`
+    : `<span class="acc-ring-s big" style="--p:${ACC_CARD[key].p}%"><b>!</b></span><div><div class="h30">Точность снижена</div><p class="m20">${few ? nb("Мало похожих объявлений рядом") : `Оцениваем по ${7 - missing.length} из*7 параметров`.replace("*", "\u00a0")}</p></div>`;
+  return `<div class="bs-dim" data-set='{"sheet":""}'></div>
+  <section class="bs acc" role="dialog" aria-label="Точность оценки">
+    <i class="grabber"></i>
+    <button class="bs-close" data-set='{"sheet":""}' aria-label="Закрыть"><img src="${A("close.svg")}" alt=""></button>
+    <div class="bs-scroll">
+      <header class="acc-head">${head}</header>
+      <div class="chips scroll acc-filters">${ACC_FILTERS.map((t) => `<button class="chip" data-toast="Изменить параметр — в разработке">${t}<img class="dd" src="${A("acc/expand.svg")}" alt=""></button>`).join("")}</div>
+      <div class="h40 acc-h">Сравнили с ${few ? 2 : 579} похожими</div>
+      <div class="acc-snips">${snips.map(([img, price, title]) => `<button class="acc-snip" data-toast="Объявление — в разработке">
+          <img src="${A("acc/" + img)}" alt="">
+          <b>${price}</b><span class="m20">${title}</span><span class="metro m20"><i></i>Домодедовская</span>
+        </button>`).join("")}</div>
+      <div class="h40 acc-h">${nb("Что влияет на*оценку")}</div>
+      <div class="acc-list">${rows.map(([ic, t, d, plus]) => {
+        const miss = missing.includes(t);
+        return `<div class="acc-row ${miss ? "miss" : ""}">
+          <div class="acc-line"><span class="acc-tap" data-acc role="button" tabindex="0" aria-expanded="false"><img class="acc-ico" src="${A("acc/" + ic + ".svg")}" alt=""><span class="m20">${nb(t)}</span><img class="acc-chev" src="${A("acc/expand.svg")}" alt=""></span>
+            ${miss ? `<button class="acc-ok add" data-go="add-address" aria-label="Заполнить параметр"><img src="${A("add.svg")}" alt=""></button>` : `<span class="acc-ok"><img src="${A("acc/check.svg")}" alt="Учтено"></span>`}</div>
+          <div class="acc-more">${miss ? `<p class="s20 ok">${plus} к*точности</p>`.replace("*", "\u00a0") : ""}<p class="m20 sec">${nb(d)}</p></div>
+        </div>`;
+      }).join("")}</div>
+    </div>
+    <div class="bs-foot"><button class="btn primary" data-toast="Оценка эксперта — в разработке">Получить оценку эксперта</button></div>
+  </section>`;
+};
 
 // «Продать выгоднее» — два состояния: Комфортная сделка / Самостоятельно
 function sellBetter(s) {
@@ -136,7 +242,7 @@ screen("home", {
     if (s.tab === "own") body = ownTab(s);
     const before = s.tab === "sell" && !s.sold;
     const geo = s.tab === "buy" ? "Ваш план на жильё" : "Проспект Славы, 51";
-    return `${hero({ tab: s.tab, img: before ? "hero-bedroom.jpg" : "hero-window.jpg", geo, editGeo: s.tab !== "buy" })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
+    return `${hero({ tab: s.tab, img: "hero-window.jpg", geo, editGeo: s.tab !== "buy" })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
   },
 });
 
