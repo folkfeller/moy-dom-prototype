@@ -240,6 +240,9 @@ let toastTimer;
 function toast(text) {
   const t = document.querySelector(".toast");
   t.textContent = text;
+  // Сервисное уведомление — низко, чуть выше полоски iPhone; если внизу закреплена панель с кнопками — над ней
+  const fl = document.querySelector(".phone > .floating.pinned");
+  t.style.bottom = (fl ? fl.offsetHeight + 8 : 28) + "px";
   t.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
