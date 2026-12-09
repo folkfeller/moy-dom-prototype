@@ -1,7 +1,7 @@
 /* ---------- Хиро «Мой дом» ---------- */
 .hero { position: relative; height: 407px; background: var(--hero); overflow: hidden; color: #fff; display: flex; flex-direction: column; }
-.hero .hero-img { position: absolute; left: 0; top: -68px; width: 375px; height: 375px; object-fit: cover; }
-.hero .hero-shade { position: absolute; left: 0; top: -68px; width: 375px; height: 375px; background: rgba(37,33,28,.4); }
+.hero .hero-img { position: absolute; left: 0; top: -68px; width: 100%; aspect-ratio: 1; height: auto; object-fit: cover; transform-origin: 50% 0; will-change: transform; }
+.hero .hero-shade { position: absolute; inset: 0; background: rgba(37,33,28,.4); }
 .hero > .statusbar, .hero > .navbar { z-index: 2; }
 .hero .hero-body { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 16px 48px; }
 .hero .hero-title { width: 217px; height: 42px; margin-top: 6px; }
@@ -186,9 +186,9 @@
 .dots button { display: flex; }
 .hero .hero-cta.ring { box-shadow: 0 0 0 3px rgba(255,255,255,.35); min-height: 44px; padding: 11px 18px 13px; border-radius: 14px; font-size: 15px; }
 
-.doc-card { width: 148px; height: 168px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.doc-card { width: 148px; height: 168px; padding: 16px; display: flex; flex-direction: column; gap: 4px; text-align: left; }
 .doc-card .doc-t { display: flex; justify-content: space-between; align-items: center; }
-.doc-card .doc-t img { width: 8px; height: 14px; }
+.doc-card .doc-t img { width: 8px; height: 20px; flex: none; }
 .na-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
 .na-grid .card { padding: 16px 16px 18px; display: flex; flex-direction: column; gap: 4px; }
 .na-wide { width: 100%; height: 116px; }
@@ -216,9 +216,8 @@
 .aa-legal { text-align: center; font-size: 13px; line-height: 16px; color: var(--text-secondary); margin-top: 10px; }
 .aa-legal a { color: inherit; }
 .btn.inv-add img { filter: none; }
-.hero .hero-img.hero-window { top: -12px; height: 430px; }
-.hero .hero-img.hero-window + .hero-shade { top: -12px; height: 430px; background: rgba(37,33,28,.3); }
-.doc-card .doc-t img { width: 10px; height: 16px; }
+.hero .hero-img.hero-window { top: 0; height: 100%; aspect-ratio: auto; object-position: 50% 0; }
+.hero .hero-img.hero-window + .hero-shade { background: rgba(37,33,28,.3); }
 .na-grid .card p { max-width: 140px; position: relative; z-index: 1; }
 .aa-grid .ico.chev { width: 10px; }
 
@@ -389,3 +388,17 @@
 .brg .floating { position: sticky; bottom: 0; }
 .brg-hero .h30 { font-size: 32px; line-height: 36px; }
 .gal .nb-title { display: flex; align-items: center; gap: 4px; }
+.doc-card .s20 { line-height: 18px; }
+.input.empty [data-clear] { visibility: hidden; }
+.addr-field { position: relative; }
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; background: #fff; border-radius: 16px; padding: 6px 0; box-shadow: 0 8px 28px rgba(0,0,0,.14); }
+.suggest button { display: block; width: 100%; text-align: left; padding: 10px 16px 12px; font-size: 15px; line-height: 20px; }
+.suggest button:hover { background: var(--bg-default); }
+
+/* Точки входа: растровый экран макета + кликабельная зона */
+.entry { position: relative; width: 375px; background: #fff; }
+.entry-img { width: 375px; height: 100%; object-fit: cover; object-position: 0 0; }
+.entry-hot { position: absolute; border-radius: 18px; box-shadow: 0 0 0 2px rgba(0,170,255,0); animation: hot 2.4s ease-out 0.4s 2; }
+.entry-hot:hover { box-shadow: 0 0 0 2px rgba(0,170,255,.7); }
+@keyframes hot { 0% { box-shadow: 0 0 0 0 rgba(0,170,255,.65); } 70% { box-shadow: 0 0 0 10px rgba(0,170,255,0); } 100% { box-shadow: 0 0 0 0 rgba(0,170,255,0); } }
+.phone.no-ind .phone-ind { display: none; }

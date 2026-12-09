@@ -52,14 +52,16 @@ function render(keepScroll = false) {
   root.innerHTML = def.html(state);
   phone.prepend(root);
   phone.classList.toggle("dark-ui", !!def.dark);
+  phone.classList.toggle("no-ind", !!def.noInd);
   root.scrollTop = scroll;
   currentId = id;
   def.mount && def.mount(root, state);
+  heroZoom(root);
   renderPult(id);
 }
 
 // Пульт управления: все экраны и их ключевые состояния списком в порядке сценария
-const GROUP_ORDER = ["До онбординга", "Онбординг", "Мой дом", "Примерить ремонт"];
+const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Мой дом", "Примерить ремонт"];
 const VARIANTS = {
   home: [
     ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true }],
@@ -155,6 +157,23 @@ function applyDevice() {
 function fitDevice() {
   const k = Math.min(1, (innerHeight - 48) / 906);
   document.documentElement.style.setProperty("--k", k.toFixed(3));
+  // На телефоне экран в макетной ширине 375 масштабируется под ширину устройства целиком
+  document.documentElement.style.setProperty("--m", (innerWidth / 375).toFixed(4));
+}
+
+// Фон шапки живой: при прокрутке вниз плавно приближается и уезжает медленнее контента,
+// при оттягивании вниз (iOS) — растягивается, не открывая пустоты сверху.
+function heroZoom(root) {
+  const img = root.querySelector(".hero .hero-img");
+  if (!img) return;
+  const upd = () => {
+    const y = root.scrollTop;
+    img.style.transform = y < 0
+      ? `translateY(${y}px) scale(${1 - y / 300})`
+      : `translateY(${y * 0.35}px) scale(${1 + Math.min(y, 400) / 1600})`;
+  };
+  root.addEventListener("scroll", upd, { passive: true });
+  upd();
 }
 
 let toastTimer;
@@ -168,6 +187,13 @@ function toast(text) {
 
 // Делегирование кликов: data-go — переход, data-toast — заглушка, data-set — изменить состояние.
 document.addEventListener("click", (e) => {
+  const clr = e.target.closest("[data-clear]");
+  if (clr && clr.closest(".phone")) {
+    e.preventDefault();
+    const inp = clr.closest(".input").querySelector("input");
+    inp.value = ""; inp.focus(); inp.dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
   const el = e.target.closest("[data-go],[data-toast],[data-set]");
   if (!el || !el.closest(".phone")) return;
   if (el.dataset.set) {
@@ -176,6 +202,41 @@ document.addEventListener("click", (e) => {
   }
   if (el.dataset.toast) toast(el.dataset.toast);
   if (el.dataset.go) go(el.dataset.go);
+});
+
+// Крестик в поле виден, только когда в поле что-то введено
+document.addEventListener("input", (e) => {
+  const lab = e.target.closest(".phone .input");
+  if (lab) lab.classList.toggle("empty", !e.target.value);
+  if (e.target.matches("[data-suggest]")) suggest(e.target);
+});
+
+// Подсказки адреса при наборе (тестовые адреса, без сервера)
+const ADDRESSES = [
+  "Санкт-Петербург, Проспект Славы, 51", "Санкт-Петербург, Проспект Славы, 5", "Санкт-Петербург, Проспект Славы, 15к2",
+  "Санкт-Петербург, Невский проспект, 28", "Санкт-Петербург, Невский проспект, 114", "Санкт-Петербург, улица Марата, 12",
+  "Санкт-Петербург, Московский проспект, 73", "Москва, улица Лубянка, 13", "Москва, Ломоносовский проспект, 43",
+  "Москва, Последний переулок, 11", "Москва, улица Байкальская, 247", "Москва, Профсоюзная улица, 56",
+];
+function suggest(inp) {
+  const box = inp.closest(".addr-field")?.querySelector(".suggest");
+  if (!box) return;
+  const q = inp.value.trim().toLowerCase().replace(/ё/g, "е");
+  const words = q.split(/[\s,]+/).filter(Boolean);
+  const list = words.length ? ADDRESSES.filter((a) => { const t = a.toLowerCase().replace(/ё/g, "е"); return words.every((w) => t.includes(w)); }).slice(0, 5) : [];
+  box.hidden = !list.length || (list.length === 1 && list[0] === inp.value);
+  box.innerHTML = list.map((a) => `<button type="button" data-pick="${a}">${a}</button>`).join("");
+}
+document.addEventListener("mousedown", (e) => {
+  const b = e.target.closest(".phone [data-pick]");
+  if (!b) return;
+  e.preventDefault();
+  const inp = b.closest(".addr-field").querySelector("input");
+  inp.value = b.dataset.pick; inp.closest(".input").classList.remove("empty");
+  b.parentElement.hidden = true;
+});
+document.addEventListener("focusout", (e) => {
+  if (e.target.matches?.("[data-suggest]")) setTimeout(() => { const box = e.target.closest(".addr-field")?.querySelector(".suggest"); if (box) box.hidden = true; }, 0);
 });
 
 window.addEventListener("hashchange", () => render());

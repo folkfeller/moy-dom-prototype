@@ -102,7 +102,7 @@ screen("add-address", {
     <div class="aa-top">${UI.statusBar()}${UI.navBar({ title: "Добавить адрес", back: true, right: `<button class="nb-right" data-go="back" aria-label="Удалить"><img src="${A("trash.svg")}" alt=""></button>` })}</div>
     <div class="aa-sheet">
       <i class="grabber"></i>
-      <label class="input"><input value="Москва, ул. Лубянка, 13" style="flex:1"><button class="ico" data-toast="Поле очищено"><img src="${A("input-close.svg")}" alt=""></button></label>
+      <label class="input"><input value="Москва, ул. Лубянка, 13" style="flex:1"><button class="ico" data-clear type="button" aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button></label>
       <div class="aa-grid">
         ${["Квартира", "Ремонт", "Кол-во комнат", "Площадь", "Этажей в*доме", "Этаж"].map((t, i) =>
           `<button class="input ${i ? "ph" : ""}" data-toast="Выбор параметра — в разработке"><span style="flex:1">${nb(t)}</span>${[0, 1, 2, 4].includes(i) ? `<img class="ico chev" src="${A("chevron-down-ios.svg")}" alt="">` : ""}</button>`).join("")}

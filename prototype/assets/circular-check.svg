@@ -1,4 +1,4 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg overflow="visible" style="display: block;" width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="&#208;&#161;ircular Counter">
 <path id="Progress Rail (Stroke)" d="M33 18C33 9.71573 26.2843 3 18 3C9.71573 3 3 9.71573 3 18C3 26.2843 9.71573 33 18 33V36C8.05887 36 0 27.9411 0 18C0 8.05887 8.05887 0 18 0C27.9411 0 36 8.05887 36 18C36 27.9411 27.9411 36 18 36V33C26.2843 33 33 26.2843 33 18Z" fill="white"/>
 <path id="Progress Indicator" d="M36 18C36 27.9411 27.9411 36 18 36C8.05887 36 0 27.9411 0 18C0 8.05887 8.05887 0 18 0C27.9411 0 36 8.05887 36 18ZM2.97735 18C2.97735 26.2968 9.70322 33.0227 18 33.0227C26.2968 33.0227 33.0227 26.2968 33.0227 18C33.0227 9.70322 26.2968 2.97735 18 2.97735C9.70322 2.97735 2.97735 9.70322 2.97735 18Z" fill="#02D15C"/>

@@ -85,13 +85,15 @@ body { background: #e9e7e4; }
 .hw.cam { right: -2px; top: 556px; height: 62px; width: 3px; background: linear-gradient(90deg, #6d6f73, #2a2b2d); }
 .phone {
   position: relative; width: 375px; height: 815px; zoom: 1.072;
-  background: var(--bg-page); overflow: hidden;
+  background: var(--bg-page); overflow: hidden; font-weight: 500;
 }
 .screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; background: var(--bg-page); }
 .screen::-webkit-scrollbar { display: none; }
 .screen.dark { background: #000; color: #fff; }
 .home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #000; z-index: 50; pointer-events: none; }
 .dark-ui .home-ind { background: #fff; }
+.screen .home-ind { display: none; }
+.phone-ind { z-index: 60; }
 
 /* Пульт */
 .pult { width: 560px; flex: none; font-size: 13px; line-height: 18px; display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
@@ -113,7 +115,7 @@ body { background: #e9e7e4; }
 .pgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .thumb { cursor: pointer; display: flex; flex-direction: column; gap: 6px; text-align: left; border-radius: 16px; padding: 6px; }
 .thumb:hover { background: rgba(255,255,255,.6); }
-.thumb .mini { position: relative; width: 100%; aspect-ratio: 375 / 812; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+.thumb .mini { font-weight: 500; position: relative; width: 100%; aspect-ratio: 375 / 812; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
 .thumb .mini > .scale { position: absolute; left: 0; top: 0; width: 375px; height: 812px; transform-origin: 0 0; pointer-events: none; }
 .thumb .mini .screen { overflow: hidden; }
 .thumb .mini.dark { background: #000; }
@@ -128,7 +130,7 @@ body { background: #e9e7e4; }
   .device-wrap { position: static; zoom: 1; }
   .device, .bezel, .glass { width: auto; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; }
   .hw, .island { display: none; }
-  .phone { width: 100%; height: 100dvh; zoom: 1; }
+  .phone { width: 375px; height: calc(100dvh / var(--m, 1)); zoom: var(--m, 1); }
   .pult { display: none; }
 }
 
