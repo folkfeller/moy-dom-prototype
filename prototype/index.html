@@ -2,10 +2,29 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Мой дом — прототип</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/screens.css">
 </head>
 <body>
-  <p>Прототип ещё не собран. Макеты: <a href="https://www.figma.com/design/Jr7LgneUOdfK7hg7rPNZzp/?node-id=14424-42987">Figma</a>.</p>
+  <div class="stage">
+    <aside class="map">
+      <h1>Мой дом</h1>
+      <p class="hint">Кликабельный прототип по макетам Figma «Вижен: 2027—2028». Тапайте по экрану или выбирайте экран в списке.</p>
+      <nav></nav>
+      <a href="#" class="reset">Сбросить сценарий</a>
+    </aside>
+    <div class="phone">
+      <div class="toast"></div>
+    </div>
+  </div>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/screens-home.js"></script>
+  <script src="js/screens-onboarding.js"></script>
+  <script src="js/screens-start.js"></script>
+  <script src="js/screens-tabs.js"></script>
+  <script src="js/screens-remont.js"></script>
 </body>
 </html>
