@@ -118,7 +118,7 @@ function planStageMove(goal, si, d) {
   document.querySelectorAll(".phone > .screen .plan, .phone > .screen .plan-block").forEach((n) => { n.style.transition = "transform .14s ease-out, opacity .14s ease-out"; n.style.transform = `translateX(${-d * 70}px)`; n.style.opacity = "0"; });
   setTimeout(() => render(true), 120);
 }
-let softIn = false; // после свайпа адресов: низ шапки и тело экрана плавно проявляются
+let softIn = ""; // направление свайпа адресов (l/r): // после свайпа адресов: низ шапки и тело экрана плавно проявляются
 let stageDir = ""; // направление смены этапа плана для анимации
 let heroDir = ""; // направление последнего свайпа шапки: для анимации смены адреса
 let sheetNav = false;
@@ -167,7 +167,7 @@ function render(keepScroll = false) {
     void segInd.offsetWidth;
     segInd.style.transition = ""; segInd.style.setProperty("--i", to);
   }
-  if (softIn) { root.querySelectorAll(".hero-cta, .segments, .sheet-body").forEach((n) => n.classList.add("soft-in")); softIn = false; }
+  if (softIn) { root.querySelectorAll(".hero-cta, .segments, .sheet-body").forEach((n) => n.classList.add("stage-" + softIn)); softIn = ""; }
   if (stageDir) { root.querySelectorAll(".plan, .plan-block").forEach((n, i) => { n.classList.add("stage-" + stageDir); n.style.animationDelay = Math.min(i, 5) * 30 + "ms"; }); stageDir = ""; }
   if (heroDir) { root.querySelector(".hero .geo, .hero .hero-title")?.parentElement.classList.add("slide-" + heroDir); heroDir = ""; }
   renderPult(id);
@@ -437,11 +437,18 @@ document.addEventListener("click", (e) => {
     const next = Math.max(0, Math.min(2, cur + (dx < 0 ? 1 : -1)));
     to(next);
     if (next === cur) return;
+    const dir = dx < 0 ? "l" : "r", low = () => document.querySelectorAll(".phone .hero .segments, .phone .hero .hero-cta, .phone .sheet-body");
+    // Низ экрана уезжает против движения и въезжает с противоположной стороны, как при смене этапа
+    low().forEach((n) => { n.style.transition = "transform .14s ease-out, opacity .14s ease-out"; n.style.transform = `translateX(${dx < 0 ? -40 : 40}px)`; n.style.opacity = "0"; });
     const setDots = (p) => document.querySelectorAll(".phone .hero .dots i").forEach((d, i) => d.classList.toggle("on", i === p));
-    const fade = () => document.querySelectorAll(".phone .hero .segments, .phone .hero .hero-cta, .phone .sheet-body").forEach((n) => n.classList.add("soft-out"));
-    if (cur === 2) { state = { ...state, addrPage: 1 }; save(); fade(); setTimeout(() => { softIn = true; go("home"); }, 200); }
-    else if (next === 2) { fade(); setTimeout(() => { softIn = true; go("new-address"); }, 200); }
-    else { state = { ...state, addrPage: next }; save(); setDots(next); }
+    setTimeout(() => {
+      if (cur === 2) { state = { ...state, addrPage: 1 }; save(); softIn = dir; go("home"); }
+      else if (next === 2) { softIn = dir; go("new-address"); }
+      else {
+        state = { ...state, addrPage: next }; save(); setDots(next);
+        low().forEach((n) => { n.style.transition = ""; n.style.transform = ""; n.style.opacity = ""; n.classList.remove("stage-l", "stage-r"); void n.offsetWidth; n.classList.add("stage-" + dir); });
+      }
+    }, 130);
   };
   document.addEventListener("pointerup", end);
   document.addEventListener("pointercancel", (e) => { if (dragging) end(e); else sx = null; });
