@@ -42,6 +42,10 @@ function obHead(title, sub) {
 }
 
 // ---------- Шаг 1. Выберите цель ----------
+// Тень подсказки на графике рисуем CSS, а не фильтром внутри SVG: в Safari SVG с фильтром в <img> растрируется и текст размывается
+function chartImg(file, h, tipW) {
+  return `<div class="chart-wrap"><img class="chart-img" src="${A(file)}" width="375" height="${h}" alt="График цены">${tipW ? `<span class="chart-tip" style="width:${tipW}px"></span>` : ""}</div>`;
+}
 const GOALS = {
   sell: { name: "Продать", value: "~22,9 млн ₽", trend: "+8% за год" },
   buy: { name: "Купить", value: "от 18,5 млн ₽", trend: "+15% за год" },
@@ -73,9 +77,9 @@ screen("ob-goal", {
     const order = ["sell", "buy", "own"]; // порядок карточек не меняется при выборе
     let detail = "";
     if (goal === "sell") detail = `<div class="legend">${legendRow("#02d15c", "Мой дом", "+12 % за год")}${legendRow("#965eeb", "Фрунзенский р-н", "+10 % за год")}</div>
-      <img class="chart-img" src="${A("chart-sell.svg")}" width="375" height="256" alt="График цены" style="margin-top:12px">`;
+      ${chartImg("chart-sell.svg", 256, 216)}`;
     if (goal === "buy") detail = `<div class="legend">${legendRow("#02d15c", "Новостройки", "+15 % за год")}${legendRow("#965eeb", "Вторичка", "+12 % за год")}</div>
-      <img class="chart-img" src="${A("chart-buy.svg")}" width="375" height="256" alt="График цены" style="margin-top:12px">`;
+      ${chartImg("chart-buy.svg", 256, 188)}`;
     if (goal === "own") detail = `<div class="h40 legend-head">Содержание за декабрь</div><div class="legend">
         ${legendRow("#02d15c", "ЖКУ общедомовое", "8 230 ₽")}${legendRow("#965eeb", "ЖКУ по счётчикам", "~ 5 500 ₽")}${legendRow("#00aaff", "Налог на имущество", "270 ₽", true)}</div>
       <img class="chart-img" src="${A("chart-own.svg")}" width="375" height="164" alt="Структура расходов" style="margin-top:20px">`;
