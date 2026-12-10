@@ -88,7 +88,10 @@ function planStageMove(goal, si, d) {
   if (si + d < 0 || si + d >= PLAN[goal].length) return;
   state = { ...state, planStage: { ...state.planStage, [goal]: si + d } }; save(); thumbsBuilt = false; planUser = false;
   stageDir = d > 0 ? "l" : "r";
-  render();
+  // Сначала старое содержимое плавно уезжает, затем новое въезжает (с небольшой задержкой по блокам)
+  const old = document.querySelectorAll(".phone > .screen .plan, .phone > .screen .plan-block");
+  old.forEach((n) => n.classList.add(d > 0 ? "stage-out-l" : "stage-out-r"));
+  setTimeout(() => render(true), old.length ? 220 : 0);
 }
 // Протягивание вправо у первой карточки этапа — возврат к предыдущему этапу
 (function initPlanBack() {
@@ -154,7 +157,7 @@ function render(keepScroll = false) {
     void segInd.offsetWidth;
     segInd.style.transition = ""; segInd.style.setProperty("--i", to);
   }
-  if (stageDir) { root.querySelectorAll(".plan, .plan-block").forEach((n) => n.classList.add("stage-" + stageDir)); stageDir = ""; }
+  if (stageDir) { root.querySelectorAll(".plan, .plan-block").forEach((n, i) => { n.classList.add("stage-" + stageDir); n.style.animationDelay = Math.min(i, 5) * 45 + "ms"; }); stageDir = ""; }
   if (heroDir) { root.querySelector(".hero .geo, .hero .hero-title")?.parentElement.classList.add("slide-" + heroDir); heroDir = ""; }
   renderPult(id);
 }
@@ -391,21 +394,18 @@ document.addEventListener("click", (e) => {
 
 // Шапку «Мой дом» можно свайпать: между адресами, а после последнего — «Добавить новый адрес»
 (function initHeroSwipe() {
-  // Шапка следует за пальцем/курсором; по отпусканию доезжает до адреса без перерисовки экрана
-  let sx = null, sy = 0, dragging = false, swiped = false, track = null, w = 1, id = null;
+  // Шапка следует за пальцем/курсором. Страницы: 0, 1 — адреса, 2 — «Добавить новый» (шапка экрана добавления).
+  // На соседний экран переходим после доезда, шапки на обоих экранах совпадают, поэтому без скачка.
+  let sx = null, sy = 0, dragging = false, swiped = false, track = null, w = 1, cur = 0;
   const hero = (t) => t.closest && t.closest(".phone .hero.swipeable, .phone .hero.addnew");
-  const page = () => (state.addrPage === 1 ? 1 : 0);
-  const setPage = (p) => {
-    state = { ...state, addrPage: p }; save();
-    const h = document.querySelector(".phone .hero.swipeable");
-    if (h) h.querySelectorAll(".dots i").forEach((d, i) => d.classList.toggle("on", i === p));
-  };
+  const curPage = () => (document.querySelector(".phone .hero.addnew") ? 2 : state.addrPage === 1 ? 1 : 0);
+  const to = (pg) => { if (track) { track.style.transition = ""; track.style.transform = `translateX(${-pg * 100}%)`; } };
   document.addEventListener("dragstart", (e) => { if (hero(e.target)) e.preventDefault(); });
   document.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const h = hero(e.target);
-    sx = h ? e.clientX : null; sy = e.clientY; swiped = false; dragging = false; id = e.pointerId;
-    track = h ? h.querySelector(".geo-track") : null;
+    sx = h ? e.clientX : null; sy = e.clientY; swiped = false; dragging = false;
+    track = h ? h.querySelector(".geo-track") : null; cur = curPage();
     w = track ? track.parentElement.offsetWidth || 1 : 1;
   });
   document.addEventListener("pointermove", (e) => {
@@ -413,31 +413,23 @@ document.addEventListener("click", (e) => {
     const dx = e.clientX - sx, dy = e.clientY - sy;
     if (!dragging) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) dragging = true; else return; }
     if (!track) return;
-    const p = page();
     let off = dx;
-    // за последним адресом и перед первым — упругое сопротивление
-    if ((p === 0 && dx > 0) || (p === 1 && dx < 0)) off = dx * 0.3;
+    if ((cur === 0 && dx > 0) || (cur === 2 && dx < 0)) off = dx * 0.3; // упор в край
     track.style.transition = "none";
-    track.style.transform = `translateX(${-p * w + off}px)`;
+    track.style.transform = `translateX(${-cur * w + off}px)`;
   });
   const end = (e) => {
     if (sx === null) return;
     const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-    const onHome = !!document.querySelector(".phone .hero.swipeable");
-    if (track) { track.style.transition = ""; }
-    if (!dragging || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) {
-      if (track) track.style.transform = `translateX(${-page() * 100}%)`;
-      return;
-    }
+    if (!dragging || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) { to(cur); return; }
     swiped = true;
-    const p = page();
-    if (onHome) {
-      if (dx < 0) {
-        if (p === 0) { if (track) track.style.transform = "translateX(-100%)"; setPage(1); }
-        else { heroDir = "l"; go("new-address"); }
-      } else if (p === 1) { if (track) track.style.transform = "translateX(0%)"; setPage(0); }
-      else if (track) track.style.transform = "translateX(0%)";
-    } else if (dx > 0 && state.onboarded) { heroDir = "r"; state = { ...state, addrPage: 1 }; save(); go("home"); }
+    const next = Math.max(0, Math.min(2, cur + (dx < 0 ? 1 : -1)));
+    to(next);
+    if (next === cur) return;
+    const setDots = (p) => document.querySelectorAll(".phone .hero .dots i").forEach((d, i) => d.classList.toggle("on", i === p));
+    if (cur === 2) { state = { ...state, addrPage: 1 }; save(); setTimeout(() => go("home"), 300); }
+    else if (next === 2) { setTimeout(() => go("new-address"), 300); }
+    else { state = { ...state, addrPage: next }; save(); setDots(next); }
   };
   document.addEventListener("pointerup", end);
   document.addEventListener("pointercancel", (e) => { if (dragging) end(e); else sx = null; });
