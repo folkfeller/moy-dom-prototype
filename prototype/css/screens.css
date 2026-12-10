@@ -514,3 +514,9 @@
 .stage-r { animation: stageR .38s cubic-bezier(.3,.7,.2,1) both; }
 .plan-card.prev { background: var(--bg-default, #f5f5f5); }
 .plan-card.prev .prev-arrow { position: absolute; right: 16px; bottom: 14px; font-size: 20px; }
+
+.geo-viewport { width: 100%; overflow: hidden; margin-top: 8px; }
+.geo-track { display: flex; transition: transform .3s cubic-bezier(.3,.7,.2,1); will-change: transform; }
+.geo-track .geo { flex: 0 0 100%; justify-content: center; margin-top: 0; }
+.hero-body.slide-l .geo-track, .hero-body.slide-r .geo-track { animation: none; }
+.hero.swipeable .geo-track, .hero.swipeable .hero-body { -webkit-user-select: none; user-select: none; }

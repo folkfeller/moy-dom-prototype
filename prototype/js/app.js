@@ -369,24 +369,56 @@ document.addEventListener("click", (e) => {
 
 // Шапку «Мой дом» можно свайпать: между адресами, а после последнего — «Добавить новый адрес»
 (function initHeroSwipe() {
-  let sx = null, sy = 0, swiped = false;
+  // Шапка следует за пальцем/курсором; по отпусканию доезжает до адреса без перерисовки экрана
+  let sx = null, sy = 0, dragging = false, swiped = false, track = null, w = 1, id = null;
+  const hero = (t) => t.closest && t.closest(".phone .hero.swipeable, .phone .hero.addnew");
+  const page = () => (state.addrPage === 1 ? 1 : 0);
+  const setPage = (p) => {
+    state = { ...state, addrPage: p }; save();
+    const h = document.querySelector(".phone .hero.swipeable");
+    if (h) h.querySelectorAll(".dots i").forEach((d, i) => d.classList.toggle("on", i === p));
+  };
+  document.addEventListener("dragstart", (e) => { if (hero(e.target)) e.preventDefault(); });
   document.addEventListener("pointerdown", (e) => {
-    const h = e.target.closest(".phone .hero.swipeable, .phone .hero.addnew");
-    sx = h ? e.clientX : null; sy = e.clientY; swiped = false;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const h = hero(e.target);
+    sx = h ? e.clientX : null; sy = e.clientY; swiped = false; dragging = false; id = e.pointerId;
+    track = h ? h.querySelector(".geo-track") : null;
+    w = track ? track.parentElement.offsetWidth || 1 : 1;
   });
-  document.addEventListener("pointerup", (e) => {
+  document.addEventListener("pointermove", (e) => {
+    if (sx === null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!dragging) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) dragging = true; else return; }
+    if (!track) return;
+    const p = page();
+    let off = dx;
+    // за последним адресом и перед первым — упругое сопротивление
+    if ((p === 0 && dx > 0) || (p === 1 && dx < 0)) off = dx * 0.3;
+    track.style.transition = "none";
+    track.style.transform = `translateX(${-p * w + off}px)`;
+  });
+  const end = (e) => {
     if (sx === null) return;
     const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-    swiped = true;
     const onHome = !!document.querySelector(".phone .hero.swipeable");
-    const page = state.addrPage === 1 ? 1 : 0;
-    heroDir = dx < 0 ? "l" : "r";
+    if (track) { track.style.transition = ""; }
+    if (!dragging || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) {
+      if (track) track.style.transform = `translateX(${-page() * 100}%)`;
+      return;
+    }
+    swiped = true;
+    const p = page();
     if (onHome) {
-      if (dx < 0) { if (page === 0) set({ addrPage: 1 }); else go("new-address"); }
-      else if (page === 1) set({ addrPage: 0 });
-    } else if (dx > 0 && state.onboarded) { state = { ...state, addrPage: 1 }; save(); go("home"); }
-  });
+      if (dx < 0) {
+        if (p === 0) { if (track) track.style.transform = "translateX(-100%)"; setPage(1); }
+        else { heroDir = "l"; go("new-address"); }
+      } else if (p === 1) { if (track) track.style.transform = "translateX(0%)"; setPage(0); }
+      else if (track) track.style.transform = "translateX(0%)";
+    } else if (dx > 0 && state.onboarded) { heroDir = "r"; state = { ...state, addrPage: 1 }; save(); go("home"); }
+  };
+  document.addEventListener("pointerup", end);
+  document.addEventListener("pointercancel", (e) => { if (dragging) end(e); else sx = null; });
   // Протягивание не должно нажимать кнопки под пальцем
   document.addEventListener("click", (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
 })();

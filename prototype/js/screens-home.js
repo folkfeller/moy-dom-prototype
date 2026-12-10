@@ -15,7 +15,8 @@ function hero({ tab = "sell", geo = HERO_ADDRESSES[0], segments = true, cta = ""
     ${UI.navBar({ inverse: true, backTo: "entry" })}
     <div class="hero-body">
       <img class="hero-title" src="${A("title-moy-dom.svg")}" alt="Мой дом">
-      ${editGeo ? `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
+      ${editGeo && swipe === true ? `<div class="geo-viewport"><div class="geo-track" style="transform:translateX(${-dot * 100}%)">${HERO_ADDRESSES.map((a) => `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(a)} <img src="${A("edit.svg")}" alt="" draggable="false"></button>`).join("")}</div></div>`
+        : editGeo ? `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
       <div class="dots"><i class="${dot === 0 ? "on" : ""}" ${swipe === true ? `data-set='{"addrPage":0}'` : ""}></i><i class="${dot === 1 ? "on" : ""}" ${swipe === true ? `data-set='{"addrPage":1}'` : ""}></i><button data-go="new-address" aria-label="Добавить адрес"><img src="${A("page-plus.svg")}" alt=""></button></div>
       ${seg}${cta}
     </div>
