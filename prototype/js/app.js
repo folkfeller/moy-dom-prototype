@@ -25,6 +25,8 @@ const DEFAULT_STATE = {
   acc: "high",           // точность: high | limited | photo | few
   blocks: "ok",          // ленты в блоках: ok | loading | empty | error
   night: false,          // шапка «Мой дом»: день или ночь (Хиро-баннер, 8186:100120)
+  planStage: { sell: 0, buy: 0, own: 0 }, // текущий этап плана по целям
+  planDone: [],          // выполненные шаги плана: "цель:этап:шаг"
   sheet: "",             // открытая шторка поверх экрана (accuracy — «Высокая точность»)
 };
 const SHEETS = {};
@@ -187,6 +189,7 @@ function renderCtl() {
   const seg = (items, cur) => `<div class="seg">${items.map(([v, t, attr]) => `<button class="${v === cur ? "on" : ""}" ${attr}>${t}</button>`).join("")}</div>`;
   ctl.innerHTML = `
     <span class="lbl">Цель</span>${seg([["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([v, t]) => [v, t, `data-ctl='${JSON.stringify({ goal: v, tab: v })}'`]), state.tab)}
+    <span class="lbl">Этап</span>${seg(PLAN[state.tab].map((st, i) => [i, `${i + 1}`, `title="${st.name}" data-ctl='${JSON.stringify({ planStage: { ...state.planStage, [state.tab]: i } })}'`]), planStageIndex(state.tab, state))}
     <span class="lbl">Продажа</span>${seg([[false, "До", `data-ctl='{"sold":false}'`], [true, "После", `data-ctl='{"sold":true}'`]], !!state.sold)}
     <span class="lbl">Оценка</span>${seg([["sell", "Продать"], ["ltr", "Надолго"], ["str", "Посуточно"]].map(([v, t]) => [v, t, `data-ctl='{"imvGoal":"${v}"}'`]), state.imvGoal)}
     <span class="lbl">Данные</span>${seg([["ok", "Есть"], ["loading", "Загрузка"], ["approx", "Примерно"], ["noarea", "Нет площади"], ["nosimilar", "Нет похожих"], ["nosimilar-ks", "Нет похожих + агент"], ["error", "Ошибка"]].map(([v, t]) => [v, t, `data-ctl='{"imvData":"${v}"}'`]), state.imvData)}
@@ -261,6 +264,16 @@ document.addEventListener("click", (e) => {
   if (acc && acc.closest(".phone")) {
     const box = acc.closest(".acc-row") || acc;
     box.classList.toggle("open"); acc.setAttribute("aria-expanded", box.classList.contains("open")); return;
+  }
+  const pl = e.target.closest("[data-plan]");
+  if (pl && pl.closest(".phone")) {
+    // Шаг плана выполнен при нажатии на его блок; «Перейти к следующему этапу» меняет наполнение экрана
+    const [goal, si] = pl.dataset.plan.split(":");
+    if (pl.hasAttribute("data-next")) {
+      state = { ...state, planStage: { ...state.planStage, [goal]: +si + 1 } }; save(); thumbsBuilt = false;
+      render(); return;
+    }
+    if (!state.planDone.includes(pl.dataset.plan)) { state = { ...state, planDone: [...state.planDone, pl.dataset.plan] }; save(); render(true); }
   }
   const el = e.target.closest("[data-go],[data-toast],[data-set]");
   if (!el || !el.closest(".phone")) return;

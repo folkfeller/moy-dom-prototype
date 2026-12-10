@@ -484,3 +484,14 @@
 .sk-card.wide .sk.img { height: 220px; border-radius: 24px; }
 .feed-msg { margin-top: 16px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .feed-msg .btn { width: auto; margin-top: 12px; }
+
+/* «Ваш план на жильё»: этап, выполненный шаг, шаг-переход, баннер-заглушка */
+.plan-stage { margin: 0 0 8px; font-weight: 500; }
+.plan-card.done { background: var(--bg-default); }
+.plan-card.done .pc-title, .plan-card.done .pc-text { opacity: .55; }
+.plan-card .status-ico.ok { background: var(--border-success); }
+.plan-card .status-ico.ok img { width: 14px; height: 14px; }
+.plan-card.next .pc-title { font-weight: 700; }
+.card.stub { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 16px; border: 1.5px dashed var(--border-default, #d5d5d5); background: transparent; border-radius: 24px; }
+.card.stub .badge { margin-bottom: 2px; }
+.card.stub .badge { background: var(--bg-badge); }

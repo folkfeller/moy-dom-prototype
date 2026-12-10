@@ -212,25 +212,15 @@ function repairForSale() {
   </section>`;
 }
 
-const SELL_STEPS = [
-  { badge: "1 из 7", title: "Посмотреть похожие", text: "Изучите характеристики, состояние и*цену на*похожее жильё.", toast: "Похожие объявления — экран в разработке" },
-  { badge: "2 из 7", title: "Оценить жильё", text: "Уточните параметры, чтобы оценка была точнее.", toast: "Шаг плана — экран в разработке" },
-  { badge: "3 из 7", title: "Подготовить к*продаже", text: "Примерьте ремонт и*посмотрите, что*можно освежить.", go: "rr-gallery" },
-];
-
-function sellBeforeSale(s) {
-  return `${UI.plan({ done: 1, steps: SELL_STEPS })}
-    ${imv(s)}
-    ${sellBetter(s)}
-    ${repairForSale()}
-    ${UI.journal("Как удачно продать")}
-    <div class="card tip">
+function sellTip() {
+  return `<div class="card tip">
       <p class="m20">С Комфортной сделкой всё проще и быстрее за 2-3 месяца</p>
       <button class="btn s primary" data-set='{"sellMode":"ks"}' data-toast="Выбрана Комфортная сделка">Упростить продажу</button>
       <img class="pic" src="${A("k-logo.png")}" alt="">
-    </div>
-    <div class="col" style="padding-bottom:40px"><button class="btn" data-set='{"sold":true}' data-toast="Показан контент после продажи">К следующему шагу</button></div>`;
+    </div>`;
 }
+
+function sellBeforeSale(s) { return planScreen("sell", s); }
 
 screen("home", {
   title: "Мой дом — главная",
@@ -238,8 +228,8 @@ screen("home", {
   html: (s) => {
     let body = "";
     if (s.tab === "sell") body = s.sold ? sellAfterSale(s) : sellBeforeSale(s);
-    if (s.tab === "buy") body = buyTab(s);
-    if (s.tab === "own") body = ownTab(s);
+    if (s.tab === "buy") body = planScreen("buy", s);
+    if (s.tab === "own") body = planScreen("own", s);
     const before = s.tab === "sell" && !s.sold;
     const geo = s.tab === "buy" ? "Ваш план на жильё" : "Проспект Славы, 51";
     return `${hero({ tab: s.tab, img: "hero-window.jpg", geo, editGeo: s.tab !== "buy" })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
@@ -248,5 +238,4 @@ screen("home", {
 
 // Заглушки — переопределяются в следующих файлах
 function sellAfterSale() { return `<div class="col block">Контент после продажи</div>`; }
-function buyTab() { return `<div class="col block">Покупаю</div>`; }
-function ownTab() { return `<div class="col block">Владею</div>`; }
+
