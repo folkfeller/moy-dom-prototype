@@ -60,7 +60,66 @@ function go(id) {
   location.hash = "#/" + id;
 }
 
+// Карточки шагов плана: выполненный шаг перелистывается на следующий, если пользователь сам не листал шаги
+let planUser = false, planProg = 0;
+function planFirstOpen(ps) { const c = ps.querySelector(".plan-card:not(.done)"); return c ? Math.max(0, c.offsetLeft - 16) : 0; }
+function planStepsPosition(root, keepLeft) {
+  const ps = root.querySelector(".plan-steps");
+  if (!ps) return;
+  planProg = Date.now();
+  ps.scrollLeft = planUser && keepLeft !== null ? keepLeft : planFirstOpen(ps);
+  ps.addEventListener("scroll", () => { if (Date.now() - planProg > 700) planUser = true; }, { passive: true });
+}
+
 let currentId = null;
+// Перетягивание за край карточек: содержимое этапа едет за пальцем, при отпускании доезжает и сменяется следующим
+(function initPlanDrag() {
+  let on = false, x0 = 0, y0 = 0, base = null, off = 0, locked = null, ps = null;
+  const els = () => document.querySelectorAll(".phone > .screen .plan, .phone > .screen .plan-block");
+  const apply = (o, t) => els().forEach((n) => { n.style.transition = t || "none"; n.style.transform = o ? `translateX(${o}px)` : ""; n.style.opacity = o ? String(Math.max(0, 1 - Math.abs(o) / 320)) : ""; });
+  const down = (t, x, y) => { ps = t.closest && t.closest(".phone .plan-steps"); on = !!ps; x0 = x; y0 = y; base = null; off = 0; locked = null; };
+  const move = (x, y) => {
+    if (!on) return;
+    if (locked === null) { if (Math.abs(x - x0) < 6 && Math.abs(y - y0) < 6) return; locked = Math.abs(x - x0) > Math.abs(y - y0); }
+    if (!locked) return;
+    const goal = state.tab, si = planStageIndex(goal, state);
+    const atStart = ps.scrollLeft <= 1 && si > 0, atEnd = ps.scrollLeft >= ps.scrollWidth - ps.clientWidth - 1 && si < PLAN[goal].length - 1;
+    if (!atStart && !atEnd) { base = null; if (off) { off = 0; apply(0); } return; }
+    if (base === null) base = x;
+    let o = x - base;
+    if ((atStart && o < 0) || (atEnd && o > 0) || (!atStart && o > 0) || (!atEnd && o < 0)) o = 0;
+    off = o; apply(o * 0.9);
+  };
+  const up = () => {
+    if (!on) return; on = false;
+    const goal = state.tab, si = planStageIndex(goal, state);
+    if (Math.abs(off) > 60) {
+      const d = off < 0 ? 1 : -1;
+      state = { ...state, planStage: { ...state.planStage, [goal]: si + d } }; save(); thumbsBuilt = false; planUser = false;
+      stageDir = d > 0 ? "l" : "r";
+      apply(-d * 90, "transform .14s ease-out, opacity .14s ease-out");
+      els().forEach((n) => (n.style.opacity = "0"));
+      setTimeout(() => render(true), 120);
+    } else if (off) apply(0, "transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s");
+    off = 0;
+  };
+  document.addEventListener("touchstart", (e) => down(e.target, e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  document.addEventListener("touchmove", (e) => move(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  document.addEventListener("touchend", up);
+  document.addEventListener("touchcancel", up);
+  document.addEventListener("mousedown", (e) => down(e.target, e.clientX, e.clientY));
+  document.addEventListener("mousemove", (e) => { if (e.buttons) move(e.clientX, e.clientY); });
+  document.addEventListener("mouseup", up);
+})();
+function planStageMove(goal, si, d) {
+  if (si + d < 0 || si + d >= PLAN[goal].length) return;
+  state = { ...state, planStage: { ...state.planStage, [goal]: si + d } }; save(); thumbsBuilt = false; planUser = false;
+  stageDir = d > 0 ? "l" : "r";
+  document.querySelectorAll(".phone > .screen .plan, .phone > .screen .plan-block").forEach((n) => { n.style.transition = "transform .14s ease-out, opacity .14s ease-out"; n.style.transform = `translateX(${-d * 70}px)`; n.style.opacity = "0"; });
+  setTimeout(() => render(true), 120);
+}
+let softIn = ""; // направление свайпа адресов (l/r): // после свайпа адресов: низ шапки и тело экрана плавно проявляются
+let stageDir = ""; // направление смены этапа плана для анимации
 let heroDir = ""; // направление последнего свайпа шапки: для анимации смены адреса
 let sheetNav = false;
 let keepData = false; // переход из пульта сразу в состояние без данных — не сбрасывать его // переход из пульта сразу в состояние с открытой шторкой
@@ -70,6 +129,8 @@ function render(keepScroll = false) {
   const phone = document.querySelector(".phone");
   const old = phone.querySelector(".screen");
   const scroll = keepScroll && id === currentId && old ? old.scrollTop : 0;
+  const oldPlan = keepScroll && id === currentId && old ? old.querySelector(".plan-steps") : null, planLeft = oldPlan ? oldPlan.scrollLeft : 0;
+  const oldSeg = old ? old.querySelector(".segments") : null, segFrom = oldSeg && id === currentId ? oldSeg.dataset.i : null;
   phone.querySelectorAll(".screen").forEach((n) => n.remove());
   const root = document.createElement("div");
   root.className = "screen" + (def.dark ? " dark" : "");
@@ -94,9 +155,20 @@ function render(keepScroll = false) {
   phone.classList.toggle("dark-ui", !!def.dark);
   phone.classList.toggle("no-ind", !!def.noInd);
   root.scrollTop = scroll;
+  planStepsPosition(root, oldPlan ? planLeft : null);
   currentId = id;
   def.mount && def.mount(root, state);
   heroZoom(root);
+  // Плавный переезд белой плашки вкладок со старого места на новое
+  const segInd = root.querySelector(".segments .seg-ind");
+  if (segInd && segFrom !== null && segFrom !== segInd.parentElement.dataset.i && !heroDir) {
+    const to = segInd.style.getPropertyValue("--i");
+    segInd.style.transition = "none"; segInd.style.setProperty("--i", segFrom);
+    void segInd.offsetWidth;
+    segInd.style.transition = ""; segInd.style.setProperty("--i", to);
+  }
+  if (softIn) { root.querySelectorAll(".hero-cta, .segments, .sheet-body").forEach((n) => n.classList.add("stage-" + softIn)); softIn = ""; }
+  if (stageDir) { root.querySelectorAll(".plan, .plan-block").forEach((n, i) => { n.classList.add("stage-" + stageDir); n.style.animationDelay = Math.min(i, 5) * 30 + "ms"; }); stageDir = ""; }
   if (heroDir) { root.querySelector(".hero .geo, .hero .hero-title")?.parentElement.classList.add("slide-" + heroDir); heroDir = ""; }
   renderPult(id);
 }
@@ -299,18 +371,15 @@ document.addEventListener("click", (e) => {
   if (pl && pl.closest(".phone")) {
     // Шаг плана выполнен при нажатии на его блок; «Перейти к следующему этапу» меняет наполнение экрана
     const [goal, si] = pl.dataset.plan.split(":");
-    if (pl.hasAttribute("data-next")) {
-      state = { ...state, planStage: { ...state.planStage, [goal]: +si + 1 } }; save(); thumbsBuilt = false;
-      render(); return;
-    }
+    if (pl.hasAttribute("data-next")) { planStageMove(goal, +si, 1); return; }
     if (pl.hasAttribute("data-pending")) { /* шаг ещё не выполнен: нажатие ведёт в незавершённую часть */ }
     else if (!state.planDone.includes(pl.dataset.plan)) {
       state = { ...state, planDone: [...state.planDone, pl.dataset.plan] }; save();
       const bar = document.querySelector(".phone .plan-steps"), left = bar ? bar.scrollLeft : 0;
       render(true);
-      // Выполненный шаг сразу перелистывается на следующий
-      const next = document.querySelectorAll(".phone .plan-steps .plan-card")[+pl.dataset.plan.split(":")[2] + 1], nb2 = document.querySelector(".phone .plan-steps");
-      if (next && nb2) { nb2.scrollLeft = left; nb2.scrollTo({ left: next.offsetLeft - 16, behavior: "smooth" }); }
+      // Выполненный шаг сразу перелистывается на следующий невыполненный (если пользователь сам не листал)
+      const ps = document.querySelector(".phone .plan-steps");
+      if (ps && !planUser) { planProg = Date.now(); ps.scrollLeft = left; ps.scrollTo({ left: planFirstOpen(ps), behavior: "smooth" }); }
     }
   }
   // Шаг плана, чей блок лежит на главной (не шторка и не отдельный экран): подскролливаем к блоку
@@ -336,24 +405,53 @@ document.addEventListener("click", (e) => {
 
 // Шапку «Мой дом» можно свайпать: между адресами, а после последнего — «Добавить новый адрес»
 (function initHeroSwipe() {
-  let sx = null, sy = 0, swiped = false;
+  // Шапка следует за пальцем/курсором. Страницы: 0, 1 — адреса, 2 — «Добавить новый» (шапка экрана добавления).
+  // На соседний экран переходим после доезда, шапки на обоих экранах совпадают, поэтому без скачка.
+  let sx = null, sy = 0, dragging = false, swiped = false, track = null, w = 1, cur = 0;
+  const hero = (t) => t.closest && t.closest(".phone .hero.swipeable, .phone .hero.addnew");
+  const curPage = () => (document.querySelector(".phone .hero.addnew") ? 2 : state.addrPage === 1 ? 1 : 0);
+  const to = (pg) => { if (track) { track.style.transition = ""; track.style.transform = `translateX(${-pg * 100}%)`; } };
+  document.addEventListener("dragstart", (e) => { if (hero(e.target)) e.preventDefault(); });
   document.addEventListener("pointerdown", (e) => {
-    const h = e.target.closest(".phone .hero.swipeable, .phone .hero.addnew");
-    sx = h && !e.target.closest("button, input") ? e.clientX : null; sy = e.clientY; swiped = false;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const h = hero(e.target);
+    sx = h ? e.clientX : null; sy = e.clientY; swiped = false; dragging = false;
+    track = h ? h.querySelector(".geo-track") : null; cur = curPage();
+    w = track ? track.parentElement.offsetWidth || 1 : 1;
   });
-  document.addEventListener("pointerup", (e) => {
+  document.addEventListener("pointermove", (e) => {
+    if (sx === null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!dragging) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) dragging = true; else return; }
+    if (!track) return;
+    let off = dx;
+    if ((cur === 0 && dx > 0) || (cur === 2 && dx < 0)) off = dx * 0.3; // упор в край
+    track.style.transition = "none";
+    track.style.transform = `translateX(${-cur * w + off}px)`;
+  });
+  const end = (e) => {
     if (sx === null) return;
     const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    if (!dragging || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) { to(cur); return; }
     swiped = true;
-    const onHome = !!document.querySelector(".phone .hero.swipeable");
-    const page = state.addrPage === 1 ? 1 : 0;
-    heroDir = dx < 0 ? "l" : "r";
-    if (onHome) {
-      if (dx < 0) { if (page === 0) set({ addrPage: 1 }); else go("new-address"); }
-      else if (page === 1) set({ addrPage: 0 });
-    } else if (dx > 0 && state.onboarded) { state = { ...state, addrPage: 1 }; save(); go("home"); }
-  });
+    const next = Math.max(0, Math.min(2, cur + (dx < 0 ? 1 : -1)));
+    to(next);
+    if (next === cur) return;
+    const dir = dx < 0 ? "l" : "r", low = () => document.querySelectorAll(".phone .hero .segments, .phone .hero .hero-cta, .phone .sheet-body");
+    // Низ экрана уезжает против движения и въезжает с противоположной стороны, как при смене этапа
+    low().forEach((n) => { n.style.transition = "transform .14s ease-out, opacity .14s ease-out"; n.style.transform = `translateX(${dx < 0 ? -40 : 40}px)`; n.style.opacity = "0"; });
+    const setDots = (p) => document.querySelectorAll(".phone .hero .dots i").forEach((d, i) => d.classList.toggle("on", i === p));
+    setTimeout(() => {
+      if (cur === 2) { state = { ...state, addrPage: 1 }; save(); softIn = dir; go("home"); }
+      else if (next === 2) { softIn = dir; go("new-address"); }
+      else {
+        state = { ...state, addrPage: next }; save(); setDots(next);
+        low().forEach((n) => { n.style.transition = ""; n.style.transform = ""; n.style.opacity = ""; n.classList.remove("stage-l", "stage-r"); void n.offsetWidth; n.classList.add("stage-" + dir); });
+      }
+    }, 130);
+  };
+  document.addEventListener("pointerup", end);
+  document.addEventListener("pointercancel", (e) => { if (dragging) end(e); else sx = null; });
   // Протягивание не должно нажимать кнопки под пальцем
   document.addEventListener("click", (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
 })();
@@ -398,7 +496,7 @@ window.addEventListener("hashchange", () => {
   if (state.sheet && !sheetNav) { state.sheet = ""; save(); }
   // При переходе по сценарию оценка и ленты всегда с данными; другие состояния — только из пульта
   if (!keepData && (state.imvData !== "ok" || state.blocks !== "ok")) { state = { ...state, ...NO_DATA_RESET }; save(); thumbsBuilt = false; }
-  sheetNav = false; keepData = false;
+  sheetNav = false; keepData = false; planUser = false;
   render();
 });
 // «Начать с начала»: сбрасываем весь прогресс и открываем случайную точку входа

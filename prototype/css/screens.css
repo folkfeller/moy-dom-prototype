@@ -11,9 +11,10 @@
 .dots i { display: block; width: 6px; height: 6px; border-radius: 100px; background: rgba(255,255,255,.5); }
 .dots i.on { width: 16px; height: 5px; background: #fff; border-radius: 24px; }
 .dots img { width: 6px; height: 8px; }
-.segments { margin-top: 16px; width: 343px; height: 52px; padding: 4px; border-radius: 16px; background: rgba(255,255,255,.3); display: flex; gap: 1px; }
-.segments button { flex: 1; border-radius: 12px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500; color: #fff; padding: 11px 15px 13px; transition: background .15s; }
-.segments button.on { background: #fff; color: #000; box-shadow: 0 1px 1.5px rgba(0,0,0,.05), 0 4px 15px rgba(0,0,0,.12); }
+.segments { position: relative; margin-top: 16px; width: 343px; height: 52px; padding: 4px; border-radius: 16px; background: rgba(255,255,255,.3); display: flex; gap: 1px; }
+.segments .seg-ind { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 10px) / 3); border-radius: 12px; background: #fff; box-shadow: 0 1px 1.5px rgba(0,0,0,.05), 0 4px 15px rgba(0,0,0,.12); transform: translateX(calc(var(--i, 0) * (100% + 1px))); transition: transform .28s cubic-bezier(.3,.7,.2,1); pointer-events: none; }
+.segments button { position: relative; flex: 1; border-radius: 12px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500; color: #fff; padding: 11px 15px 13px; transition: color .2s; }
+.segments button.on { color: #000; }
 .hero .hero-cta { margin-top: 16px; width: 343px; }
 .sheet-body { position: relative; z-index: 3; margin-top: -32px; background: #fff; border-radius: 32px 32px 0 0; padding-top: 16px; }
 
@@ -186,7 +187,7 @@
 
 /* ---------- До онбординга ---------- */
 .dots button { display: flex; }
-.hero .hero-cta.ring { box-shadow: 0 0 0 3px rgba(255,255,255,.35); min-height: 44px; padding: 11px 18px 13px; border-radius: 14px; font-size: 15px; }
+.hero .hero-cta.ring { box-shadow: 0 0 0 3px rgba(255,255,255,.35); height: 52px; min-height: 52px; padding: 0 18px 2px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
 
 .doc-card { width: 148px; height: 168px; padding: 16px; display: flex; flex-direction: column; gap: 4px; text-align: left; }
 .doc-card .doc-t { display: flex; justify-content: space-between; align-items: center; }
@@ -503,3 +504,38 @@
 .hero-body.slide-r .geo, .hero-body.slide-r .dots { animation: heroR .28s ease-out; }
 @keyframes heroL { from { opacity: 0; transform: translateX(40px); } }
 @keyframes heroR { from { opacity: 0; transform: translateX(-40px); } }
+.hero.swipeable img, .hero.addnew img, .hero.swipeable, .hero.addnew { -webkit-user-drag: none; -webkit-touch-callout: none; }
+.hero.swipeable button, .hero.addnew button { touch-action: pan-y; }
+
+/* Смена этапа плана: содержимое уезжает/приезжает по направлению листания */
+@keyframes stageL { from { opacity: 0; transform: translateX(72px); } to { opacity: 1; transform: none; } }
+@keyframes stageR { from { opacity: 0; transform: translateX(-72px); } to { opacity: 1; transform: none; } }
+.stage-l { animation: stageL .45s cubic-bezier(.2,.8,.2,1) both; }
+.stage-r { animation: stageR .45s cubic-bezier(.2,.8,.2,1) both; }
+.stage-out-l, .stage-out-r { transition: opacity .2s ease-in, transform .2s ease-in; opacity: 0; pointer-events: none; }
+.stage-out-l { transform: translateX(-40px); }
+.stage-out-r { transform: translateX(40px); }
+
+/* Карусель адресов в шапке */
+.geo-viewport { width: 100%; overflow: hidden; margin-top: 8px; }
+.geo-track { display: flex; transition: transform .3s cubic-bezier(.3,.7,.2,1); will-change: transform; }
+.geo-track .geo { flex: 0 0 100%; justify-content: center; margin-top: 0; }
+.hero.swipeable .geo-track, .hero.swipeable .hero-body { -webkit-user-select: none; user-select: none; }
+.dots button.on img { width: 8px; height: 10px; margin: -1px 0; }
+.dots button { height: 8px; }
+.dots button { align-items: center; justify-content: center; }
+
+.soft-out { opacity: 0; transform: translateY(8px); transition: opacity .2s ease-in, transform .2s ease-in; pointer-events: none; }
+@keyframes softIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.soft-in { animation: softIn .35s cubic-bezier(.2,.8,.2,1) both; }
+
+/* Точки одинаковой ширины: полоска не дёргается при смене страницы */
+.dots i { width: 16px; height: 8px; background: none; display: flex; align-items: center; justify-content: center; border-radius: 0; }
+.dots i::after { content: ""; display: block; width: 6px; height: 6px; border-radius: 100px; background: rgba(255,255,255,.5); transition: width .25s, height .25s, background .25s; }
+.dots i.on { width: 16px; height: 8px; background: none; }
+.dots i.on::after { width: 16px; height: 5px; background: #fff; border-radius: 24px; }
+.dots button { width: 16px; justify-content: center; }
+
+.chart-wrap { position: relative; margin: 12px -16px 0; }
+.chart-wrap .chart-img { margin: 0; }
+.chart-tip { position: absolute; left: 16px; top: 16px; height: 36px; border-radius: 18px; box-shadow: 0 2px 15px rgba(0,0,0,.08), 0 4px 20px rgba(0,0,0,.05); pointer-events: none; }
