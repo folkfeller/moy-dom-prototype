@@ -4,6 +4,8 @@
 const HERO_ADDRESSES = ["Проспект Славы, 51", "ул. Новочеремушкинская, 17 к 3"];
 
 function hero({ tab = "sell", geo = HERO_ADDRESSES[0], segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0, swipe = false } = {}) {
+  // Точки переключают адрес; с экрана добавления адреса возвращают на главную
+  const dotAct = (n) => swipe === true ? `data-set='{"addrPage":${n}}'` : swipe === "addnew" ? `data-set='{"addrPage":${n}}' data-go="home"` : "";
   const seg = segments ? `<div class="segments" role="tablist" data-i="${["sell", "buy", "own"].indexOf(tab)}"><i class="seg-ind" style="--i:${["sell", "buy", "own"].indexOf(tab)}"></i>
       ${[["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([k, t]) =>
         `<button class="${tab === k ? "on" : ""}" data-set='{"tab":"${k}"}'>${t}</button>`).join("")}
@@ -17,7 +19,7 @@ function hero({ tab = "sell", geo = HERO_ADDRESSES[0], segments = true, cta = ""
       <img class="hero-title" src="${A("title-moy-dom.svg")}" alt="Мой дом">
       ${(editGeo && swipe === true) || swipe === "addnew" ? `<div class="geo-viewport"><div class="geo-track" style="transform:translateX(${-dot * 100}%)">${HERO_ADDRESSES.map((a) => `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(a)} <img src="${A("edit.svg")}" alt="" draggable="false"></button>`).join("")}<div class="geo">Добавить новый</div></div></div>`
         : editGeo ? `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
-      <div class="dots"><i class="${dot === 0 ? "on" : ""}" ${swipe === true ? `data-set='{"addrPage":0}'` : ""}></i><i class="${dot === 1 ? "on" : ""}" ${swipe === true ? `data-set='{"addrPage":1}'` : ""}></i><button class="${dot === 2 ? "on" : ""}" data-go="new-address" aria-label="Добавить адрес"><img src="${A(dot === 2 ? "page-plus-on.svg" : "page-plus.svg")}" alt=""></button></div>
+      <div class="dots"><i class="${dot === 0 ? "on" : ""}" ${dotAct(0)}></i><i class="${dot === 1 ? "on" : ""}" ${dotAct(1)}></i><button class="${dot === 2 ? "on" : ""}" data-go="new-address" aria-label="Добавить адрес"><img src="${A(dot === 2 ? "page-plus-on.svg" : "page-plus.svg")}" alt=""></button></div>
       ${seg}${cta}
     </div>
   </header>`;
@@ -202,7 +204,7 @@ function sellBetter(s) {
     </div>
     <div class="pv-sub h40">${ks ? "За 2—3 месяца" : "За 6—12 месяцев"}</div>
     <div class="pv-grid">${tiles}</div>
-    <button class="btn primary pv-cta" data-toast="${ks ? "Комфортная сделка — экран в разработке" : "Подача объявления — экран в разработке"}">${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>
+    <button class="btn primary pv-cta" ${ks ? `data-go="ks-form"` : `data-toast="Подача объявления — экран в разработке"`}>${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>
   </section>`;
 }
 

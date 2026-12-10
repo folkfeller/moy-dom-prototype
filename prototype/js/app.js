@@ -29,6 +29,7 @@ const DEFAULT_STATE = {
   addrEdit: false,       // экран адреса открыт из оценки (данные жилья заполнены), а не при добавлении нового
   entryFrom: "",         // точка входа, с которой пользователь пришёл в «Мой дом»
   addrPage: 0,           // адрес в шапке «Мой дом» (0, 1; следом идёт добавление нового)
+  ksKbd: false,          // форма КС: открыта клавиатура
   obPassed: [],          // пройденные шаги онбординга (id экранов)
   planStage: { sell: 0, buy: 0, own: 0 }, // текущий этап плана по целям
   planDone: [],          // выполненные шаги плана: "цель:этап:шаг"
@@ -190,8 +191,12 @@ function softRender() {
 }
 
 // Пульт управления: все экраны и их ключевые состояния списком в порядке сценария
-const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Примерить ремонт"];
+const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Комфортная сделка", "Оплата ЖКХ", "Проверка жилья", "Примерить ремонт"];
 const VARIANTS = {
+  "ks-form": [
+    ["Форма заявки КС", { ksKbd: false }],
+    ["Форма заявки КС: ввод номера", { ksKbd: true }],
+  ],
   home: [
     ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "" }],
     ["Высокая точность", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "accuracy" }],
@@ -366,6 +371,14 @@ document.addEventListener("click", (e) => {
   }
   const ps = e.target.closest("[data-pass]");
   if (ps && ps.closest(".phone") && !state.obPassed.includes(ps.dataset.pass)) { state = { ...state, obPassed: [...state.obPassed, ps.dataset.pass] }; save(); }
+  // «К следующему шагу» внизу экрана: наверх, к первой карточке плана, которую ещё не выполнили
+  const nx = e.target.closest("[data-next-step]");
+  if (nx && nx.closest(".phone")) {
+    const scr = document.querySelector(".phone .screen"), ps = scr && scr.querySelector(".plan-steps");
+    if (scr) scr.scrollTo({ top: 0, behavior: "smooth" });
+    if (ps) { planProg = Date.now(); ps.scrollTo({ left: planFirstOpen(ps), behavior: "smooth" }); }
+    return;
+  }
   const pl = e.target.closest("[data-plan]");
   const plScroll = pl && pl.closest(".phone") ? pl.dataset.scroll : "";
   if (pl && pl.closest(".phone")) {
