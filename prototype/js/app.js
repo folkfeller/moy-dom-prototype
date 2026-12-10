@@ -25,6 +25,13 @@ const DEFAULT_STATE = {
   acc: "high",           // точность: high | limited | photo | few
   blocks: "ok",          // ленты в блоках: ok | loading | empty | error
   night: false,          // шапка «Мой дом»: день или ночь (Хиро-баннер, 8186:100120)
+  quizDone: false,       // квиз покупки (экраны 4—6) пройден: на «Купить» появляются чипсы условий
+  addrEdit: false,       // экран адреса открыт из оценки (данные жилья заполнены), а не при добавлении нового
+  entryFrom: "",         // точка входа, с которой пользователь пришёл в «Мой дом»
+  addrPage: 0,           // адрес в шапке «Мой дом» (0, 1; следом идёт добавление нового)
+  obPassed: [],          // пройденные шаги онбординга (id экранов)
+  planStage: { sell: 0, buy: 0, own: 0 }, // текущий этап плана по целям
+  planDone: [],          // выполненные шаги плана: "цель:этап:шаг"
   sheet: "",             // открытая шторка поверх экрана (accuracy — «Высокая точность»)
 };
 const SHEETS = {};
@@ -46,11 +53,15 @@ function go(id) {
   if (id === "back") { history.length > 1 ? history.back() : (location.hash = "#/start"); return; }
   if (!id) return;
   // Вход в «Мой дом»: в первый раз всегда онбординг, потом — главная
+  // Запоминаем точку входа, с которой пришли в «Мой дом»: «Назад» на главной ведёт обратно на неё
+  if (id === "my-dom" && SCREENS[currentId]?.group === "Точки входа") { state = { ...state, entryFrom: currentId }; save(); }
+  if (id === "entry") id = state.entryFrom && SCREENS[state.entryFrom] ? state.entryFrom : "start";
   if (id === "my-dom") id = state.onboarded ? "home" : "ob-goal";
   location.hash = "#/" + id;
 }
 
 let currentId = null;
+let heroDir = ""; // направление последнего свайпа шапки: для анимации смены адреса
 let sheetNav = false;
 let keepData = false; // переход из пульта сразу в состояние без данных — не сбрасывать его // переход из пульта сразу в состояние с открытой шторкой
 function render(keepScroll = false) {
@@ -86,17 +97,35 @@ function render(keepScroll = false) {
   currentId = id;
   def.mount && def.mount(root, state);
   heroZoom(root);
+  if (heroDir) { root.querySelector(".hero .geo, .hero .hero-title")?.parentElement.classList.add("slide-" + heroDir); heroDir = ""; }
   renderPult(id);
 }
 
+// Мягкая перерисовка: шапка, тело и нижняя панель экрана обновляются на месте, без моргания всего экрана
+function softRender() {
+  const phone = document.querySelector(".phone"), old = phone.querySelector(".screen"), def = SCREENS[currentId];
+  const wrap = old && old.firstElementChild;
+  if (!def || !wrap) return render(true);
+  const tmp = document.createElement("div");
+  tmp.innerHTML = def.html(state);
+  const nw = tmp.firstElementChild;
+  const cards = wrap.querySelector(".goal-cards"), left = cards ? cards.scrollLeft : 0;
+  for (const sel of [".ob-top", ".ob-body"]) { const a = wrap.querySelector(sel), b = nw.querySelector(sel); if (a && b) a.replaceWith(b); }
+  const fl = phone.querySelector(".floating.pinned"), nf = nw.querySelector(".floating");
+  if (fl && nf) { nf.classList.add("pinned"); fl.replaceWith(nf); }
+  const c2 = wrap.querySelector(".goal-cards"); if (c2) c2.scrollLeft = left;
+  thumbsBuilt = false; renderPult(currentId);
+}
+
 // Пульт управления: все экраны и их ключевые состояния списком в порядке сценария
-const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Мой дом", "Примерить ремонт"];
+const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Примерить ремонт"];
 const VARIANTS = {
   home: [
     ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "" }],
     ["Высокая точность", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "accuracy" }],
     ["Главная: после продажи", { tab: "sell", sold: true, goal: "sell", onboarded: true, sheet: "" }],
-    ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, sheet: "" }],
+    ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, quizDone: false, sheet: "" }],
+    ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "" }],
     ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "" }],
   ],
   "rr-editor": [
@@ -187,6 +216,7 @@ function renderCtl() {
   const seg = (items, cur) => `<div class="seg">${items.map(([v, t, attr]) => `<button class="${v === cur ? "on" : ""}" ${attr}>${t}</button>`).join("")}</div>`;
   ctl.innerHTML = `
     <span class="lbl">Цель</span>${seg([["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([v, t]) => [v, t, `data-ctl='${JSON.stringify({ goal: v, tab: v })}'`]), state.tab)}
+    <span class="lbl">Этап</span>${seg(PLAN[state.tab].map((st, i) => [i, `${i + 1}`, `title="${st.name}" data-ctl='${JSON.stringify({ planStage: { ...state.planStage, [state.tab]: i } })}'`]), planStageIndex(state.tab, state))}
     <span class="lbl">Продажа</span>${seg([[false, "До", `data-ctl='{"sold":false}'`], [true, "После", `data-ctl='{"sold":true}'`]], !!state.sold)}
     <span class="lbl">Оценка</span>${seg([["sell", "Продать"], ["ltr", "Надолго"], ["str", "Посуточно"]].map(([v, t]) => [v, t, `data-ctl='{"imvGoal":"${v}"}'`]), state.imvGoal)}
     <span class="lbl">Данные</span>${seg([["ok", "Есть"], ["loading", "Загрузка"], ["approx", "Примерно"], ["noarea", "Нет площади"], ["nosimilar", "Нет похожих"], ["nosimilar-ks", "Нет похожих + агент"], ["error", "Ошибка"]].map(([v, t]) => [v, t, `data-ctl='{"imvData":"${v}"}'`]), state.imvData)}
@@ -262,15 +292,71 @@ document.addEventListener("click", (e) => {
     const box = acc.closest(".acc-row") || acc;
     box.classList.toggle("open"); acc.setAttribute("aria-expanded", box.classList.contains("open")); return;
   }
+  const ps = e.target.closest("[data-pass]");
+  if (ps && ps.closest(".phone") && !state.obPassed.includes(ps.dataset.pass)) { state = { ...state, obPassed: [...state.obPassed, ps.dataset.pass] }; save(); }
+  const pl = e.target.closest("[data-plan]");
+  const plScroll = pl && pl.closest(".phone") ? pl.dataset.scroll : "";
+  if (pl && pl.closest(".phone")) {
+    // Шаг плана выполнен при нажатии на его блок; «Перейти к следующему этапу» меняет наполнение экрана
+    const [goal, si] = pl.dataset.plan.split(":");
+    if (pl.hasAttribute("data-next")) {
+      state = { ...state, planStage: { ...state.planStage, [goal]: +si + 1 } }; save(); thumbsBuilt = false;
+      render(); return;
+    }
+    if (pl.hasAttribute("data-pending")) { /* шаг ещё не выполнен: нажатие ведёт в незавершённую часть */ }
+    else if (!state.planDone.includes(pl.dataset.plan)) {
+      state = { ...state, planDone: [...state.planDone, pl.dataset.plan] }; save();
+      const bar = document.querySelector(".phone .plan-steps"), left = bar ? bar.scrollLeft : 0;
+      render(true);
+      // Выполненный шаг сразу перелистывается на следующий
+      const next = document.querySelectorAll(".phone .plan-steps .plan-card")[+pl.dataset.plan.split(":")[2] + 1], nb2 = document.querySelector(".phone .plan-steps");
+      if (next && nb2) { nb2.scrollLeft = left; nb2.scrollTo({ left: next.offsetLeft - 16, behavior: "smooth" }); }
+    }
+  }
+  // Шаг плана, чей блок лежит на главной (не шторка и не отдельный экран): подскролливаем к блоку
+  if (plScroll) {
+    const scr = document.querySelector(".phone .screen"), blk = scr && scr.querySelector(`[data-block="${plScroll}"]`);
+    if (blk) {
+      let y = 0, n = blk; while (n && n !== scr) { y += n.offsetTop; n = n.offsetParent; }
+      if (n !== scr) y -= scr.offsetTop;
+      scr.scrollTo({ top: Math.max(0, y - 12), behavior: "smooth" });
+    }
+    return;
+  }
   const el = e.target.closest("[data-go],[data-toast],[data-set]");
   if (!el || !el.closest(".phone")) return;
   if (el.dataset.set) {
     const patch = JSON.parse(el.dataset.set);
-    set(patch);
+    // data-soft: меняется только содержимое экрана ниже, без перерисовки всего экрана (цель в онбординге)
+    if (el.hasAttribute("data-soft")) { set(patch, false); softRender(); } else set(patch);
   }
   if (el.dataset.toast) toast(el.dataset.toast);
   if (el.dataset.go) { if (state.sheet) { state.sheet = ""; save(); } go(el.dataset.go); }
 });
+
+// Шапку «Мой дом» можно свайпать: между адресами, а после последнего — «Добавить новый адрес»
+(function initHeroSwipe() {
+  let sx = null, sy = 0, swiped = false;
+  document.addEventListener("pointerdown", (e) => {
+    const h = e.target.closest(".phone .hero.swipeable, .phone .hero.addnew");
+    sx = h && !e.target.closest("button, input") ? e.clientX : null; sy = e.clientY; swiped = false;
+  });
+  document.addEventListener("pointerup", (e) => {
+    if (sx === null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    swiped = true;
+    const onHome = !!document.querySelector(".phone .hero.swipeable");
+    const page = state.addrPage === 1 ? 1 : 0;
+    heroDir = dx < 0 ? "l" : "r";
+    if (onHome) {
+      if (dx < 0) { if (page === 0) set({ addrPage: 1 }); else go("new-address"); }
+      else if (page === 1) set({ addrPage: 0 });
+    } else if (dx > 0 && state.onboarded) { state = { ...state, addrPage: 1 }; save(); go("home"); }
+  });
+  // Протягивание не должно нажимать кнопки под пальцем
+  document.addEventListener("click", (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 
 // Крестик в поле виден, только когда в поле что-то введено
 document.addEventListener("input", (e) => {

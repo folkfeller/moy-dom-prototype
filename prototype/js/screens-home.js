@@ -1,19 +1,22 @@
 // Главная «Мой дом» после онбординга: вкладки Продать / Купить / Владеть.
 
-function hero({ tab = "sell", geo = "Проспект Славы, 51", segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0 } = {}) {
+// Адреса в шапке: две страницы с адресами и третья — добавление нового (свайп по шапке или точки)
+const HERO_ADDRESSES = ["Проспект Славы, 51", "ул. Новочеремушкинская, 17 к 3"];
+
+function hero({ tab = "sell", geo = HERO_ADDRESSES[0], segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0, swipe = false } = {}) {
   const seg = segments ? `<div class="segments" role="tablist">
       ${[["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([k, t]) =>
         `<button class="${tab === k ? "on" : ""}" data-set='{"tab":"${k}"}'>${t}</button>`).join("")}
     </div>` : "";
-  return `<header class="hero">
+  return `<header class="hero${swipe === true ? " swipeable" : swipe === "addnew" ? " addnew" : ""}">
     <img class="hero-img ${img.replace(/\..*/, "")}" src="${A(state.night ? img.replace(".jpg", "-night.jpg") : img)}" alt="">
     <div class="hero-shade"></div>
     ${UI.statusBar(true)}
-    ${UI.navBar({ inverse: true, backTo: "start" })}
+    ${UI.navBar({ inverse: true, backTo: "entry" })}
     <div class="hero-body">
       <img class="hero-title" src="${A("title-moy-dom.svg")}" alt="Мой дом">
-      ${editGeo ? `<button class="geo" data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
-      <div class="dots"><i class="${dot === 0 ? "on" : ""}"></i><i class="${dot === 1 ? "on" : ""}"></i><button data-go="new-address" aria-label="Добавить адрес"><img src="${A("page-plus.svg")}" alt=""></button></div>
+      ${editGeo ? `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
+      <div class="dots"><i class="${dot === 0 ? "on" : ""}" ${swipe === true ? `data-set='{"addrPage":0}'` : ""}></i><i class="${dot === 1 ? "on" : ""}" ${swipe === true ? `data-set='{"addrPage":1}'` : ""}></i><button data-go="new-address" aria-label="Добавить адрес"><img src="${A("page-plus.svg")}" alt=""></button></div>
       ${seg}${cta}
     </div>
   </header>`;
@@ -99,7 +102,14 @@ function imv(s) {
 }
 
 // Шторка «Высокая точность»: что учитываем в оценке (макет 7232:167997)
-const ACC_FILTERS = ["Продать", "3 комнаты", "Площадь 87,4 м²", "Косметический ремонт", "7 этаж", "16 этажей", "ул. Новоче... 17 к 3"];
+// Данные жилья: одни и те же в чипсах шторки «Высокая точность» и на экране адреса
+const PROPERTY = {
+  address: "Москва, ул. Новочеремушкинская, 17 к 3",
+  addressShort: "ул. Новоче... 17 к 3",
+  kind: "Квартира", repair: "Косметический ремонт", rooms: "3 комнаты", area: "Площадь 87,4 м²", areaValue: "87,4 м²", floors: "16 этажей", floor: "7 этаж",
+};
+// Чипсы шторки; не заполненный в этом состоянии точности параметр чипса не имеет
+const ACC_FILTERS = (missing = []) => ["Продать", PROPERTY.rooms, PROPERTY.area, ...(missing.includes("Ремонт") ? [] : [PROPERTY.repair]), PROPERTY.floor, PROPERTY.floors, PROPERTY.addressShort];
 const ACC_SNIPPETS = [
   ["snip-1.jpg", "14 530 000 ₽", "4-к. квартира, 406,3 м², 4 / 6 эт."],
   ["snip-2.jpg", "14 530 000 ₽", "4-к. квартира, 406,3 м², 4 / 6 эт."],
@@ -134,7 +144,7 @@ SHEETS.accuracy = (s) => {
     <button class="bs-close" data-set='{"sheet":""}' aria-label="Закрыть"><img src="${A("close.svg")}" alt=""></button>
     <div class="bs-scroll">
       <header class="acc-head">${head}</header>
-      <div class="chips scroll acc-filters">${ACC_FILTERS.map((t) => `<button class="chip" data-toast="Изменить параметр — в разработке">${t}<img class="dd" src="${A("acc/expand.svg")}" alt=""></button>`).join("")}</div>
+      <div class="chips scroll acc-filters">${ACC_FILTERS(missing).map((t) => `<button class="chip" data-set='{"addrEdit":true}' data-go="add-address">${t}<img class="dd" src="${A("acc/expand.svg")}" alt=""></button>`).join("")}</div>
       <div class="h40 acc-h">Сравнили с ${few ? 2 : 579} похожими</div>
       <div class="acc-snips">${snips.map(([img, price, title]) => `<button class="acc-snip" data-toast="Объявление — в разработке">
           <img src="${A("acc/" + img)}" alt="">
@@ -145,7 +155,7 @@ SHEETS.accuracy = (s) => {
         const miss = missing.includes(t);
         return `<div class="acc-row ${miss ? "miss" : ""}">
           <div class="acc-line"><span class="acc-tap" data-acc role="button" tabindex="0" aria-expanded="false"><img class="acc-ico" src="${A("acc/" + ic + ".svg")}" alt=""><span class="m20">${nb(t)}</span><img class="acc-chev" src="${A("acc/expand.svg")}" alt=""></span>
-            ${miss ? `<button class="acc-ok add" data-go="add-address" aria-label="Заполнить параметр"><img src="${A("add.svg")}" alt=""></button>` : `<span class="acc-ok"><img src="${A("acc/check.svg")}" alt="Учтено"></span>`}</div>
+            ${miss ? `<button class="acc-ok add" data-set='{"addrEdit":true}' data-go="add-address" aria-label="Заполнить параметр"><img src="${A("add.svg")}" alt=""></button>` : `<span class="acc-ok"><img src="${A("acc/check.svg")}" alt="Учтено"></span>`}</div>
           <div class="acc-more">${miss ? `<p class="s20 ok">${plus} к*точности</p>`.replace("*", "\u00a0") : ""}<p class="m20 sec">${nb(d)}</p></div>
         </div>`;
       }).join("")}</div>
@@ -212,25 +222,15 @@ function repairForSale() {
   </section>`;
 }
 
-const SELL_STEPS = [
-  { badge: "1 из 7", title: "Посмотреть похожие", text: "Изучите характеристики, состояние и*цену на*похожее жильё.", toast: "Похожие объявления — экран в разработке" },
-  { badge: "2 из 7", title: "Оценить жильё", text: "Уточните параметры, чтобы оценка была точнее.", toast: "Шаг плана — экран в разработке" },
-  { badge: "3 из 7", title: "Подготовить к*продаже", text: "Примерьте ремонт и*посмотрите, что*можно освежить.", go: "rr-gallery" },
-];
-
-function sellBeforeSale(s) {
-  return `${UI.plan({ done: 1, steps: SELL_STEPS })}
-    ${imv(s)}
-    ${sellBetter(s)}
-    ${repairForSale()}
-    ${UI.journal("Как удачно продать")}
-    <div class="card tip">
+function sellTip() {
+  return `<div class="card tip">
       <p class="m20">С Комфортной сделкой всё проще и быстрее за 2-3 месяца</p>
       <button class="btn s primary" data-set='{"sellMode":"ks"}' data-toast="Выбрана Комфортная сделка">Упростить продажу</button>
       <img class="pic" src="${A("k-logo.png")}" alt="">
-    </div>
-    <div class="col" style="padding-bottom:40px"><button class="btn" data-set='{"sold":true}' data-toast="Показан контент после продажи">К следующему шагу</button></div>`;
+    </div>`;
 }
+
+function sellBeforeSale(s) { return planScreen("sell", s); }
 
 screen("home", {
   title: "Мой дом — главная",
@@ -238,15 +238,15 @@ screen("home", {
   html: (s) => {
     let body = "";
     if (s.tab === "sell") body = s.sold ? sellAfterSale(s) : sellBeforeSale(s);
-    if (s.tab === "buy") body = buyTab(s);
-    if (s.tab === "own") body = ownTab(s);
+    if (s.tab === "buy") body = planScreen("buy", s);
+    if (s.tab === "own") body = planScreen("own", s);
     const before = s.tab === "sell" && !s.sold;
-    const geo = s.tab === "buy" ? "Ваш план на жильё" : "Проспект Славы, 51";
-    return `${hero({ tab: s.tab, img: "hero-window.jpg", geo, editGeo: s.tab !== "buy" })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
+    const page = s.addrPage === 1 ? 1 : 0;
+    const geo = s.tab === "buy" ? "Ваш план на жильё" : HERO_ADDRESSES[page];
+    return `${hero({ tab: s.tab, img: "hero-window.jpg", geo, editGeo: s.tab !== "buy", dot: page, swipe: true })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
   },
 });
 
 // Заглушки — переопределяются в следующих файлах
 function sellAfterSale() { return `<div class="col block">Контент после продажи</div>`; }
-function buyTab() { return `<div class="col block">Покупаю</div>`; }
-function ownTab() { return `<div class="col block">Владею</div>`; }
+

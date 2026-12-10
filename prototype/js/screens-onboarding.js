@@ -20,7 +20,7 @@ function obTop(s, id) {
   const pct = Math.round(((i + 1) / f.length) * 100);
   return `<div class="ob-top">${UI.statusBar()}
     <div class="navbar">
-      ${UI.closeBtn(false, "start")}
+      ${UI.closeBtn(false, s.onboarded ? "home" : "start")}
       <div class="nb-title">${i + 1} из ${f.length}</div>
       ${id === "ob-life" || id === "ob-remont" ? `<button class="nb-right" data-toast="Фильтры — экран в разработке"><img class="icon" src="${A("filter.svg")}" alt=""></button>` : ""}
     </div>
@@ -33,7 +33,7 @@ function obFooter(s, id, { label, back = true } = {}) {
   const last = next === "ob-finish";
   return `<div class="floating">
     ${back ? `<button class="btn icon-only" data-go="back" aria-label="Назад"><img src="${A("arrow-back-black.svg")}" alt=""></button>` : ""}
-    <button class="btn primary" data-go="${next}">${label || (last && s.goal !== "buy" ? "Сохранить" : "Дальше")}</button>
+    <button class="btn primary" data-pass="${id}" data-go="${next}">${label || (last && s.goal !== "buy" ? "Сохранить" : "Дальше")}</button>
   </div>`;
 }
 
@@ -45,7 +45,6 @@ function obHead(title, sub) {
 const GOALS = {
   sell: { name: "Продать", value: "~22,9 млн ₽", trend: "+8% за год" },
   buy: { name: "Купить", value: "от 18,5 млн ₽", trend: "+15% за год" },
-  invest: { name: "Инвестировать", value: "до 14,2%", note: "Среднегодовых", wide: true },
   own: { name: "Владеть", value: "~15 000 ₽", note: "Содержание в мес.", wide: true },
 };
 
@@ -54,7 +53,7 @@ function goalCard(key, on) {
   const sub = g.trend
     ? `<span class="trend m20">${g.trend} <img src="${A("arrow-up.svg")}" alt=""></span>`
     : `<span class="m20">${g.note}</span>`;
-  const act = key === "invest" ? `data-toast="Инвестиции — в разработке"` : `data-set='{"goal":"${key}"}'`;
+  const act = `data-set='{"goal":"${key}"}' data-soft`;
   return `<button class="goal-card ${g.wide ? "wide" : ""} ${on ? "on" : ""}" ${act}>
     <span class="m20" style="font-weight:500">${g.name}</span>
     <span class="v"><span class="h40">${g.value}</span>${sub}</span>
@@ -71,7 +70,7 @@ screen("ob-goal", {
   group: "Онбординг",
   html: (s) => {
     const goal = s.goal || "sell";
-    const order = goal === "own" ? ["buy", "own", "sell", "invest"] : ["sell", "buy", "invest", "own"];
+    const order = goal === "own" ? ["buy", "own", "sell"] : ["sell", "buy", "own"];
     let detail = "";
     if (goal === "sell") detail = `<div class="legend">${legendRow("#02d15c", "Мой дом", "+12 % за год")}${legendRow("#965eeb", "Фрунзенский р-н", "+10 % за год")}</div>
       <img class="chart-img" src="${A("chart-sell.svg")}" width="375" height="256" alt="График цены" style="margin-top:12px">`;
@@ -164,22 +163,31 @@ screen("ob-buy-terms", {
 });
 
 // ---------- Шаг 3. Этап ----------
-const STAGES = {
-  sell: ["Подготовка к продаже", "Ищу агента", "Жду покупателя", "Ищу временное жильё"],
-  buy: ["Выбираю между новым и вторичкой", "Присматриваю варианты", "Нужна проверка жилья", "Подготовка к сделке", "Переезжаю и обустраиваюсь"],
-  both: ["Подготовка к продаже", "Жду покупателя", "Ищу временное жильё", "Ищу жильё на покупку", "Нужна проверка жилья", "Подготовка к сделке", "Переезжаю и обустраиваюсь"],
-};
+// Этапы шага — те же, что этапы плана (js/plan.js). Если и продаёт, и покупает — сначала этапы продажи, потом покупки.
+function stageList(s) {
+  const names = (g) => PLAN[g].map((st) => st.name);
+  return s.goal === "sell" ? names("sell") : s.sellingToo ? [...names("sell"), ...names("buy")] : names("buy");
+}
+// Выбранный этап становится текущим этапом плана
+function stagePatch(s, list, name) {
+  const i = list.indexOf(name), n = PLAN.sell.length;
+  const ps = { ...(s.planStage || { sell: 0, buy: 0, own: 0 }) };
+  if (s.goal === "sell") ps.sell = i;
+  else if (s.sellingToo) { if (i < n) { ps.sell = i; ps.buy = 0; } else { ps.sell = n - 1; ps.buy = i - n; } }
+  else ps.buy = i;
+  return { stage: name, planStage: ps };
+}
 
 screen("ob-stage", {
   title: "3. На каком вы этапе",
   group: "Онбординг",
   html: (s) => {
-    const list = s.goal === "sell" ? STAGES.sell : s.sellingToo ? STAGES.both : STAGES.buy;
+    const list = stageList(s);
     const cur = list.includes(s.stage) ? s.stage : list[0];
     return `<div class="ob">${obTop(s, "ob-stage")}
       ${obHead("На каком вы<br>сейчас этапе?", "Сразу приземлим на*подходящий шаг")}
       <div class="ob-body"><div class="sel-list">
-        ${list.map((t) => `<button class="sel-card m20 ${t === cur ? "on" : ""}" data-set='${JSON.stringify({ stage: t })}'>${t}<img src="${A(t === cur ? "check-on.svg" : "check-off.svg")}" alt=""></button>`).join("")}
+        ${list.map((t) => `<button class="sel-card m20 ${t === cur ? "on" : ""}" data-set='${JSON.stringify(stagePatch(s, list, t))}'>${t}<img src="${A(t === cur ? "check-on.svg" : "check-off.svg")}" alt=""></button>`).join("")}
       </div></div>
       ${obFooter(s, "ob-stage")}
     </div>`;
@@ -251,14 +259,14 @@ function photoMount(key, items) {
 
 screen("ob-life", {
   title: "4. Образ жизни",
-  group: "Онбординг",
+  group: "Квиз покупки",
   html: photoStep("ob-life", "Какой образ<br>жизни вам ближе?", "Листайте вбок и*отмечайте, что лучше описывает ваши будни", LIFE, "life"),
   mount: photoMount("life", LIFE),
 });
 
 screen("ob-remont", {
   title: "5. Какой ремонт",
-  group: "Онбординг",
+  group: "Квиз покупки",
   html: photoStep("ob-remont", "Какой ремонт учитывать?", "Листайте вбок и*отмечайте, что лучше описывает то, что вы ищете", REMONT, "remont"),
   mount: photoMount("remont", REMONT),
 });
@@ -277,7 +285,7 @@ const PICKABLE = DISTRICTS.filter((d) => d.kind !== "warn");
 
 screen("ob-district", {
   title: "6. Лучший район",
-  group: "Онбординг",
+  group: "Квиз покупки",
   html: (s) => {
     const off = s.districtsOff || ["Василеостровский"];
     const pins = DISTRICTS.map((d) => {
@@ -322,7 +330,7 @@ screen("ob-finish", {
   html: () => "",
   mount: () => {
     const tab = state.goal === "buy" ? "buy" : state.goal === "own" ? "own" : "sell";
-    set({ onboarded: true, tab, sold: false }, false);
+    set({ onboarded: true, tab, sold: false, ...(state.goal === "buy" ? { quizDone: true } : {}) }, false);
     location.replace("#/home");
   },
 });
