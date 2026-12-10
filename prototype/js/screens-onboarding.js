@@ -163,22 +163,31 @@ screen("ob-buy-terms", {
 });
 
 // ---------- Шаг 3. Этап ----------
-const STAGES = {
-  sell: ["Подготовка к продаже", "Ищу агента", "Жду покупателя", "Ищу временное жильё"],
-  buy: ["Выбираю между новым и вторичкой", "Присматриваю варианты", "Нужна проверка жилья", "Подготовка к сделке", "Переезжаю и обустраиваюсь"],
-  both: ["Подготовка к продаже", "Жду покупателя", "Ищу временное жильё", "Ищу жильё на покупку", "Нужна проверка жилья", "Подготовка к сделке", "Переезжаю и обустраиваюсь"],
-};
+// Этапы шага — те же, что этапы плана (js/plan.js). Если и продаёт, и покупает — сначала этапы продажи, потом покупки.
+function stageList(s) {
+  const names = (g) => PLAN[g].map((st) => st.name);
+  return s.goal === "sell" ? names("sell") : s.sellingToo ? [...names("sell"), ...names("buy")] : names("buy");
+}
+// Выбранный этап становится текущим этапом плана
+function stagePatch(s, list, name) {
+  const i = list.indexOf(name), n = PLAN.sell.length;
+  const ps = { ...(s.planStage || { sell: 0, buy: 0, own: 0 }) };
+  if (s.goal === "sell") ps.sell = i;
+  else if (s.sellingToo) { if (i < n) { ps.sell = i; ps.buy = 0; } else { ps.sell = n - 1; ps.buy = i - n; } }
+  else ps.buy = i;
+  return { stage: name, planStage: ps };
+}
 
 screen("ob-stage", {
   title: "3. На каком вы этапе",
   group: "Онбординг",
   html: (s) => {
-    const list = s.goal === "sell" ? STAGES.sell : s.sellingToo ? STAGES.both : STAGES.buy;
+    const list = stageList(s);
     const cur = list.includes(s.stage) ? s.stage : list[0];
     return `<div class="ob">${obTop(s, "ob-stage")}
       ${obHead("На каком вы<br>сейчас этапе?", "Сразу приземлим на*подходящий шаг")}
       <div class="ob-body"><div class="sel-list">
-        ${list.map((t) => `<button class="sel-card m20 ${t === cur ? "on" : ""}" data-set='${JSON.stringify({ stage: t })}'>${t}<img src="${A(t === cur ? "check-on.svg" : "check-off.svg")}" alt=""></button>`).join("")}
+        ${list.map((t) => `<button class="sel-card m20 ${t === cur ? "on" : ""}" data-set='${JSON.stringify(stagePatch(s, list, t))}'>${t}<img src="${A(t === cur ? "check-on.svg" : "check-off.svg")}" alt=""></button>`).join("")}
       </div></div>
       ${obFooter(s, "ob-stage")}
     </div>`;
