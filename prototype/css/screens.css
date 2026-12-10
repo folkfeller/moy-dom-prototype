@@ -187,7 +187,7 @@
 
 /* ---------- До онбординга ---------- */
 .dots button { display: flex; }
-.hero .hero-cta.ring { box-shadow: 0 0 0 3px rgba(255,255,255,.35); min-height: 44px; padding: 11px 18px 13px; border-radius: 14px; font-size: 15px; }
+.hero .hero-cta.ring { box-shadow: 0 0 0 3px rgba(255,255,255,.35); height: 52px; min-height: 52px; padding: 0 18px 2px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
 
 .doc-card { width: 148px; height: 168px; padding: 16px; display: flex; flex-direction: column; gap: 4px; text-align: left; }
 .doc-card .doc-t { display: flex; justify-content: space-between; align-items: center; }
@@ -521,9 +521,17 @@
 .geo-track { display: flex; transition: transform .3s cubic-bezier(.3,.7,.2,1); will-change: transform; }
 .geo-track .geo { flex: 0 0 100%; justify-content: center; margin-top: 0; }
 .hero.swipeable .geo-track, .hero.swipeable .hero-body { -webkit-user-select: none; user-select: none; }
-.dots button.on img { width: 8px; height: 10px; }
+.dots button.on img { width: 8px; height: 10px; margin: -1px 0; }
+.dots button { height: 8px; }
 .dots button { align-items: center; justify-content: center; }
 
 .soft-out { opacity: 0; transform: translateY(8px); transition: opacity .2s ease-in, transform .2s ease-in; pointer-events: none; }
 @keyframes softIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .soft-in { animation: softIn .35s cubic-bezier(.2,.8,.2,1) both; }
+
+/* Точки одинаковой ширины: полоска не дёргается при смене страницы */
+.dots i { width: 16px; height: 8px; background: none; display: flex; align-items: center; justify-content: center; border-radius: 0; }
+.dots i::after { content: ""; display: block; width: 6px; height: 6px; border-radius: 100px; background: rgba(255,255,255,.5); transition: width .25s, height .25s, background .25s; }
+.dots i.on { width: 16px; height: 8px; background: none; }
+.dots i.on::after { width: 16px; height: 5px; background: #fff; border-radius: 24px; }
+.dots button { width: 16px; justify-content: center; }
