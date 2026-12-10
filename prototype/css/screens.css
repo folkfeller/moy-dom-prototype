@@ -515,3 +515,11 @@
 .stage-out-l, .stage-out-r { transition: opacity .2s ease-in, transform .2s ease-in; opacity: 0; pointer-events: none; }
 .stage-out-l { transform: translateX(-40px); }
 .stage-out-r { transform: translateX(40px); }
+
+/* Карусель адресов в шапке */
+.geo-viewport { width: 100%; overflow: hidden; margin-top: 8px; }
+.geo-track { display: flex; transition: transform .3s cubic-bezier(.3,.7,.2,1); will-change: transform; }
+.geo-track .geo { flex: 0 0 100%; justify-content: center; margin-top: 0; }
+.hero.swipeable .geo-track, .hero.swipeable .hero-body { -webkit-user-select: none; user-select: none; }
+.dots button.on img { width: 8px; height: 10px; }
+.dots button { align-items: center; justify-content: center; }
