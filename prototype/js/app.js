@@ -97,6 +97,22 @@ function render(keepScroll = false) {
   renderPult(id);
 }
 
+// Мягкая перерисовка: шапка, тело и нижняя панель экрана обновляются на месте, без моргания всего экрана
+function softRender() {
+  const phone = document.querySelector(".phone"), old = phone.querySelector(".screen"), def = SCREENS[currentId];
+  const wrap = old && old.firstElementChild;
+  if (!def || !wrap) return render(true);
+  const tmp = document.createElement("div");
+  tmp.innerHTML = def.html(state);
+  const nw = tmp.firstElementChild;
+  const cards = wrap.querySelector(".goal-cards"), left = cards ? cards.scrollLeft : 0;
+  for (const sel of [".ob-top", ".ob-body"]) { const a = wrap.querySelector(sel), b = nw.querySelector(sel); if (a && b) a.replaceWith(b); }
+  const fl = phone.querySelector(".floating.pinned"), nf = nw.querySelector(".floating");
+  if (fl && nf) { nf.classList.add("pinned"); fl.replaceWith(nf); }
+  const c2 = wrap.querySelector(".goal-cards"); if (c2) c2.scrollLeft = left;
+  thumbsBuilt = false; renderPult(currentId);
+}
+
 // Пульт управления: все экраны и их ключевые состояния списком в порядке сценария
 const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Примерить ремонт"];
 const VARIANTS = {
@@ -307,7 +323,8 @@ document.addEventListener("click", (e) => {
   if (!el || !el.closest(".phone")) return;
   if (el.dataset.set) {
     const patch = JSON.parse(el.dataset.set);
-    set(patch);
+    // data-soft: меняется только содержимое экрана ниже, без перерисовки всего экрана (цель в онбординге)
+    if (el.hasAttribute("data-soft")) { set(patch, false); softRender(); } else set(patch);
   }
   if (el.dataset.toast) toast(el.dataset.toast);
   if (el.dataset.go) { if (state.sheet) { state.sheet = ""; save(); } go(el.dataset.go); }

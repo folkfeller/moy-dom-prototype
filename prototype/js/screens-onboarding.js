@@ -53,7 +53,7 @@ function goalCard(key, on) {
   const sub = g.trend
     ? `<span class="trend m20">${g.trend} <img src="${A("arrow-up.svg")}" alt=""></span>`
     : `<span class="m20">${g.note}</span>`;
-  const act = `data-set='{"goal":"${key}"}'`;
+  const act = `data-set='{"goal":"${key}"}' data-soft`;
   return `<button class="goal-card ${g.wide ? "wide" : ""} ${on ? "on" : ""}" ${act}>
     <span class="m20" style="font-weight:500">${g.name}</span>
     <span class="v"><span class="h40">${g.value}</span>${sub}</span>
