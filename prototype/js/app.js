@@ -74,7 +74,13 @@ function planStepsPosition(root, keepLeft) {
     planUser = true;
     // Долистали назад до карточки «Предыдущий этап» — переключаемся на него
     clearTimeout(idle);
-    idle = setTimeout(() => { const pv = ps.querySelector(".plan-card.prev"); if (pv && ps.isConnected && ps.scrollLeft < pv.offsetWidth * 0.45) pv.click(); }, 160);
+    idle = setTimeout(() => {
+      if (!ps.isConnected) return;
+      const pv = ps.querySelector(".plan-card.prev"), nx = ps.querySelector(".plan-card.next");
+      if (pv && ps.scrollLeft < pv.offsetWidth * 0.45) pv.click();
+      // Долистали до карточки «Перейти к следующему этапу» — открываем следующий этап
+      else if (nx && ps.scrollLeft >= nx.offsetLeft - 16 - 24) nx.click();
+    }, 160);
   }, { passive: true });
 }
 
