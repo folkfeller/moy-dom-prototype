@@ -366,6 +366,14 @@ document.addEventListener("click", (e) => {
   }
   const ps = e.target.closest("[data-pass]");
   if (ps && ps.closest(".phone") && !state.obPassed.includes(ps.dataset.pass)) { state = { ...state, obPassed: [...state.obPassed, ps.dataset.pass] }; save(); }
+  // «К следующему шагу» внизу экрана: наверх, к первой карточке плана, которую ещё не выполнили
+  const nx = e.target.closest("[data-next-step]");
+  if (nx && nx.closest(".phone")) {
+    const scr = document.querySelector(".phone .screen"), ps = scr && scr.querySelector(".plan-steps");
+    if (scr) scr.scrollTo({ top: 0, behavior: "smooth" });
+    if (ps) { planProg = Date.now(); ps.scrollTo({ left: planFirstOpen(ps), behavior: "smooth" }); }
+    return;
+  }
   const pl = e.target.closest("[data-plan]");
   const plScroll = pl && pl.closest(".phone") ? pl.dataset.scroll : "";
   if (pl && pl.closest(".phone")) {
