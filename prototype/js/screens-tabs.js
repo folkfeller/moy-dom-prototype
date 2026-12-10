@@ -46,7 +46,7 @@ function buyOpps(s) {
         ${listingCard({ img: "listing-2.jpg", price: "26 400 000 ₽", params: "3-к. квартира, 98*м², 7/12*эт.", metro: "Купчино", badge: "В вашем бюджете" })}
       </div>`, { wide: true, empty: ["В*этой категории нет ничего лучше", "Ещё ищем варианты, которые не*уступают вашему жилью по*комфорту"], error: "Не*удалось загрузить варианты" })}
       <button class="btn" style="margin-top:16px" data-toast="Проверка жилья — экран в разработке">Проверить это жильё</button>
-      <div class="card ks-banner" data-toast="Комфортная сделка — экран в разработке">
+      <div class="card ks-banner" data-go="ks-form">
         <p class="m20">${nb("Доверить поиск «Комфортной*сделке»")}</p>
         <p class="s20 sec">Найдём подходящее вам жильё <span style="white-space:nowrap">за 1—3 месяца</span></p>
         <img src="${A("k-badge.png")}" alt="">

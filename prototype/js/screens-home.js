@@ -202,7 +202,7 @@ function sellBetter(s) {
     </div>
     <div class="pv-sub h40">${ks ? "За 2—3 месяца" : "За 6—12 месяцев"}</div>
     <div class="pv-grid">${tiles}</div>
-    <button class="btn primary pv-cta" data-toast="${ks ? "Комфортная сделка — экран в разработке" : "Подача объявления — экран в разработке"}">${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>
+    <button class="btn primary pv-cta" ${ks ? `data-go="ks-form"` : `data-toast="Подача объявления — экран в разработке"`}>${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>
   </section>`;
 }
 
