@@ -62,7 +62,7 @@ function go(id) {
 
 // Карточки шагов плана: выполненный шаг перелистывается на следующий, если пользователь сам не листал шаги
 let planUser = false, planProg = 0;
-function planFirstOpen(ps) { const c = ps.querySelector(".plan-card:not(.done):not(.prev)"); return c ? Math.max(0, c.offsetLeft - 16) : 0; }
+function planFirstOpen(ps) { const c = ps.querySelector(".plan-card:not(.done)"); return c ? Math.max(0, c.offsetLeft - 16) : 0; }
 function planStepsPosition(root, keepLeft) {
   const ps = root.querySelector(".plan-steps");
   if (!ps) return;
@@ -76,15 +76,36 @@ function planStepsPosition(root, keepLeft) {
     clearTimeout(idle);
     idle = setTimeout(() => {
       if (!ps.isConnected) return;
-      const pv = ps.querySelector(".plan-card.prev"), nx = ps.querySelector(".plan-card.next");
-      if (pv && ps.scrollLeft < pv.offsetWidth * 0.45) pv.click();
+      const nx = ps.querySelector(".plan-card.next");
       // Долистали до карточки «Перейти к следующему этапу» — открываем следующий этап
-      else if (nx && ps.scrollLeft >= nx.offsetLeft - 16 - 24) nx.click();
+      if (nx && ps.scrollLeft >= nx.offsetLeft - 16 - 24) nx.click();
     }, 160);
   }, { passive: true });
 }
 
 let currentId = null;
+function planStageMove(goal, si, d) {
+  if (si + d < 0 || si + d >= PLAN[goal].length) return;
+  state = { ...state, planStage: { ...state.planStage, [goal]: si + d } }; save(); thumbsBuilt = false; planUser = false;
+  stageDir = d > 0 ? "l" : "r";
+  render();
+}
+// Протягивание вправо у первой карточки этапа — возврат к предыдущему этапу
+(function initPlanBack() {
+  let x0 = null, y0 = 0, atStart = false;
+  const ps = (t) => t.closest && t.closest(".phone .plan-steps");
+  const down = (t, x, y) => { const el = ps(t); x0 = el ? x : null; y0 = y; atStart = !!el && el.scrollLeft <= 2; };
+  const up = (x, y) => {
+    if (x0 === null) return;
+    const dx = x - x0, dy = y - y0; const was = atStart; x0 = null;
+    if (!was || dx < 60 || dx < Math.abs(dy) * 1.5) return;
+    const goal = state.tab; planStageMove(goal, planStageIndex(goal, state), -1);
+  };
+  document.addEventListener("touchstart", (e) => down(e.target, e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  document.addEventListener("touchend", (e) => up(e.changedTouches[0].clientX, e.changedTouches[0].clientY));
+  document.addEventListener("mousedown", (e) => down(e.target, e.clientX, e.clientY));
+  document.addEventListener("mouseup", (e) => up(e.clientX, e.clientY));
+})();
 let stageDir = ""; // направление смены этапа плана для анимации
 let heroDir = ""; // направление последнего свайпа шапки: для анимации смены адреса
 let sheetNav = false;
@@ -336,12 +357,7 @@ document.addEventListener("click", (e) => {
   if (pl && pl.closest(".phone")) {
     // Шаг плана выполнен при нажатии на его блок; «Перейти к следующему этапу» меняет наполнение экрана
     const [goal, si] = pl.dataset.plan.split(":");
-    if (pl.hasAttribute("data-next") || pl.hasAttribute("data-prev")) {
-      const d = pl.hasAttribute("data-next") ? 1 : -1;
-      state = { ...state, planStage: { ...state.planStage, [goal]: +si + d } }; save(); thumbsBuilt = false; planUser = false;
-      stageDir = d > 0 ? "l" : "r";
-      render(); return;
-    }
+    if (pl.hasAttribute("data-next")) { planStageMove(goal, +si, 1); return; }
     if (pl.hasAttribute("data-pending")) { /* шаг ещё не выполнен: нажатие ведёт в незавершённую часть */ }
     else if (!state.planDone.includes(pl.dataset.plan)) {
       state = { ...state, planDone: [...state.planDone, pl.dataset.plan] }; save();
