@@ -20,7 +20,7 @@ function obTop(s, id) {
   const pct = Math.round(((i + 1) / f.length) * 100);
   return `<div class="ob-top">${UI.statusBar()}
     <div class="navbar">
-      ${UI.closeBtn(false, "start")}
+      ${UI.closeBtn(false, s.onboarded ? "home" : "start")}
       <div class="nb-title">${i + 1} из ${f.length}</div>
       ${id === "ob-life" || id === "ob-remont" ? `<button class="nb-right" data-toast="Фильтры — экран в разработке"><img class="icon" src="${A("filter.svg")}" alt=""></button>` : ""}
     </div>
