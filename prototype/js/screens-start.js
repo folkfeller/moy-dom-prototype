@@ -4,25 +4,6 @@ function heroCta(label, go, icon = "") {
   return `<button class="btn white hero-cta ring" data-go="${go}" ${go === "add-address" ? `data-set='{"addrEdit":false}'` : ""}>${icon ? `<img src="${A(icon)}" alt="" style="width:13px;height:20px">` : ""}${label}</button>`;
 }
 
-function fastBuyer() {
-  return `<section class="pv">
-    <div class="h25">Быстрее найти покупателя</div>
-    <div class="pv-grid" style="margin-top:16px">
-      <div class="card pv-big" data-go="ks-form" style="cursor:pointer">
-        <p class="m20">${nb("Ускорьтесь с*«Комфортной сделкой»")}</p>
-        <p class="s20 sec">Найдём покупателя <span style="white-space:nowrap">за 1—3 месяца</span></p>
-        <img src="${A("k-badge.png")}" style="position:absolute;left:52px;bottom:-14px;width:118px;height:118px" alt="">
-      </div>
-      <div class="pv-colr">
-        <div class="card pv-small"><p class="m20">${nb("Добавьте планировку")}</p><p class="s20 sec">${nb("Покажет, как*устроено жильё")}</p>
-          <img src="${A("pv-plan.png")}" style="position:absolute;right:0;bottom:0;width:76px;height:76px" alt=""></div>
-        <div class="card pv-small"><p class="m20">${nb("Покажите, что вы*собственник")}</p><p class="s20 sec">${nb("До*+55% к*контактам")}</p>
-          <img src="${A("pv-owner.png")}" style="position:absolute;right:0;bottom:0;width:76px;height:76px" alt=""></div>
-      </div>
-    </div>
-  </section>`;
-}
-
 function documents() {
   const docs = [
     ["Для показов", "Интересны покупателям"],
@@ -44,8 +25,8 @@ screen("start", {
   group: "До онбординга",
   html: (s) => `${hero({ img: "hero-window.jpg", segments: false, cta: heroCta("Выбрать цель", "ob-goal") })}
     <main class="sheet-body">
-      <div style="padding-top:20px">${imv(s)}</div>
-      ${fastBuyer()}
+      <div style="padding-top:20px">${imv(s).replace("Хочу<br>продать", "Оценка<br>продажи").replace("Изменить цель", "Изменить вид")}</div>
+      ${sellBetter(s)}
       ${UI.journal("Как удачно продать")}
       ${documents()}
     </main>${UI.homeIndicator()}`,
@@ -111,7 +92,7 @@ screen("add-address", {
       <label class="input"><input value="${edit ? PROPERTY.address : "Москва, ул. Лубянка, 13"}" style="flex:1"><button class="ico" data-clear type="button" aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button></label>
       <div class="aa-grid">
         ${fields.map(([t, v, key], i) => {
-          const filled = edit && !(key && miss.includes(key));
+          const filled = i === 0 || (edit && !(key && miss.includes(key)));
           return `<button class="input ${filled ? "" : "ph"}" data-toast="Выбор параметра — в разработке"><span style="flex:1">${nb(filled ? v : t)}</span>${[0, 1, 2, 4].includes(i) ? `<img class="ico chev" src="${A("chevron-down-ios.svg")}" alt="">` : ""}</button>`;
         }).join("")}
       </div>
