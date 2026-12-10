@@ -23,7 +23,7 @@ const PLAN = {
   sell: [
     { name: "Оценить рынок", steps: [
       { t: "Завершить настройку", d: "Ответьте на*пару вопросов, чтобы план стал точнее.", ob: true, b: () => "" },
-      { t: "Оценить стоимость", d: "Узнайте, за*сколько можно продать жильё.", set: { sheet: "accuracy" }, b: (s) => imv(s) },
+      { t: "Оценить стоимость", d: "Узнайте, за*сколько можно продать жильё.", b: (s) => imv(s) },
       { t: "Понять движение рынка", d: "Динамика цен по*дому и*району и*прогноз.", b: () => stub("Движение рынка", "Динамика цен на*вашем объекте и*в*районе, прогноз на*будущее") },
     ] },
     { name: "Подготовиться к продаже", steps: [
@@ -109,7 +109,7 @@ function planBlock(goal, s) {
   const bar = steps.map((_, i) => `<i class="${isDone(i) ? "done" : ""}"></i>`).join("");
   const cards = steps.map((st, i) => {
     const pend = st.ob ? obPending(s) : [];
-    const act = st.next ? "" : st.ob ? (pend.length ? `data-go="${pend[0]}" data-pending` : "") : `${st.go ? `data-go="${st.go}"` : ""} ${st.set ? `data-set='${JSON.stringify(st.set)}'` : ""} ${st.go || st.set ? "" : `data-toast="${nb(st.t)} — экран в разработке"`}`;
+    const act = st.next ? "" : st.ob ? (pend.length ? `data-go="${pend[0]}" data-pending` : "") : `${st.go ? `data-go="${st.go}"` : ""} ${st.set ? `data-set='${JSON.stringify(st.set)}'` : ""} ${st.go || st.set ? "" : `data-scroll="${goal}:${si}:${i}"`}`;
     const key = `${goal}:${si}:${i}`;
     return `<button class="plan-card ${isDone(i) ? "done" : ""} ${st.next ? "next" : ""}" data-plan="${key}" ${st.next ? "data-next" : ""} ${act}>
       <img class="glow" src="${A("plan-glow.svg")}" alt="">
@@ -128,6 +128,7 @@ function planBlock(goal, s) {
 // Экран цели: план и блоки шагов текущего этапа в порядке шагов
 function planScreen(goal, s) {
   const si = planStageIndex(goal, s);
-  const blocks = PLAN[goal][si].steps.map((st) => st.b(s)).join("");
+  // Каждый блок обёрнут: нажатие на шаг плана подскролливает экран к его блоку
+  const blocks = PLAN[goal][si].steps.map((st, i) => { const h = st.b(s); return h ? `<div class="plan-block" data-block="${goal}:${si}:${i}">${h}</div>` : ""; }).join("");
   return `${planBlock(goal, s)}${blocks}<div style="height:40px"></div>`;
 }

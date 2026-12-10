@@ -272,6 +272,7 @@ document.addEventListener("click", (e) => {
   const ps = e.target.closest("[data-pass]");
   if (ps && ps.closest(".phone") && !state.obPassed.includes(ps.dataset.pass)) { state = { ...state, obPassed: [...state.obPassed, ps.dataset.pass] }; save(); }
   const pl = e.target.closest("[data-plan]");
+  const plScroll = pl && pl.closest(".phone") ? pl.dataset.scroll : "";
   if (pl && pl.closest(".phone")) {
     // Шаг плана выполнен при нажатии на его блок; «Перейти к следующему этапу» меняет наполнение экрана
     const [goal, si] = pl.dataset.plan.split(":");
@@ -288,6 +289,16 @@ document.addEventListener("click", (e) => {
       const next = document.querySelectorAll(".phone .plan-steps .plan-card")[+pl.dataset.plan.split(":")[2] + 1], nb2 = document.querySelector(".phone .plan-steps");
       if (next && nb2) { nb2.scrollLeft = left; nb2.scrollTo({ left: next.offsetLeft - 16, behavior: "smooth" }); }
     }
+  }
+  // Шаг плана, чей блок лежит на главной (не шторка и не отдельный экран): подскролливаем к блоку
+  if (plScroll) {
+    const scr = document.querySelector(".phone .screen"), blk = scr && scr.querySelector(`[data-block="${plScroll}"]`);
+    if (blk) {
+      let y = 0, n = blk; while (n && n !== scr) { y += n.offsetTop; n = n.offsetParent; }
+      if (n !== scr) y -= scr.offsetTop;
+      scr.scrollTo({ top: Math.max(0, y - 12), behavior: "smooth" });
+    }
+    return;
   }
   const el = e.target.closest("[data-go],[data-toast],[data-set]");
   if (!el || !el.closest(".phone")) return;
