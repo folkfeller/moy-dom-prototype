@@ -60,6 +60,17 @@ function go(id) {
   location.hash = "#/" + id;
 }
 
+// Карточки шагов плана: выполненный шаг перелистывается на следующий, если пользователь сам не листал шаги
+let planUser = false, planProg = 0;
+function planFirstOpen(ps) { const c = ps.querySelector(".plan-card:not(.done)"); return c ? Math.max(0, c.offsetLeft - 16) : 0; }
+function planStepsPosition(root, keepLeft) {
+  const ps = root.querySelector(".plan-steps");
+  if (!ps) return;
+  planProg = Date.now();
+  ps.scrollLeft = planUser && keepLeft !== null ? keepLeft : planFirstOpen(ps);
+  ps.addEventListener("scroll", () => { if (Date.now() - planProg > 700) planUser = true; }, { passive: true });
+}
+
 let currentId = null;
 let heroDir = ""; // направление последнего свайпа шапки: для анимации смены адреса
 let sheetNav = false;
@@ -70,6 +81,7 @@ function render(keepScroll = false) {
   const phone = document.querySelector(".phone");
   const old = phone.querySelector(".screen");
   const scroll = keepScroll && id === currentId && old ? old.scrollTop : 0;
+  const oldPlan = keepScroll && id === currentId && old ? old.querySelector(".plan-steps") : null, planLeft = oldPlan ? oldPlan.scrollLeft : 0;
   phone.querySelectorAll(".screen").forEach((n) => n.remove());
   const root = document.createElement("div");
   root.className = "screen" + (def.dark ? " dark" : "");
@@ -94,6 +106,7 @@ function render(keepScroll = false) {
   phone.classList.toggle("dark-ui", !!def.dark);
   phone.classList.toggle("no-ind", !!def.noInd);
   root.scrollTop = scroll;
+  planStepsPosition(root, oldPlan ? planLeft : null);
   currentId = id;
   def.mount && def.mount(root, state);
   heroZoom(root);
@@ -300,7 +313,7 @@ document.addEventListener("click", (e) => {
     // Шаг плана выполнен при нажатии на его блок; «Перейти к следующему этапу» меняет наполнение экрана
     const [goal, si] = pl.dataset.plan.split(":");
     if (pl.hasAttribute("data-next")) {
-      state = { ...state, planStage: { ...state.planStage, [goal]: +si + 1 } }; save(); thumbsBuilt = false;
+      state = { ...state, planStage: { ...state.planStage, [goal]: +si + 1 } }; save(); thumbsBuilt = false; planUser = false;
       render(); return;
     }
     if (pl.hasAttribute("data-pending")) { /* шаг ещё не выполнен: нажатие ведёт в незавершённую часть */ }
@@ -308,9 +321,9 @@ document.addEventListener("click", (e) => {
       state = { ...state, planDone: [...state.planDone, pl.dataset.plan] }; save();
       const bar = document.querySelector(".phone .plan-steps"), left = bar ? bar.scrollLeft : 0;
       render(true);
-      // Выполненный шаг сразу перелистывается на следующий
-      const next = document.querySelectorAll(".phone .plan-steps .plan-card")[+pl.dataset.plan.split(":")[2] + 1], nb2 = document.querySelector(".phone .plan-steps");
-      if (next && nb2) { nb2.scrollLeft = left; nb2.scrollTo({ left: next.offsetLeft - 16, behavior: "smooth" }); }
+      // Выполненный шаг сразу перелистывается на следующий невыполненный (если пользователь сам не листал)
+      const ps = document.querySelector(".phone .plan-steps");
+      if (ps && !planUser) { planProg = Date.now(); ps.scrollLeft = left; ps.scrollTo({ left: planFirstOpen(ps), behavior: "smooth" }); }
     }
   }
   // Шаг плана, чей блок лежит на главной (не шторка и не отдельный экран): подскролливаем к блоку
@@ -398,7 +411,7 @@ window.addEventListener("hashchange", () => {
   if (state.sheet && !sheetNav) { state.sheet = ""; save(); }
   // При переходе по сценарию оценка и ленты всегда с данными; другие состояния — только из пульта
   if (!keepData && (state.imvData !== "ok" || state.blocks !== "ok")) { state = { ...state, ...NO_DATA_RESET }; save(); thumbsBuilt = false; }
-  sheetNav = false; keepData = false;
+  sheetNav = false; keepData = false; planUser = false;
   render();
 });
 // «Начать с начала»: сбрасываем весь прогресс и открываем случайную точку входа
