@@ -27,6 +27,7 @@ const DEFAULT_STATE = {
   night: false,          // шапка «Мой дом»: день или ночь (Хиро-баннер, 8186:100120)
   quizDone: false,       // квиз покупки (экраны 4—6) пройден: на «Купить» появляются чипсы условий
   addrEdit: false,       // экран адреса открыт из оценки (данные жилья заполнены), а не при добавлении нового
+  entryFrom: "",         // точка входа, с которой пользователь пришёл в «Мой дом»
   addrPage: 0,           // адрес в шапке «Мой дом» (0, 1; следом идёт добавление нового)
   obPassed: [],          // пройденные шаги онбординга (id экранов)
   planStage: { sell: 0, buy: 0, own: 0 }, // текущий этап плана по целям
@@ -52,6 +53,9 @@ function go(id) {
   if (id === "back") { history.length > 1 ? history.back() : (location.hash = "#/start"); return; }
   if (!id) return;
   // Вход в «Мой дом»: в первый раз всегда онбординг, потом — главная
+  // Запоминаем точку входа, с которой пришли в «Мой дом»: «Назад» на главной ведёт обратно на неё
+  if (id === "my-dom" && SCREENS[currentId]?.group === "Точки входа") { state = { ...state, entryFrom: currentId }; save(); }
+  if (id === "entry") id = state.entryFrom && SCREENS[state.entryFrom] ? state.entryFrom : "start";
   if (id === "my-dom") id = state.onboarded ? "home" : "ob-goal";
   location.hash = "#/" + id;
 }

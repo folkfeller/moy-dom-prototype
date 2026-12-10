@@ -12,7 +12,7 @@ function hero({ tab = "sell", geo = HERO_ADDRESSES[0], segments = true, cta = ""
     <img class="hero-img ${img.replace(/\..*/, "")}" src="${A(state.night ? img.replace(".jpg", "-night.jpg") : img)}" alt="">
     <div class="hero-shade"></div>
     ${UI.statusBar(true)}
-    ${UI.navBar({ inverse: true, backTo: "start" })}
+    ${UI.navBar({ inverse: true, backTo: "entry" })}
     <div class="hero-body">
       <img class="hero-title" src="${A("title-moy-dom.svg")}" alt="Мой дом">
       ${editGeo ? `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
