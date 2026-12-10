@@ -82,6 +82,7 @@ function render(keepScroll = false) {
   const old = phone.querySelector(".screen");
   const scroll = keepScroll && id === currentId && old ? old.scrollTop : 0;
   const oldPlan = keepScroll && id === currentId && old ? old.querySelector(".plan-steps") : null, planLeft = oldPlan ? oldPlan.scrollLeft : 0;
+  const oldSeg = old ? old.querySelector(".segments") : null, segFrom = oldSeg && id === currentId ? oldSeg.dataset.i : null;
   phone.querySelectorAll(".screen").forEach((n) => n.remove());
   const root = document.createElement("div");
   root.className = "screen" + (def.dark ? " dark" : "");
@@ -110,6 +111,14 @@ function render(keepScroll = false) {
   currentId = id;
   def.mount && def.mount(root, state);
   heroZoom(root);
+  // Плавный переезд белой плашки вкладок со старого места на новое
+  const segInd = root.querySelector(".segments .seg-ind");
+  if (segInd && segFrom !== null && segFrom !== segInd.parentElement.dataset.i && !heroDir) {
+    const to = segInd.style.getPropertyValue("--i");
+    segInd.style.transition = "none"; segInd.style.setProperty("--i", segFrom);
+    void segInd.offsetWidth;
+    segInd.style.transition = ""; segInd.style.setProperty("--i", to);
+  }
   if (heroDir) { root.querySelector(".hero .geo, .hero .hero-title")?.parentElement.classList.add("slide-" + heroDir); heroDir = ""; }
   renderPult(id);
 }

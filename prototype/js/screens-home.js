@@ -4,7 +4,7 @@
 const HERO_ADDRESSES = ["Проспект Славы, 51", "ул. Новочеремушкинская, 17 к 3"];
 
 function hero({ tab = "sell", geo = HERO_ADDRESSES[0], segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0, swipe = false } = {}) {
-  const seg = segments ? `<div class="segments" role="tablist">
+  const seg = segments ? `<div class="segments" role="tablist" data-i="${["sell", "buy", "own"].indexOf(tab)}"><i class="seg-ind" style="--i:${["sell", "buy", "own"].indexOf(tab)}"></i>
       ${[["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([k, t]) =>
         `<button class="${tab === k ? "on" : ""}" data-set='{"tab":"${k}"}'>${t}</button>`).join("")}
     </div>` : "";

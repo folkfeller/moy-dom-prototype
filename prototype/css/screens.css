@@ -11,9 +11,10 @@
 .dots i { display: block; width: 6px; height: 6px; border-radius: 100px; background: rgba(255,255,255,.5); }
 .dots i.on { width: 16px; height: 5px; background: #fff; border-radius: 24px; }
 .dots img { width: 6px; height: 8px; }
-.segments { margin-top: 16px; width: 343px; height: 52px; padding: 4px; border-radius: 16px; background: rgba(255,255,255,.3); display: flex; gap: 1px; }
-.segments button { flex: 1; border-radius: 12px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500; color: #fff; padding: 11px 15px 13px; transition: background .15s; }
-.segments button.on { background: #fff; color: #000; box-shadow: 0 1px 1.5px rgba(0,0,0,.05), 0 4px 15px rgba(0,0,0,.12); }
+.segments { position: relative; margin-top: 16px; width: 343px; height: 52px; padding: 4px; border-radius: 16px; background: rgba(255,255,255,.3); display: flex; gap: 1px; }
+.segments .seg-ind { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 10px) / 3); border-radius: 12px; background: #fff; box-shadow: 0 1px 1.5px rgba(0,0,0,.05), 0 4px 15px rgba(0,0,0,.12); transform: translateX(calc(var(--i, 0) * (100% + 1px))); transition: transform .28s cubic-bezier(.3,.7,.2,1); pointer-events: none; }
+.segments button { position: relative; flex: 1; border-radius: 12px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500; color: #fff; padding: 11px 15px 13px; transition: color .2s; }
+.segments button.on { color: #000; }
 .hero .hero-cta { margin-top: 16px; width: 343px; }
 .sheet-body { position: relative; z-index: 3; margin-top: -32px; background: #fff; border-radius: 32px 32px 0 0; padding-top: 16px; }
 
