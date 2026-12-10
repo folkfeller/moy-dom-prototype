@@ -70,7 +70,7 @@ screen("ob-goal", {
   group: "Онбординг",
   html: (s) => {
     const goal = s.goal || "sell";
-    const order = goal === "own" ? ["buy", "own", "sell"] : ["sell", "buy", "own"];
+    const order = ["sell", "buy", "own"]; // порядок карточек не меняется при выборе
     let detail = "";
     if (goal === "sell") detail = `<div class="legend">${legendRow("#02d15c", "Мой дом", "+12 % за год")}${legendRow("#965eeb", "Фрунзенский р-н", "+10 % за год")}</div>
       <img class="chart-img" src="${A("chart-sell.svg")}" width="375" height="256" alt="График цены" style="margin-top:12px">`;
