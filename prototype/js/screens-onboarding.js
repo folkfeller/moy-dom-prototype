@@ -33,7 +33,7 @@ function obFooter(s, id, { label, back = true } = {}) {
   const last = next === "ob-finish";
   return `<div class="floating">
     ${back ? `<button class="btn icon-only" data-go="back" aria-label="Назад"><img src="${A("arrow-back-black.svg")}" alt=""></button>` : ""}
-    <button class="btn primary" data-go="${next}">${label || (last && s.goal !== "buy" ? "Сохранить" : "Дальше")}</button>
+    <button class="btn primary" data-pass="${id}" data-go="${next}">${label || (last && s.goal !== "buy" ? "Сохранить" : "Дальше")}</button>
   </div>`;
 }
 

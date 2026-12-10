@@ -14,10 +14,15 @@ function stub(title, text, extra = "") {
   </button></section>`;
 }
 
+// Не пройденные шаги онбординга (1—3 из потока выбранной цели)
+function obPending(s) {
+  return obFlow(s).slice(0, 3).filter((id) => !(s.obPassed || []).includes(id));
+}
+
 const PLAN = {
   sell: [
     { name: "Оценить рынок", steps: [
-      { t: "Завершить настройку", d: "Ответьте на*пару вопросов, чтобы план стал точнее.", go: "ob-goal", b: () => stub("Завершите настройку", "Расскажите о*жилье и*планах: оценка и*план станут точнее", `data-go="ob-goal"`) },
+      { t: "Завершить настройку", d: "Ответьте на*пару вопросов, чтобы план стал точнее.", ob: true, b: (s) => stub("Завершите настройку", "Расскажите о*жилье и*планах: оценка и*план станут точнее", obPending(s).length ? `data-go="${obPending(s)[0]}"` : `data-toast="Настройка завершена"`) },
       { t: "Оценить стоимость", d: "Узнайте, за*сколько можно продать жильё.", set: { sheet: "accuracy" }, b: (s) => imv(s) },
       { t: "Понять движение рынка", d: "Динамика цен по*дому и*району и*прогноз.", b: () => stub("Движение рынка", "Динамика цен на*вашем объекте и*в*районе, прогноз на*будущее") },
     ] },
@@ -103,7 +108,8 @@ function planBlock(goal, s) {
   const firstOpen = steps.findIndex((_, i) => !isDone(i));
   const bar = steps.map((_, i) => `<i class="${isDone(i) ? "done" : ""}"></i>`).join("");
   const cards = steps.map((st, i) => {
-    const act = st.next ? "" : `${st.go ? `data-go="${st.go}"` : ""} ${st.set ? `data-set='${JSON.stringify(st.set)}'` : ""} ${st.go || st.set ? "" : `data-toast="${nb(st.t)} — экран в разработке"`}`;
+    const pend = st.ob ? obPending(s) : [];
+    const act = st.next ? "" : st.ob ? (pend.length ? `data-go="${pend[0]}" data-pending` : "") : `${st.go ? `data-go="${st.go}"` : ""} ${st.set ? `data-set='${JSON.stringify(st.set)}'` : ""} ${st.go || st.set ? "" : `data-toast="${nb(st.t)} — экран в разработке"`}`;
     const key = `${goal}:${si}:${i}`;
     return `<button class="plan-card ${isDone(i) ? "done" : ""} ${st.next ? "next" : ""}" data-plan="${key}" ${st.next ? "data-next" : ""} ${act}>
       <img class="glow" src="${A("plan-glow.svg")}" alt="">

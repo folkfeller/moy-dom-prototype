@@ -27,6 +27,7 @@ const DEFAULT_STATE = {
   night: false,          // шапка «Мой дом»: день или ночь (Хиро-баннер, 8186:100120)
   quizDone: false,       // квиз покупки (экраны 4—6) пройден: на «Купить» появляются чипсы условий
   addrEdit: false,       // экран адреса открыт из оценки (данные жилья заполнены), а не при добавлении нового
+  obPassed: [],          // пройденные шаги онбординга (id экранов)
   planStage: { sell: 0, buy: 0, own: 0 }, // текущий этап плана по целям
   planDone: [],          // выполненные шаги плана: "цель:этап:шаг"
   sheet: "",             // открытая шторка поверх экрана (accuracy — «Высокая точность»)
@@ -268,6 +269,8 @@ document.addEventListener("click", (e) => {
     const box = acc.closest(".acc-row") || acc;
     box.classList.toggle("open"); acc.setAttribute("aria-expanded", box.classList.contains("open")); return;
   }
+  const ps = e.target.closest("[data-pass]");
+  if (ps && ps.closest(".phone") && !state.obPassed.includes(ps.dataset.pass)) { state = { ...state, obPassed: [...state.obPassed, ps.dataset.pass] }; save(); }
   const pl = e.target.closest("[data-plan]");
   if (pl && pl.closest(".phone")) {
     // Шаг плана выполнен при нажатии на его блок; «Перейти к следующему этапу» меняет наполнение экрана
@@ -276,7 +279,15 @@ document.addEventListener("click", (e) => {
       state = { ...state, planStage: { ...state.planStage, [goal]: +si + 1 } }; save(); thumbsBuilt = false;
       render(); return;
     }
-    if (!state.planDone.includes(pl.dataset.plan)) { state = { ...state, planDone: [...state.planDone, pl.dataset.plan] }; save(); render(true); }
+    if (pl.hasAttribute("data-pending")) { /* шаг ещё не выполнен: нажатие ведёт в незавершённую часть */ }
+    else if (!state.planDone.includes(pl.dataset.plan)) {
+      state = { ...state, planDone: [...state.planDone, pl.dataset.plan] }; save();
+      const bar = document.querySelector(".phone .plan-steps"), left = bar ? bar.scrollLeft : 0;
+      render(true);
+      // Выполненный шаг сразу перелистывается на следующий
+      const next = document.querySelectorAll(".phone .plan-steps .plan-card")[+pl.dataset.plan.split(":")[2] + 1], nb2 = document.querySelector(".phone .plan-steps");
+      if (next && nb2) { nb2.scrollLeft = left; nb2.scrollTo({ left: next.offsetLeft - 16, behavior: "smooth" }); }
+    }
   }
   const el = e.target.closest("[data-go],[data-toast],[data-set]");
   if (!el || !el.closest(".phone")) return;
