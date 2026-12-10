@@ -1,11 +1,14 @@
 // Главная «Мой дом» после онбординга: вкладки Продать / Купить / Владеть.
 
-function hero({ tab = "sell", geo = "Проспект Славы, 51", segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0 } = {}) {
+// Адреса в шапке: две страницы с адресами и третья — добавление нового (свайп по шапке или точки)
+const HERO_ADDRESSES = ["Проспект Славы, 51", "ул. Новочеремушкинская, 17 к 3"];
+
+function hero({ tab = "sell", geo = HERO_ADDRESSES[0], segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0, swipe = false } = {}) {
   const seg = segments ? `<div class="segments" role="tablist">
       ${[["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([k, t]) =>
         `<button class="${tab === k ? "on" : ""}" data-set='{"tab":"${k}"}'>${t}</button>`).join("")}
     </div>` : "";
-  return `<header class="hero">
+  return `<header class="hero${swipe === true ? " swipeable" : swipe === "addnew" ? " addnew" : ""}">
     <img class="hero-img ${img.replace(/\..*/, "")}" src="${A(state.night ? img.replace(".jpg", "-night.jpg") : img)}" alt="">
     <div class="hero-shade"></div>
     ${UI.statusBar(true)}
@@ -13,7 +16,7 @@ function hero({ tab = "sell", geo = "Проспект Славы, 51", segments 
     <div class="hero-body">
       <img class="hero-title" src="${A("title-moy-dom.svg")}" alt="Мой дом">
       ${editGeo ? `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
-      <div class="dots"><i class="${dot === 0 ? "on" : ""}"></i><i class="${dot === 1 ? "on" : ""}"></i><button data-go="new-address" aria-label="Добавить адрес"><img src="${A("page-plus.svg")}" alt=""></button></div>
+      <div class="dots"><i class="${dot === 0 ? "on" : ""}" ${swipe === true ? `data-set='{"addrPage":0}'` : ""}></i><i class="${dot === 1 ? "on" : ""}" ${swipe === true ? `data-set='{"addrPage":1}'` : ""}></i><button data-go="new-address" aria-label="Добавить адрес"><img src="${A("page-plus.svg")}" alt=""></button></div>
       ${seg}${cta}
     </div>
   </header>`;
@@ -238,8 +241,9 @@ screen("home", {
     if (s.tab === "buy") body = planScreen("buy", s);
     if (s.tab === "own") body = planScreen("own", s);
     const before = s.tab === "sell" && !s.sold;
-    const geo = s.tab === "buy" ? "Ваш план на жильё" : "Проспект Славы, 51";
-    return `${hero({ tab: s.tab, img: "hero-window.jpg", geo, editGeo: s.tab !== "buy" })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
+    const page = s.addrPage === 1 ? 1 : 0;
+    const geo = s.tab === "buy" ? "Ваш план на жильё" : HERO_ADDRESSES[page];
+    return `${hero({ tab: s.tab, img: "hero-window.jpg", geo, editGeo: s.tab !== "buy", dot: page, swipe: true })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
   },
 });
 

@@ -65,7 +65,7 @@ const FAQ = [
 screen("new-address", {
   title: "Добавить новый адрес",
   group: "До онбординга",
-  html: () => `${hero({ img: "hero-window.jpg", segments: false, geo: "Добавьте новый адрес", editGeo: false,
+  html: () => `${hero({ img: "hero-window.jpg", segments: false, geo: "Добавьте новый адрес", editGeo: false, swipe: "addnew",
       cta: heroCta("Добавить адрес", "add-address", "add.svg").replace("btn white", "btn white inv-add") })}
     <main class="sheet-body">
       <section class="col block" style="padding-top:20px">

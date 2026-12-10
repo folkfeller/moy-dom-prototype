@@ -27,6 +27,7 @@ const DEFAULT_STATE = {
   night: false,          // шапка «Мой дом»: день или ночь (Хиро-баннер, 8186:100120)
   quizDone: false,       // квиз покупки (экраны 4—6) пройден: на «Купить» появляются чипсы условий
   addrEdit: false,       // экран адреса открыт из оценки (данные жилья заполнены), а не при добавлении нового
+  addrPage: 0,           // адрес в шапке «Мой дом» (0, 1; следом идёт добавление нового)
   obPassed: [],          // пройденные шаги онбординга (id экранов)
   planStage: { sell: 0, buy: 0, own: 0 }, // текущий этап плана по целям
   planDone: [],          // выполненные шаги плана: "цель:этап:шаг"
@@ -56,6 +57,7 @@ function go(id) {
 }
 
 let currentId = null;
+let heroDir = ""; // направление последнего свайпа шапки: для анимации смены адреса
 let sheetNav = false;
 let keepData = false; // переход из пульта сразу в состояние без данных — не сбрасывать его // переход из пульта сразу в состояние с открытой шторкой
 function render(keepScroll = false) {
@@ -91,6 +93,7 @@ function render(keepScroll = false) {
   currentId = id;
   def.mount && def.mount(root, state);
   heroZoom(root);
+  if (heroDir) { root.querySelector(".hero .geo, .hero .hero-title")?.parentElement.classList.add("slide-" + heroDir); heroDir = ""; }
   renderPult(id);
 }
 
@@ -309,6 +312,30 @@ document.addEventListener("click", (e) => {
   if (el.dataset.toast) toast(el.dataset.toast);
   if (el.dataset.go) { if (state.sheet) { state.sheet = ""; save(); } go(el.dataset.go); }
 });
+
+// Шапку «Мой дом» можно свайпать: между адресами, а после последнего — «Добавить новый адрес»
+(function initHeroSwipe() {
+  let sx = null, sy = 0, swiped = false;
+  document.addEventListener("pointerdown", (e) => {
+    const h = e.target.closest(".phone .hero.swipeable, .phone .hero.addnew");
+    sx = h && !e.target.closest("button, input") ? e.clientX : null; sy = e.clientY; swiped = false;
+  });
+  document.addEventListener("pointerup", (e) => {
+    if (sx === null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    swiped = true;
+    const onHome = !!document.querySelector(".phone .hero.swipeable");
+    const page = state.addrPage === 1 ? 1 : 0;
+    heroDir = dx < 0 ? "l" : "r";
+    if (onHome) {
+      if (dx < 0) { if (page === 0) set({ addrPage: 1 }); else go("new-address"); }
+      else if (page === 1) set({ addrPage: 0 });
+    } else if (dx > 0 && state.onboarded) { state = { ...state, addrPage: 1 }; save(); go("home"); }
+  });
+  // Протягивание не должно нажимать кнопки под пальцем
+  document.addEventListener("click", (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 
 // Крестик в поле виден, только когда в поле что-то введено
 document.addEventListener("input", (e) => {
