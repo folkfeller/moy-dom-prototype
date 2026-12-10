@@ -503,3 +503,5 @@
 .hero-body.slide-r .geo, .hero-body.slide-r .dots { animation: heroR .28s ease-out; }
 @keyframes heroL { from { opacity: 0; transform: translateX(40px); } }
 @keyframes heroR { from { opacity: 0; transform: translateX(-40px); } }
+.hero.swipeable img, .hero.addnew img, .hero.swipeable, .hero.addnew { -webkit-user-drag: none; -webkit-touch-callout: none; }
+.hero.swipeable button, .hero.addnew button { touch-action: pan-y; }

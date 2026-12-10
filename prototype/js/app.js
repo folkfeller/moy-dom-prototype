@@ -352,7 +352,7 @@ document.addEventListener("click", (e) => {
   let sx = null, sy = 0, swiped = false;
   document.addEventListener("pointerdown", (e) => {
     const h = e.target.closest(".phone .hero.swipeable, .phone .hero.addnew");
-    sx = h && !e.target.closest("button, input") ? e.clientX : null; sy = e.clientY; swiped = false;
+    sx = h ? e.clientX : null; sy = e.clientY; swiped = false;
   });
   document.addEventListener("pointerup", (e) => {
     if (sx === null) return;
