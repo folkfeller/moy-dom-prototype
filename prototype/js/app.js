@@ -68,47 +68,57 @@ function planStepsPosition(root, keepLeft) {
   if (!ps) return;
   planProg = Date.now();
   ps.scrollLeft = planUser && keepLeft !== null ? keepLeft : planFirstOpen(ps);
-  let idle = 0;
-  ps.addEventListener("scroll", () => {
-    if (Date.now() - planProg <= 700) return;
-    planUser = true;
-    // Долистали назад до карточки «Предыдущий этап» — переключаемся на него
-    clearTimeout(idle);
-    idle = setTimeout(() => {
-      if (!ps.isConnected) return;
-      const nx = ps.querySelector(".plan-card.next");
-      // Долистали до карточки «Перейти к следующему этапу» — открываем следующий этап
-      if (nx && ps.scrollLeft >= nx.offsetLeft - 16 - 24) nx.click();
-    }, 160);
-  }, { passive: true });
+  ps.addEventListener("scroll", () => { if (Date.now() - planProg > 700) planUser = true; }, { passive: true });
 }
 
 let currentId = null;
+// Перетягивание за край карточек: содержимое этапа едет за пальцем, при отпускании доезжает и сменяется следующим
+(function initPlanDrag() {
+  let on = false, x0 = 0, y0 = 0, base = null, off = 0, locked = null, ps = null;
+  const els = () => document.querySelectorAll(".phone > .screen .plan, .phone > .screen .plan-block");
+  const apply = (o, t) => els().forEach((n) => { n.style.transition = t || "none"; n.style.transform = o ? `translateX(${o}px)` : ""; n.style.opacity = o ? String(Math.max(0, 1 - Math.abs(o) / 320)) : ""; });
+  const down = (t, x, y) => { ps = t.closest && t.closest(".phone .plan-steps"); on = !!ps; x0 = x; y0 = y; base = null; off = 0; locked = null; };
+  const move = (x, y) => {
+    if (!on) return;
+    if (locked === null) { if (Math.abs(x - x0) < 6 && Math.abs(y - y0) < 6) return; locked = Math.abs(x - x0) > Math.abs(y - y0); }
+    if (!locked) return;
+    const goal = state.tab, si = planStageIndex(goal, state);
+    const atStart = ps.scrollLeft <= 1 && si > 0, atEnd = ps.scrollLeft >= ps.scrollWidth - ps.clientWidth - 1 && si < PLAN[goal].length - 1;
+    if (!atStart && !atEnd) { base = null; if (off) { off = 0; apply(0); } return; }
+    if (base === null) base = x;
+    let o = x - base;
+    if ((atStart && o < 0) || (atEnd && o > 0) || (!atStart && o > 0) || (!atEnd && o < 0)) o = 0;
+    off = o; apply(o * 0.9);
+  };
+  const up = () => {
+    if (!on) return; on = false;
+    const goal = state.tab, si = planStageIndex(goal, state);
+    if (Math.abs(off) > 60) {
+      const d = off < 0 ? 1 : -1;
+      state = { ...state, planStage: { ...state.planStage, [goal]: si + d } }; save(); thumbsBuilt = false; planUser = false;
+      stageDir = d > 0 ? "l" : "r";
+      apply(-d * 90, "transform .14s ease-out, opacity .14s ease-out");
+      els().forEach((n) => (n.style.opacity = "0"));
+      setTimeout(() => render(true), 120);
+    } else if (off) apply(0, "transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s");
+    off = 0;
+  };
+  document.addEventListener("touchstart", (e) => down(e.target, e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  document.addEventListener("touchmove", (e) => move(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  document.addEventListener("touchend", up);
+  document.addEventListener("touchcancel", up);
+  document.addEventListener("mousedown", (e) => down(e.target, e.clientX, e.clientY));
+  document.addEventListener("mousemove", (e) => { if (e.buttons) move(e.clientX, e.clientY); });
+  document.addEventListener("mouseup", up);
+})();
 function planStageMove(goal, si, d) {
   if (si + d < 0 || si + d >= PLAN[goal].length) return;
   state = { ...state, planStage: { ...state.planStage, [goal]: si + d } }; save(); thumbsBuilt = false; planUser = false;
   stageDir = d > 0 ? "l" : "r";
-  // Сначала старое содержимое плавно уезжает, затем новое въезжает (с небольшой задержкой по блокам)
-  const old = document.querySelectorAll(".phone > .screen .plan, .phone > .screen .plan-block");
-  old.forEach((n) => n.classList.add(d > 0 ? "stage-out-l" : "stage-out-r"));
-  setTimeout(() => render(true), old.length ? 220 : 0);
+  document.querySelectorAll(".phone > .screen .plan, .phone > .screen .plan-block").forEach((n) => { n.style.transition = "transform .14s ease-out, opacity .14s ease-out"; n.style.transform = `translateX(${-d * 70}px)`; n.style.opacity = "0"; });
+  setTimeout(() => render(true), 120);
 }
-// Протягивание вправо у первой карточки этапа — возврат к предыдущему этапу
-(function initPlanBack() {
-  let x0 = null, y0 = 0, atStart = false;
-  const ps = (t) => t.closest && t.closest(".phone .plan-steps");
-  const down = (t, x, y) => { const el = ps(t); x0 = el ? x : null; y0 = y; atStart = !!el && el.scrollLeft <= 2; };
-  const up = (x, y) => {
-    if (x0 === null) return;
-    const dx = x - x0, dy = y - y0; const was = atStart; x0 = null;
-    if (!was || dx < 60 || dx < Math.abs(dy) * 1.5) return;
-    const goal = state.tab; planStageMove(goal, planStageIndex(goal, state), -1);
-  };
-  document.addEventListener("touchstart", (e) => down(e.target, e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-  document.addEventListener("touchend", (e) => up(e.changedTouches[0].clientX, e.changedTouches[0].clientY));
-  document.addEventListener("mousedown", (e) => down(e.target, e.clientX, e.clientY));
-  document.addEventListener("mouseup", (e) => up(e.clientX, e.clientY));
-})();
+let softIn = false; // после свайпа адресов: низ шапки и тело экрана плавно проявляются
 let stageDir = ""; // направление смены этапа плана для анимации
 let heroDir = ""; // направление последнего свайпа шапки: для анимации смены адреса
 let sheetNav = false;
@@ -157,7 +167,8 @@ function render(keepScroll = false) {
     void segInd.offsetWidth;
     segInd.style.transition = ""; segInd.style.setProperty("--i", to);
   }
-  if (stageDir) { root.querySelectorAll(".plan, .plan-block").forEach((n, i) => { n.classList.add("stage-" + stageDir); n.style.animationDelay = Math.min(i, 5) * 45 + "ms"; }); stageDir = ""; }
+  if (softIn) { root.querySelectorAll(".hero-cta, .segments, .sheet-body").forEach((n) => n.classList.add("soft-in")); softIn = false; }
+  if (stageDir) { root.querySelectorAll(".plan, .plan-block").forEach((n, i) => { n.classList.add("stage-" + stageDir); n.style.animationDelay = Math.min(i, 5) * 30 + "ms"; }); stageDir = ""; }
   if (heroDir) { root.querySelector(".hero .geo, .hero .hero-title")?.parentElement.classList.add("slide-" + heroDir); heroDir = ""; }
   renderPult(id);
 }
@@ -427,8 +438,9 @@ document.addEventListener("click", (e) => {
     to(next);
     if (next === cur) return;
     const setDots = (p) => document.querySelectorAll(".phone .hero .dots i").forEach((d, i) => d.classList.toggle("on", i === p));
-    if (cur === 2) { state = { ...state, addrPage: 1 }; save(); setTimeout(() => go("home"), 300); }
-    else if (next === 2) { setTimeout(() => go("new-address"), 300); }
+    const fade = () => document.querySelectorAll(".phone .hero .segments, .phone .hero .hero-cta, .phone .sheet-body").forEach((n) => n.classList.add("soft-out"));
+    if (cur === 2) { state = { ...state, addrPage: 1 }; save(); fade(); setTimeout(() => { softIn = true; go("home"); }, 200); }
+    else if (next === 2) { fade(); setTimeout(() => { softIn = true; go("new-address"); }, 200); }
     else { state = { ...state, addrPage: next }; save(); setDots(next); }
   };
   document.addEventListener("pointerup", end);

@@ -508,10 +508,10 @@
 .hero.swipeable button, .hero.addnew button { touch-action: pan-y; }
 
 /* Смена этапа плана: содержимое уезжает/приезжает по направлению листания */
-@keyframes stageL { from { opacity: 0; transform: translateX(56px); } to { opacity: 1; transform: none; } }
-@keyframes stageR { from { opacity: 0; transform: translateX(-56px); } to { opacity: 1; transform: none; } }
-.stage-l { animation: stageL .55s cubic-bezier(.22,.8,.25,1) both; }
-.stage-r { animation: stageR .55s cubic-bezier(.22,.8,.25,1) both; }
+@keyframes stageL { from { opacity: 0; transform: translateX(72px); } to { opacity: 1; transform: none; } }
+@keyframes stageR { from { opacity: 0; transform: translateX(-72px); } to { opacity: 1; transform: none; } }
+.stage-l { animation: stageL .45s cubic-bezier(.2,.8,.2,1) both; }
+.stage-r { animation: stageR .45s cubic-bezier(.2,.8,.2,1) both; }
 .stage-out-l, .stage-out-r { transition: opacity .2s ease-in, transform .2s ease-in; opacity: 0; pointer-events: none; }
 .stage-out-l { transform: translateX(-40px); }
 .stage-out-r { transform: translateX(40px); }
@@ -523,3 +523,7 @@
 .hero.swipeable .geo-track, .hero.swipeable .hero-body { -webkit-user-select: none; user-select: none; }
 .dots button.on img { width: 8px; height: 10px; }
 .dots button { align-items: center; justify-content: center; }
+
+.soft-out { opacity: 0; transform: translateY(8px); transition: opacity .2s ease-in, transform .2s ease-in; pointer-events: none; }
+@keyframes softIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.soft-in { animation: softIn .35s cubic-bezier(.2,.8,.2,1) both; }
