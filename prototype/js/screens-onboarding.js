@@ -250,14 +250,14 @@ function photoMount(key, items) {
 
 screen("ob-life", {
   title: "4. Образ жизни",
-  group: "Онбординг",
+  group: "Квиз покупки",
   html: photoStep("ob-life", "Какой образ<br>жизни вам ближе?", "Листайте вбок и*отмечайте, что лучше описывает ваши будни", LIFE, "life"),
   mount: photoMount("life", LIFE),
 });
 
 screen("ob-remont", {
   title: "5. Какой ремонт",
-  group: "Онбординг",
+  group: "Квиз покупки",
   html: photoStep("ob-remont", "Какой ремонт учитывать?", "Листайте вбок и*отмечайте, что лучше описывает то, что вы ищете", REMONT, "remont"),
   mount: photoMount("remont", REMONT),
 });
@@ -276,7 +276,7 @@ const PICKABLE = DISTRICTS.filter((d) => d.kind !== "warn");
 
 screen("ob-district", {
   title: "6. Лучший район",
-  group: "Онбординг",
+  group: "Квиз покупки",
   html: (s) => {
     const off = s.districtsOff || ["Василеостровский"];
     const pins = DISTRICTS.map((d) => {
@@ -321,7 +321,7 @@ screen("ob-finish", {
   html: () => "",
   mount: () => {
     const tab = state.goal === "buy" ? "buy" : state.goal === "own" ? "own" : "sell";
-    set({ onboarded: true, tab, sold: false }, false);
+    set({ onboarded: true, tab, sold: false, ...(state.goal === "buy" ? { quizDone: true } : {}) }, false);
     location.replace("#/home");
   },
 });

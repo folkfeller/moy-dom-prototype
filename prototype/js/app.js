@@ -25,6 +25,8 @@ const DEFAULT_STATE = {
   acc: "high",           // точность: high | limited | photo | few
   blocks: "ok",          // ленты в блоках: ok | loading | empty | error
   night: false,          // шапка «Мой дом»: день или ночь (Хиро-баннер, 8186:100120)
+  quizDone: false,       // квиз покупки (экраны 4—6) пройден: на «Купить» появляются чипсы условий
+  addrEdit: false,       // экран адреса открыт из оценки (данные жилья заполнены), а не при добавлении нового
   planStage: { sell: 0, buy: 0, own: 0 }, // текущий этап плана по целям
   planDone: [],          // выполненные шаги плана: "цель:этап:шаг"
   sheet: "",             // открытая шторка поверх экрана (accuracy — «Высокая точность»)
@@ -92,13 +94,14 @@ function render(keepScroll = false) {
 }
 
 // Пульт управления: все экраны и их ключевые состояния списком в порядке сценария
-const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Мой дом", "Примерить ремонт"];
+const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Примерить ремонт"];
 const VARIANTS = {
   home: [
     ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "" }],
     ["Высокая точность", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "accuracy" }],
     ["Главная: после продажи", { tab: "sell", sold: true, goal: "sell", onboarded: true, sheet: "" }],
-    ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, sheet: "" }],
+    ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, quizDone: false, sheet: "" }],
+    ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "" }],
     ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "" }],
   ],
   "rr-editor": [

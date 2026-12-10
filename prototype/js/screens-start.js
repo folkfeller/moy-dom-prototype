@@ -1,7 +1,7 @@
 // Экраны до онбординга: «Цель не выбрана», «Добавить новый адрес», «Добавить адрес»
 
 function heroCta(label, go, icon = "") {
-  return `<button class="btn white hero-cta ring" data-go="${go}">${icon ? `<img src="${A(icon)}" alt="" style="width:13px;height:20px">` : ""}${label}</button>`;
+  return `<button class="btn white hero-cta ring" data-go="${go}" ${go === "add-address" ? `data-set='{"addrEdit":false}'` : ""}>${icon ? `<img src="${A(icon)}" alt="" style="width:13px;height:20px">` : ""}${label}</button>`;
 }
 
 function fastBuyer() {
@@ -97,20 +97,29 @@ screen("new-address", {
 screen("add-address", {
   title: "Добавить адрес",
   group: "До онбординга",
-  html: () => `<div class="aa">
+  html: (s) => {
+    // Открыт из оценки (чипсы или «+» в шторке точности) — данные жилья те же, что в чипсах;
+    // не заполненный в этом состоянии точности параметр остаётся пустым
+    const edit = !!s.addrEdit;
+    const miss = edit ? (ACC_MISSING[s.acc] || []) : [];
+    const fields = [["Квартира", PROPERTY.kind], ["Ремонт", PROPERTY.repair, "Ремонт"], ["Кол-во комнат", PROPERTY.rooms], ["Площадь", PROPERTY.areaValue], ["Этажей в*доме", PROPERTY.floors], ["Этаж", PROPERTY.floor]];
+    return `<div class="aa">
     <div class="aa-map"><img src="${A("map-msk.jpg")}" alt="Карта"><span class="aa-pin"></span></div>
-    <div class="aa-top">${UI.statusBar()}${UI.navBar({ title: "Добавить адрес", back: true, right: `<button class="nb-right" data-go="new-address" data-toast="Адрес удалён" aria-label="Удалить адрес"><img src="${A("trash.svg")}" alt=""></button>` })}</div>
+    <div class="aa-top">${UI.statusBar()}${UI.navBar({ title: edit ? "Параметры жилья" : "Добавить адрес", back: true, right: `<button class="nb-right" data-set='{"addrEdit":false}' data-go="new-address" data-toast="Адрес удалён" aria-label="Удалить адрес"><img src="${A("trash.svg")}" alt=""></button>` })}</div>
     <div class="aa-sheet">
       <i class="grabber"></i>
-      <label class="input"><input value="Москва, ул. Лубянка, 13" style="flex:1"><button class="ico" data-clear type="button" aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button></label>
+      <label class="input"><input value="${edit ? PROPERTY.address : "Москва, ул. Лубянка, 13"}" style="flex:1"><button class="ico" data-clear type="button" aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button></label>
       <div class="aa-grid">
-        ${["Квартира", "Ремонт", "Кол-во комнат", "Площадь", "Этажей в*доме", "Этаж"].map((t, i) =>
-          `<button class="input ${i ? "ph" : ""}" data-toast="Выбор параметра — в разработке"><span style="flex:1">${nb(t)}</span>${[0, 1, 2, 4].includes(i) ? `<img class="ico chev" src="${A("chevron-down-ios.svg")}" alt="">` : ""}</button>`).join("")}
+        ${fields.map(([t, v, key], i) => {
+          const filled = edit && !(key && miss.includes(key));
+          return `<button class="input ${filled ? "" : "ph"}" data-toast="Выбор параметра — в разработке"><span style="flex:1">${nb(filled ? v : t)}</span>${[0, 1, 2, 4].includes(i) ? `<img class="ico chev" src="${A("chevron-down-ios.svg")}" alt="">` : ""}</button>`;
+        }).join("")}
       </div>
       <div class="aa-more m20"><i class="ring"></i>${nb("Больше данных*— точнее оценка жилья")}</div>
-      <button class="btn primary" data-go="ob-goal">Подтвердить</button>
+      <button class="btn primary" ${edit ? `data-set='{"addrEdit":false}' data-go="home"` : `data-go="ob-goal"`}>${edit ? "Сохранить" : "Подтвердить"}</button>
       <p class="aa-legal">${nb("Нажимая кнопку, я*соглашаюсь")} <a href="#" data-toast="Условия — в разработке">${nb("с*условиями")}</a></p>
     </div>
     ${UI.homeIndicator()}
-  </div>`,
+  </div>`;
+  },
 });

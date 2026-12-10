@@ -12,7 +12,7 @@ function hero({ tab = "sell", geo = "Проспект Славы, 51", segments 
     ${UI.navBar({ inverse: true, backTo: "start" })}
     <div class="hero-body">
       <img class="hero-title" src="${A("title-moy-dom.svg")}" alt="Мой дом">
-      ${editGeo ? `<button class="geo" data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
+      ${editGeo ? `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
       <div class="dots"><i class="${dot === 0 ? "on" : ""}"></i><i class="${dot === 1 ? "on" : ""}"></i><button data-go="new-address" aria-label="Добавить адрес"><img src="${A("page-plus.svg")}" alt=""></button></div>
       ${seg}${cta}
     </div>
@@ -99,7 +99,14 @@ function imv(s) {
 }
 
 // Шторка «Высокая точность»: что учитываем в оценке (макет 7232:167997)
-const ACC_FILTERS = ["Продать", "3 комнаты", "Площадь 87,4 м²", "Косметический ремонт", "7 этаж", "16 этажей", "ул. Новоче... 17 к 3"];
+// Данные жилья: одни и те же в чипсах шторки «Высокая точность» и на экране адреса
+const PROPERTY = {
+  address: "Москва, ул. Новочеремушкинская, 17 к 3",
+  addressShort: "ул. Новоче... 17 к 3",
+  kind: "Квартира", repair: "Косметический ремонт", rooms: "3 комнаты", area: "Площадь 87,4 м²", areaValue: "87,4 м²", floors: "16 этажей", floor: "7 этаж",
+};
+// Чипсы шторки; не заполненный в этом состоянии точности параметр чипса не имеет
+const ACC_FILTERS = (missing = []) => ["Продать", PROPERTY.rooms, PROPERTY.area, ...(missing.includes("Ремонт") ? [] : [PROPERTY.repair]), PROPERTY.floor, PROPERTY.floors, PROPERTY.addressShort];
 const ACC_SNIPPETS = [
   ["snip-1.jpg", "14 530 000 ₽", "4-к. квартира, 406,3 м², 4 / 6 эт."],
   ["snip-2.jpg", "14 530 000 ₽", "4-к. квартира, 406,3 м², 4 / 6 эт."],
@@ -134,7 +141,7 @@ SHEETS.accuracy = (s) => {
     <button class="bs-close" data-set='{"sheet":""}' aria-label="Закрыть"><img src="${A("close.svg")}" alt=""></button>
     <div class="bs-scroll">
       <header class="acc-head">${head}</header>
-      <div class="chips scroll acc-filters">${ACC_FILTERS.map((t) => `<button class="chip" data-toast="Изменить параметр — в разработке">${t}<img class="dd" src="${A("acc/expand.svg")}" alt=""></button>`).join("")}</div>
+      <div class="chips scroll acc-filters">${ACC_FILTERS(missing).map((t) => `<button class="chip" data-set='{"addrEdit":true}' data-go="add-address">${t}<img class="dd" src="${A("acc/expand.svg")}" alt=""></button>`).join("")}</div>
       <div class="h40 acc-h">Сравнили с ${few ? 2 : 579} похожими</div>
       <div class="acc-snips">${snips.map(([img, price, title]) => `<button class="acc-snip" data-toast="Объявление — в разработке">
           <img src="${A("acc/" + img)}" alt="">
@@ -145,7 +152,7 @@ SHEETS.accuracy = (s) => {
         const miss = missing.includes(t);
         return `<div class="acc-row ${miss ? "miss" : ""}">
           <div class="acc-line"><span class="acc-tap" data-acc role="button" tabindex="0" aria-expanded="false"><img class="acc-ico" src="${A("acc/" + ic + ".svg")}" alt=""><span class="m20">${nb(t)}</span><img class="acc-chev" src="${A("acc/expand.svg")}" alt=""></span>
-            ${miss ? `<button class="acc-ok add" data-go="add-address" aria-label="Заполнить параметр"><img src="${A("add.svg")}" alt=""></button>` : `<span class="acc-ok"><img src="${A("acc/check.svg")}" alt="Учтено"></span>`}</div>
+            ${miss ? `<button class="acc-ok add" data-set='{"addrEdit":true}' data-go="add-address" aria-label="Заполнить параметр"><img src="${A("add.svg")}" alt=""></button>` : `<span class="acc-ok"><img src="${A("acc/check.svg")}" alt="Учтено"></span>`}</div>
           <div class="acc-more">${miss ? `<p class="s20 ok">${plus} к*точности</p>`.replace("*", "\u00a0") : ""}<p class="m20 sec">${nb(d)}</p></div>
         </div>`;
       }).join("")}</div>

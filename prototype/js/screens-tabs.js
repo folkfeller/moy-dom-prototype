@@ -35,12 +35,12 @@ function movingHelp(s) {
 function buyOpps(s) {
   return `<section class="col block">
       <div class="h25">Ваши возможности</div>
-      <div class="chips scroll" style="margin-top:12px">
+      ${s.quizDone ? `      <div class="chips scroll" style="margin-top:12px">
         <button class="chip ico-chip" data-go="ob-buy-terms" aria-label="Изменить условия"><img src="${A("sparkle.svg")}" alt=""></button>
         <button class="chip" data-go="ob-stage">Вторичка <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
         <button class="chip" data-go="ob-buy-terms">25,4—26,8 млн ₽ <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
         <button class="chip" data-go="ob-district">Фрунзенский <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
-      </div>
+      </div>`  : ""}
       ${UI.feed(`<div class="hscroll compensate lst-scroll" style="margin-top:16px">
         ${listingCard({ img: "listing-1.jpg", price: "25 890 000 ₽", badge: "В вашем бюджете" })}
         ${listingCard({ img: "listing-2.jpg", price: "26 400 000 ₽", params: "3-к. квартира, 98*м², 7/12*эт.", metro: "Купчино", badge: "В вашем бюджете" })}
