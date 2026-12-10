@@ -45,7 +45,6 @@ function obHead(title, sub) {
 const GOALS = {
   sell: { name: "Продать", value: "~22,9 млн ₽", trend: "+8% за год" },
   buy: { name: "Купить", value: "от 18,5 млн ₽", trend: "+15% за год" },
-  invest: { name: "Инвестировать", value: "до 14,2%", note: "Среднегодовых", wide: true },
   own: { name: "Владеть", value: "~15 000 ₽", note: "Содержание в мес.", wide: true },
 };
 
@@ -54,7 +53,7 @@ function goalCard(key, on) {
   const sub = g.trend
     ? `<span class="trend m20">${g.trend} <img src="${A("arrow-up.svg")}" alt=""></span>`
     : `<span class="m20">${g.note}</span>`;
-  const act = key === "invest" ? `data-toast="Инвестиции — в разработке"` : `data-set='{"goal":"${key}"}'`;
+  const act = `data-set='{"goal":"${key}"}'`;
   return `<button class="goal-card ${g.wide ? "wide" : ""} ${on ? "on" : ""}" ${act}>
     <span class="m20" style="font-weight:500">${g.name}</span>
     <span class="v"><span class="h40">${g.value}</span>${sub}</span>
@@ -71,7 +70,7 @@ screen("ob-goal", {
   group: "Онбординг",
   html: (s) => {
     const goal = s.goal || "sell";
-    const order = goal === "own" ? ["buy", "own", "sell", "invest"] : ["sell", "buy", "invest", "own"];
+    const order = goal === "own" ? ["buy", "own", "sell"] : ["sell", "buy", "own"];
     let detail = "";
     if (goal === "sell") detail = `<div class="legend">${legendRow("#02d15c", "Мой дом", "+12 % за год")}${legendRow("#965eeb", "Фрунзенский р-н", "+10 % за год")}</div>
       <img class="chart-img" src="${A("chart-sell.svg")}" width="375" height="256" alt="График цены" style="margin-top:12px">`;
