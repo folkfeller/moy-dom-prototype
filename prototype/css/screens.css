@@ -506,3 +506,11 @@
 @keyframes heroR { from { opacity: 0; transform: translateX(-40px); } }
 .hero.swipeable img, .hero.addnew img, .hero.swipeable, .hero.addnew { -webkit-user-drag: none; -webkit-touch-callout: none; }
 .hero.swipeable button, .hero.addnew button { touch-action: pan-y; }
+
+/* Смена этапа плана: содержимое уезжает/приезжает по направлению листания */
+@keyframes stageL { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@keyframes stageR { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+.stage-l { animation: stageL .38s cubic-bezier(.3,.7,.2,1) both; }
+.stage-r { animation: stageR .38s cubic-bezier(.3,.7,.2,1) both; }
+.plan-card.prev { background: var(--bg-default, #f5f5f5); }
+.plan-card.prev .prev-arrow { position: absolute; right: 16px; bottom: 14px; font-size: 20px; }

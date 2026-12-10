@@ -62,16 +62,24 @@ function go(id) {
 
 // Карточки шагов плана: выполненный шаг перелистывается на следующий, если пользователь сам не листал шаги
 let planUser = false, planProg = 0;
-function planFirstOpen(ps) { const c = ps.querySelector(".plan-card:not(.done)"); return c ? Math.max(0, c.offsetLeft - 16) : 0; }
+function planFirstOpen(ps) { const c = ps.querySelector(".plan-card:not(.done):not(.prev)"); return c ? Math.max(0, c.offsetLeft - 16) : 0; }
 function planStepsPosition(root, keepLeft) {
   const ps = root.querySelector(".plan-steps");
   if (!ps) return;
   planProg = Date.now();
   ps.scrollLeft = planUser && keepLeft !== null ? keepLeft : planFirstOpen(ps);
-  ps.addEventListener("scroll", () => { if (Date.now() - planProg > 700) planUser = true; }, { passive: true });
+  let idle = 0;
+  ps.addEventListener("scroll", () => {
+    if (Date.now() - planProg <= 700) return;
+    planUser = true;
+    // Долистали назад до карточки «Предыдущий этап» — переключаемся на него
+    clearTimeout(idle);
+    idle = setTimeout(() => { const pv = ps.querySelector(".plan-card.prev"); if (pv && ps.isConnected && ps.scrollLeft < pv.offsetWidth * 0.45) pv.click(); }, 160);
+  }, { passive: true });
 }
 
 let currentId = null;
+let stageDir = ""; // направление смены этапа плана для анимации
 let heroDir = ""; // направление последнего свайпа шапки: для анимации смены адреса
 let sheetNav = false;
 let keepData = false; // переход из пульта сразу в состояние без данных — не сбрасывать его // переход из пульта сразу в состояние с открытой шторкой
@@ -119,6 +127,7 @@ function render(keepScroll = false) {
     void segInd.offsetWidth;
     segInd.style.transition = ""; segInd.style.setProperty("--i", to);
   }
+  if (stageDir) { root.querySelectorAll(".plan, .plan-block").forEach((n) => n.classList.add("stage-" + stageDir)); stageDir = ""; }
   if (heroDir) { root.querySelector(".hero .geo, .hero .hero-title")?.parentElement.classList.add("slide-" + heroDir); heroDir = ""; }
   renderPult(id);
 }
@@ -321,8 +330,10 @@ document.addEventListener("click", (e) => {
   if (pl && pl.closest(".phone")) {
     // Шаг плана выполнен при нажатии на его блок; «Перейти к следующему этапу» меняет наполнение экрана
     const [goal, si] = pl.dataset.plan.split(":");
-    if (pl.hasAttribute("data-next")) {
-      state = { ...state, planStage: { ...state.planStage, [goal]: +si + 1 } }; save(); thumbsBuilt = false; planUser = false;
+    if (pl.hasAttribute("data-next") || pl.hasAttribute("data-prev")) {
+      const d = pl.hasAttribute("data-next") ? 1 : -1;
+      state = { ...state, planStage: { ...state.planStage, [goal]: +si + d } }; save(); thumbsBuilt = false; planUser = false;
+      stageDir = d > 0 ? "l" : "r";
       render(); return;
     }
     if (pl.hasAttribute("data-pending")) { /* шаг ещё не выполнен: нажатие ведёт в незавершённую часть */ }
