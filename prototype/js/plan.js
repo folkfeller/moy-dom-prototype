@@ -105,7 +105,8 @@ function planBlock(goal, s) {
   const last = si === stages.length - 1;
   const steps = [...stage.steps, ...(last ? [] : [{ t: "Перейти к следующему этапу", d: `Дальше — «${stages[si + 1].name}».`, next: true }])];
   const doneKeys = new Set(s.planDone || []);
-  const isDone = (i) => doneKeys.has(`${goal}:${si}:${i}`);
+  // Шаг онбординга закрывается сам, когда пройдены все его шаги
+  const isDone = (i) => doneKeys.has(`${goal}:${si}:${i}`) || (!!steps[i].ob && obPending(s).length === 0);
   const firstOpen = steps.findIndex((_, i) => !isDone(i));
   const bar = steps.map((_, i) => `<i class="${isDone(i) ? "done" : ""}"></i>`).join("");
   const cards = steps.map((st, i) => {
