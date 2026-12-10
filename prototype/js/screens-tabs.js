@@ -105,7 +105,7 @@ function ownCases() {
       <div class="sc-grid">
         <button class="card sc-tall" data-toast="Страховка — экран в разработке"><span class="m20">${nb("Страховка с*покрытием БПЛА, дешевле банков")}</span><img src="${A("sc-umbrella.png")}" alt=""></button>
         <div class="sc-col">
-          <button class="card sc-small" data-toast="Оплата ЖКХ — экран в разработке"><span class="m20">Оплатить ЖКХ</span><img src="${A("sc-gauge.png")}" alt=""></button>
+          <button class="card sc-small" data-go="zhkh-pay"><span class="m20">Оплатить ЖКХ</span><img src="${A("sc-gauge.png")}" alt=""></button>
           <button class="card sc-small" data-toast="Уборка — экран в разработке"><span class="m20">Сделать уборку</span><img src="${A("sc-spray.png")}" alt=""></button>
         </div>
       </div>
