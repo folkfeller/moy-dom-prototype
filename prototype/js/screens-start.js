@@ -8,7 +8,7 @@ function fastBuyer() {
   return `<section class="pv">
     <div class="h25">Быстрее найти покупателя</div>
     <div class="pv-grid" style="margin-top:16px">
-      <div class="card pv-big" data-toast="Комфортная сделка — экран в разработке" style="cursor:pointer">
+      <div class="card pv-big" data-go="ks-form" style="cursor:pointer">
         <p class="m20">${nb("Ускорьтесь с*«Комфортной сделкой»")}</p>
         <p class="s20 sec">Найдём покупателя <span style="white-space:nowrap">за 1—3 месяца</span></p>
         <img src="${A("k-badge.png")}" style="position:absolute;left:52px;bottom:-14px;width:118px;height:118px" alt="">
