@@ -123,8 +123,7 @@ function planBlock(goal, s) {
       ${isDone(i) ? `<span class="status-ico ok" aria-label="Выполнено"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7.4l3 3 6-6.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : UI.arrowDot()}
     </button>`;
   }).join("");
-  const stageLine = stages.length > 1 ? `<p class="plan-stage m20 sec">Этап ${si + 1} из ${stages.length}: ${nb(stage.name)}</p>` : "";
-  return `<section class="plan">${stageLine}<div class="plan-bar">${bar}</div><div class="plan-steps">${cards}</div></section>`;
+  return `<section class="plan"><div class="plan-bar">${bar}</div><div class="plan-steps">${cards}</div></section>`;
 }
 
 // Экран цели: план и блоки шагов текущего этапа в порядке шагов
