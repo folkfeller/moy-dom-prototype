@@ -29,6 +29,7 @@ const DEFAULT_STATE = {
   addrEdit: false,       // экран адреса открыт из оценки (данные жилья заполнены), а не при добавлении нового
   entryFrom: "",         // точка входа, с которой пользователь пришёл в «Мой дом»
   addrPage: 0,           // адрес в шапке «Мой дом» (0, 1; следом идёт добавление нового)
+  phState: 0,            // блок «Поиск по фото» на «Купить»: 0 — пусто, 1 — своя подборка, 2 — две подборки
   ksKbd: false,          // форма КС: открыта клавиатура
   obPassed: [],          // пройденные шаги онбординга (id экранов)
   planStage: { sell: 0, buy: 0, own: 0 }, // текущий этап плана по целям
@@ -51,6 +52,7 @@ function set(patch, rerender = true) { state = { ...state, ...patch }; save(); i
 
 const historyStack = [];
 function go(id) {
+  if (id[0] === "~") { location.replace("#/" + id.slice(1)); return; }
   if (id === "back") { history.length > 1 ? history.back() : (location.hash = "#/start"); return; }
   if (!id) return;
   // Вход в «Мой дом»: в первый раз всегда онбординг, потом — главная
@@ -191,7 +193,7 @@ function softRender() {
 }
 
 // Пульт управления: все экраны и их ключевые состояния списком в порядке сценария
-const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Комфортная сделка", "Оплата ЖКХ", "Проверка жилья", "Примерить ремонт"];
+const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Комфортная сделка", "Оплата ЖКХ", "Проверка жилья", "Поиск по фото", "Примерить ремонт"];
 const VARIANTS = {
   "ks-form": [
     ["Форма заявки КС", { ksKbd: false }],
@@ -203,6 +205,8 @@ const VARIANTS = {
     ["Главная: после продажи", { tab: "sell", sold: true, goal: "sell", onboarded: true, sheet: "" }],
     ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, quizDone: false, sheet: "" }],
     ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "" }],
+    ["Купить: поиск по фото, своя подборка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 1 }],
+    ["Купить: поиск по фото, две подборки", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 2 }],
     ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "" }],
   ],
   "rr-editor": [
