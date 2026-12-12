@@ -89,14 +89,16 @@ function stars(n) {
   return `<span class="stars">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on" : i - 0.5 <= n ? "half" : ""}"></i>`).join("")}</span>`;
 }
 
-function ownZhku() {
+function ownZhku(s = {}) {
+  const m = !!s.mortgage;
   return `<section class="col block zhku">
-      <div class="h20" style="text-align:center">15 000 ₽</div>
-      <div class="m20" style="text-align:center;margin-top:2px">Оплачено за декабрь</div>
-      <img class="donut" src="${A("donut-zhku.png")}" alt="Структура платежей ЖКУ">
+      <img class="donut" src="${A(m ? "donut-zhku-mort.png" : "donut-zhku-nomort.png")}" alt="Не оплачено за декабрь: структура платежей">
       <div class="legend">
-        ${legendRow("#02d15c", "ЖКУ общедомовое", "8 230 ₽")}${legendRow("#965eeb", "ЖКУ по счётчикам", "~ 5 500 ₽")}${legendRow("#00aaff", "Налог на имущество", "270 ₽")}
+        ${legendRow("#02d15c", "ЖКУ общедомовое", "8 230 ₽")}${legendRow("#965eeb", "ЖКУ по счётчикам", "~ 6 500 ₽")}${m ? legendRow("#ff4053", "Платёж по ипотеке под 16%", "15 000 ₽") : ""}${legendRow("#00aaff", "Налог на имущество", "270 ₽")}
       </div>
+      <button class="btn primary" style="margin-top:28px" data-go="zhkh-pay">Оплатить ЖКХ со скидкой 5%</button>
+      ${m ? `<button class="btn" style="margin-top:8px" data-go="mort-refi">Снизить процент по ипотеке</button>`
+          : `<button class="btn" style="margin-top:8px" data-go="mort-add"><img src="${A("add.svg")}" style="width:13px;height:20px" alt="">Добавить платёж по ипотеке</button>`}
     </section>`;
 }
 
@@ -104,7 +106,7 @@ function ownCases() {
   return `<section class="block">
       <div class="h25 col">Разобраться с делами</div>
       <div class="sc-grid">
-        <button class="card sc-tall" data-toast="Страховка — экран в разработке"><span class="m20">${nb("Страховка с*покрытием БПЛА, дешевле банков")}</span><img src="${A("sc-umbrella.png")}" alt=""></button>
+        <button class="card sc-tall" data-toast="Страховка — экран в разработке"><span class="m20">${nb("Страховка с*покрытием БПЛА, дешевле банков")}</span><span class="badge" style="background:#ff4053;color:#fff;margin-top:8px">−15%</span><img src="${A("sc-umbrella.png")}" alt=""></button>
         <div class="sc-col">
           <button class="card sc-small" data-go="zhkh-pay"><span class="m20">Оплатить ЖКХ</span><img src="${A("sc-gauge.png")}" alt=""></button>
           <button class="card sc-small" data-toast="Уборка — экран в разработке"><span class="m20">Сделать уборку</span><img src="${A("sc-spray.png")}" alt=""></button>
@@ -122,9 +124,9 @@ function ownRepair() {
         <div class="shade"></div><i class="split"></i>
         <span class="btn"><img src="${A("add.svg")}" style="width:13px;height:20px" alt="">Добавить фото</span>
       </div>
-      <button class="promo compensate" data-toast="Скидка на страховку — экран в разработке">
-        <span class="th"><img src="${A("remont-after.jpg")}" alt=""><b>−15%</b></span>
-        <span class="t"><span class="h50">Скидка на страховку</span><span class="s20">${nb("За лучший дизайн до*31.10")}</span></span>
+      <button class="promo compensate" data-toast="Рассрочка — экран в разработке">
+        <span class="th"><img src="${A("remont-after.jpg")}" alt=""></span>
+        <span class="t"><span class="h50">В рассрочку <span style="color:#ff4053">0%</span></span><span class="s20">${nb("По смете или на*вашу сумму")}</span></span>
         <span class="arrow-dot lg"><img src="${A("arrow-right-white.svg")}" alt=""></span>
       </button>
       <div style="margin-top:12px">

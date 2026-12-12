@@ -487,7 +487,6 @@
 .feed-msg .btn { width: auto; margin-top: 12px; }
 
 /* «Ваш план на жильё»: этап, выполненный шаг, шаг-переход, баннер-заглушка */
-.plan-stage { margin: 0 0 8px; font-weight: 500; }
 .plan-card.done { background: var(--bg-default); }
 .plan-card.done .pc-title, .plan-card.done .pc-text { opacity: .55; }
 .plan-card .status-ico.ok { background: var(--border-success); }
@@ -569,3 +568,50 @@
 .ks-err { width: 343px; height: 326px; margin-top: 24px; display: flex; align-items: center; justify-content: center; }
 .ks-err img { width: 321px; height: 321px; }
 .ks-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 106px; padding: 20px 25px 0; background: linear-gradient(180deg, rgba(255,254,254,0), #fff 67%); }
+
+/* ---------- Ипотека ---------- */
+.mort-screen { background: #fff; min-height: 100%; }
+.mort-title { margin: 0; padding: 18px 16px 0; font-size: 28px; line-height: 30px; font-weight: 800; }
+.mort-hero { margin: 24px 10px 0; padding: 20px; border-radius: 32px; }
+.mort-hero.good { background: radial-gradient(120% 140% at 100% 0%, #80f08f 0%, #c9f7de 42%, #f2fbf6 100%); }
+.mort-hero.bad { background: radial-gradient(120% 140% at 100% 0%, #ff7fb0 0%, #e3c3f2 45%, #f6f0fb 100%); }
+.mh-sum { font-size: 34px; line-height: 40px; font-weight: 800; margin-bottom: 6px; }
+.mort-table { padding: 28px 16px 0; }
+.mt-row { display: flex; align-items: center; padding: 8px 0; border-top: 1px solid #e8e7e5; min-height: 36px; }
+.mt-row > :nth-child(1) { flex: 1; }
+.mt-row > :nth-child(2) { width: 96px; text-align: right; }
+.mt-row > :nth-child(3) { width: 96px; text-align: right; }
+.mt-row.head { border-top: 0; padding-bottom: 4px; }
+.mt-row .after { display: flex; flex-direction: column; align-items: flex-end; }
+.mt-row small { font-size: 12px; line-height: 14px; }
+.mt-row small.bad { color: #ff4053; }
+.mort-costs .mt-row > :nth-child(1) { flex: 1; }
+.mort-costs .mt-row > :nth-child(2) { width: auto; }
+.mort-costs { margin-top: 24px; }
+.mort-h { padding: 30px 16px 12px; }
+.mort-terms { display: flex; gap: 6px; padding: 0 10px; }
+.mt-chip { flex: 1; min-height: 44px; border-radius: 14px; background: var(--bg-default); border: 2px solid transparent; font-size: 15px; }
+.mt-chip.on { border-color: #000; }
+.mort-cost { display: grid; grid-template-columns: 1fr auto; width: calc(100% - 20px); margin: 12px 10px 0; padding: 16px 18px; text-align: left; row-gap: 2px; }
+.mort-cost .mc-sum { display: flex; align-items: center; gap: 6px; }
+.mort-cost .mc-sum img { width: 8px; height: 14px; }
+.mort-cost .mc-note { grid-column: 1 / -1; }
+.warn { color: #f6762e; }
+.mort-float { flex-direction: column; align-items: stretch; gap: 8px; text-align: center; padding-bottom: 28px; }
+.mort-float .s20 { margin: 0; }
+.bs.fit { height: auto; max-height: calc(100% - 44px); }
+.mort-form { padding: 24px 16px 0; display: flex; flex-direction: column; gap: 18px; }
+.mort-form .field-label { margin-bottom: 8px; }
+.mort-form .input { min-height: 52px; }
+.mort-form .input input { flex: 1; field-sizing: auto; }
+.mort-form .input input + span { flex: none; color: #919191; }
+.mort-two { display: flex; gap: 8px; }
+.mort-two .input { flex: 1; }
+.mort-sub { padding: 6px 16px 0; margin: 0; }
+.mort-banks { display: flex; flex-direction: column; gap: 8px; padding: 14px 10px 0; }
+.mb-card { text-align: left; padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 4px; border-radius: 28px; width: 100%; }
+.mb-head { display: flex; align-items: center; gap: 8px; }
+.mb-rate { font-size: 28px; line-height: 34px; font-weight: 800; margin-top: 8px; }
+.mb-ck { position: absolute; right: 16px; top: 14px; width: 24px; height: 24px; }
+.mt-chip { display: grid; place-items: center; text-align: center; }
+.mort-screen ~ .floating .btn.primary:disabled, .floating .btn.primary:disabled { background: var(--bg-default); color: #919191; opacity: 1; }

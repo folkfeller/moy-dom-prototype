@@ -30,6 +30,10 @@ const DEFAULT_STATE = {
   entryFrom: "",         // точка входа, с которой пользователь пришёл в «Мой дом»
   addrPage: 0,           // адрес в шапке «Мой дом» (0, 1; следом идёт добавление нового)
   phState: 0,            // блок «Поиск по фото» на «Купить»: 0 — пусто, 1 — своя подборка, 2 — две подборки
+  mortgage: false,       // платёж по ипотеке добавлен (блок «Владеть»)
+  mortTerm: 10,          // выбранный срок в «Снизить ставку»: 8 | 10 | 15
+  mortFill: false,       // форма платежа заполнена
+  mortBanks: [1, 1, 0],  // выбранные банки в «Предложения банков»
   ksKbd: false,          // форма КС: открыта клавиатура
   obPassed: [],          // пройденные шаги онбординга (id экранов)
   planStage: { sell: 0, buy: 0, own: 0 }, // текущий этап плана по целям
@@ -193,8 +197,18 @@ function softRender() {
 }
 
 // Пульт управления: все экраны и их ключевые состояния списком в порядке сценария
-const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Комфортная сделка", "Оплата ЖКХ", "Проверка жилья", "Поиск по фото", "Примерить ремонт"];
+const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Комфортная сделка", "Оплата ЖКХ", "Проверка жилья", "Ипотека", "Поиск по фото", "Примерить ремонт"];
 const VARIANTS = {
+  "mort-refi": [
+    ["Срок 10 лет", { mortTerm: 10, sheet: "" }],
+    ["Срок 8 лет", { mortTerm: 8, sheet: "" }],
+    ["Срок 15 лет", { mortTerm: 15, sheet: "" }],
+    ["Расходы на переход", { mortTerm: 10, sheet: "mortCosts" }],
+  ],
+  "mort-add": [
+    ["Форма пустая", { mortFill: false }],
+    ["Форма заполнена", { mortFill: true }],
+  ],
   "ks-form": [
     ["Форма заявки КС", { ksKbd: false }],
     ["Форма заявки КС: ввод номера", { ksKbd: true }],
@@ -207,7 +221,8 @@ const VARIANTS = {
     ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "" }],
     ["Купить: поиск по фото, своя подборка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 1 }],
     ["Купить: поиск по фото, две подборки", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 2 }],
-    ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "" }],
+    ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: false }],
+    ["Владеть: ипотека добавлена", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: true }],
   ],
   "rr-editor": [
     ["Редактор: генерация", { rrPhase: "loading", rrCost: false }],
