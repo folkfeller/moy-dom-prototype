@@ -70,16 +70,17 @@ function buyMortgage() {
     </section>`;
 }
 
-function buyPhoto() {
-  return `<section class="col block photo-search">
-      <div class="h25">Поиск по фото</div>
-      <p class="m20" style="margin-top:8px">${nb("Загрузи свой фото-пример, а*мы*найдем похожие объявления")}</p>
-      <button class="card ps-upload" data-toast="Загрузка фото — в разработке"><img src="${A("add.svg")}" alt=""><span class="m20">Загрузить пример</span></button>
-      <button class="ps-ready" data-toast="Подборки — экран в разработке">
-        <img class="th" src="${A("ready-examples.jpg")}" alt="">
-        <span class="t"><span class="h50">Готовые примеры</span><span class="s20">Смотреть 6 подборок</span></span>
-        <span class="arrow-dot lg"><img src="${A("arrow-right-white.svg")}" alt=""></span>
-      </button>
+// Блок «Поиск по фото» (компонент «Жильё мечты»): пусто / своя подборка / две подборки
+function buyPhoto(s = {}) {
+  const k = [0, 1, 2].includes(s.phState) ? s.phState : 0;
+  const zones = [
+    [[0, 92, 343, 200, "ph-new1", "Загрузить пример"], [0, 302, 343, 72, "ph-gallery", "Готовые примеры"]],
+    [[0, 92, 172, 200, "ph-board1", "Моя подборка"], [175, 92, 168, 200, "ph-new1", "Новая подборка"], [0, 302, 343, 72, "ph-gallery", "Готовые примеры"]],
+    [[0, 92, 162, 200, "ph-board1", "Тихая прогулка"], [166, 92, 162, 200, "ph-board2", "Для семьи с собакой"], [0, 302, 343, 72, "ph-gallery", "Готовые примеры"]],
+  ][k];
+  return `<section class="col block photo-search" style="position:relative;height:424px;padding-top:0;padding-bottom:0">
+      <img src="${A(`ps/block${k}.jpg`)}" style="display:block;width:343px;height:424px" alt="Поиск по фото">
+      ${zones.map(([x, y, w, h, go, label]) => `<button class="entry-hot" style="left:${16 + x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:24px;animation:none" data-go="${go}" aria-label="${label}"></button>`).join("")}
     </section>`;
 }
 
