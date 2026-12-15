@@ -615,3 +615,14 @@
 .mb-ck { position: absolute; right: 16px; top: 14px; width: 24px; height: 24px; }
 .mt-chip { display: grid; place-items: center; text-align: center; }
 .mort-screen ~ .floating .btn.primary:disabled, .floating .btn.primary:disabled { background: var(--bg-default); color: #919191; opacity: 1; }
+
+/* Бронирование и ассистент: растровые экраны с закреплёнными шапкой и панелью */
+.bk-scr { overflow: hidden; }
+.bk-top, .bk-bot { position: absolute; left: 0; right: 0; z-index: 2; background: #fff; overflow: hidden; }
+.bk-top { top: 0; }
+.bk-bot { bottom: 0; }
+.bk-top img, .bk-bot img, .bk-inner img { display: block; width: 375px; }
+.bk-mid { position: absolute; left: 0; right: 0; overflow-y: auto; scrollbar-width: none; }
+.bk-mid::-webkit-scrollbar { display: none; }
+.bk-inner { position: relative; }
+.ai-btn { margin-top: 12px; }
