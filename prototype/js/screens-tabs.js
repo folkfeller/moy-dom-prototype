@@ -110,11 +110,13 @@ function ownZhku(s = {}) {
     </section>`;
 }
 
-function ownCases() {
+function ownCases(s = {}) {
   return `<section class="block">
       <div class="h25 col">Разобраться с делами</div>
       <div class="sc-grid">
-        <button class="card sc-tall" data-toast="Страховка — экран в разработке"><span class="m20">${nb("Страховка с*покрытием БПЛА, дешевле банков")}</span><span class="badge" style="background:#ff4053;color:#fff;margin-top:8px">−15%</span><img src="${A("sc-umbrella.png")}" alt=""></button>
+        ${s.insured
+          ? `<button class="card sc-tall" data-toast="Полис активен" style="padding:0;overflow:hidden"><img src="${A("ns/oa.jpg")}" style="position:static;width:174px;height:240px;display:block" alt="Страховка активна"></button>`
+          : `<button class="card sc-tall" data-go="ins-pick"><span class="m20">${nb("Страховка с*покрытием БПЛА, дешевле банков")}</span><span class="badge" style="background:#ff4053;color:#fff;margin-top:8px">−15%</span><img src="${A("sc-umbrella.png")}" alt=""></button>`}
         <div class="sc-col">
           <button class="card sc-small" data-go="zhkh-pay"><span class="m20">Оплатить ЖКХ</span><img src="${A("sc-gauge.png")}" alt=""></button>
           <button class="card sc-small" data-toast="Уборка — экран в разработке"><span class="m20">Сделать уборку</span><img src="${A("sc-spray.png")}" alt=""></button>
