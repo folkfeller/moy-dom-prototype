@@ -84,6 +84,14 @@ function buyPhoto(s = {}) {
     </section>`;
 }
 
+// Блок «Оценить бюджет»: сумма не хватает (карточка IMV из макета «Покупаю»)
+function buyBudget() {
+  return `<section class="col block" style="position:relative;height:420px;padding-top:0;padding-bottom:0">
+      <img src="${A("bk2/imv-budget.jpg")}" style="display:block;width:343px;height:420px" alt="Вашей суммы не хватает">
+      <button class="entry-hot" style="left:16px;top:328px;width:343px;height:52px;border-radius:18px;animation:none" data-go="mort-offers" aria-label="Добавить ипотеку"></button>
+    </section>`;
+}
+
 // ---------- Владеть ----------
 function stars(n) {
   return `<span class="stars">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on" : i - 0.5 <= n ? "half" : ""}"></i>`).join("")}</span>`;
