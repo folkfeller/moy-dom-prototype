@@ -1,8 +1,8 @@
 // Вкладки «Купить» и «Владеть», контент «Продать» после продажи.
 // Функции переопределяют заглушки из screens-home.js.
 
-function listingCard({ img, price, params = "4-к. квартира, 406,3*м², 4/6*эт.", metro = "Домодедовская", badge = "" }) {
-  return `<div class="lst">
+function listingCard({ img, price, params = "4-к. квартира, 406,3*м², 4/6*эт.", metro = "Домодедовская", badge = "", go = "" }) {
+  return `<div class="lst" ${go ? `data-go="${go}" role="link" style="cursor:pointer"` : ""}>
     <div class="lst-img"><img src="${A(img)}" alt="">${badge ? `<span class="badge green">${badge}</span>` : ""}</div>
     <div class="lst-info">
       <div class="lst-price h25">${nb(price)}<button class="fav" data-toast="Добавлено в избранное"><img src="${A("heart.svg")}" alt=""></button></div>
@@ -42,7 +42,7 @@ function buyOpps(s) {
         <button class="chip" data-go="ob-district">Фрунзенский <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
       </div>`  : ""}
       ${UI.feed(`<div class="hscroll compensate lst-scroll" style="margin-top:16px">
-        ${listingCard({ img: "listing-1.jpg", price: "25 890 000 ₽", badge: "В вашем бюджете" })}
+        ${listingCard({ img: "listing-1.jpg", price: "25 890 000 ₽", badge: "В вашем бюджете", go: "bk-card" })}
         ${listingCard({ img: "listing-2.jpg", price: "26 400 000 ₽", params: "3-к. квартира, 98*м², 7/12*эт.", metro: "Купчино", badge: "В вашем бюджете" })}
       </div>`, { wide: true, empty: ["В*этой категории нет ничего лучше", "Ещё ищем варианты, которые не*уступают вашему жилью по*комфорту"], error: "Не*удалось загрузить варианты" })}
       <button class="btn" style="margin-top:16px" data-go="chk-ur-nomer">Проверить это жильё</button>

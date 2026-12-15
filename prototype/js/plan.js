@@ -131,5 +131,5 @@ function planScreen(goal, s) {
   const si = planStageIndex(goal, s);
   // Каждый блок обёрнут: нажатие на шаг плана подскролливает экран к его блоку
   const blocks = PLAN[goal][si].steps.map((st, i) => { const h = st.b(s); return h ? `<div class="plan-block" data-block="${goal}:${si}:${i}">${h}</div>` : ""; }).join("");
-  return `${planBlock(goal, s)}${blocks}<div class="col" style="padding-bottom:40px"><button class="btn" data-next-step>К следующему шагу</button></div>`;
+  return `${planBlock(goal, s)}${blocks}<div class="col" style="padding-bottom:40px"><button class="btn" data-next-step>К следующему шагу</button><button class="btn ai-btn" data-go="${goal === "buy" ? "ai-buyer" : "ai-seller"}">Обсудить с Ави GPT</button></div>`;
 }
