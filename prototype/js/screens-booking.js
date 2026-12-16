@@ -29,8 +29,32 @@ function bkScroll(id, title, group, name, topH, botH, { top = [], mid = [], bot 
 }
 
 const BK = "Бронирование";
-bkStatic("bk-card", "Карточка новостройки", BK, "bk/b1.jpg", [
-  [...BK_BACK, "back", "Назад"], [16, 535, 343, 52, "bk-period", "Забронировать"]]);
+// Карточка новостройки и её состояния брони (15101:*): одна вёрстка, меняется блок под названием.
+// Фото и иконки шапки/метро вырезаны из растрового кадра макета (отдельного экспорта нет).
+const bkItem = (id, title, mid) => screen(id, {
+  title, group: BK, noInd: true,
+  html: (s) => `<div class="bki">
+    <div class="bki-top">${UI.statusBar()}${UI.navBar({ right: `<img class="bki-act" src="${A("bk3/item-actions.png")}" alt="">` })}</div>
+    <div class="bki-body">
+      <img class="bki-ph" src="${A("bk3/item-photo.jpg")}" alt="Фото ЖК">
+      <div class="bki-pr"><b>22&nbsp;500&nbsp;000&nbsp;₽</b><img src="${A("bk3/item-chart.png")}" alt="" width="32" height="31"></div>
+      <div class="bki-sub">219&nbsp;341&nbsp;₽ за м²</div>
+      <h1 class="bki-t">3-к. квартира, 95,8 м², 18/18 эт.</h1>
+      ${mid(s)}
+      <div class="bki-info">
+        ${[["Лесная", "16–20 мин."], ["Выборгская", "21–30 мин."], ["Площадь Мужества", "от 31 мин."]].map(([n, t]) => `<div class="bki-m"><i></i>${n} <span><img src="${A("bk3/item-walk.png")}" alt="" height="19">${t}</span></div>`).join("")}
+        <div>Санкт-Петербург, Полюстровский пр-т, 75</div>
+        <a class="bki-map">Показать на карте</a>
+      </div>
+    </div>
+  </div>`,
+});
+const bkCall = `<div class="bki-two"><button class="btn gray" data-toast="Звонок застройщику">Позвонить</button><button class="btn gray" data-toast="Чат с застройщиком">Написать</button></div>`;
+const bkBan = (h, t, extra = "", go = "") => `<div class="bki-ban" ${go ? `data-go="${go}"` : ""}><b class="h50">${h}</b><p>${t}</p>${extra}</div>`;
+bkItem("bk-card", "Карточка новостройки", () => `<button class="btn violet bki-main" data-go="bk-period">Забронировать</button>${bkCall}`);
+bkItem("bk-sent", "Заявка отправлена", () => `${bkBan("Заявка отправлена", "Ждёт подтверждения, иначе отменится через 9:24&nbsp;ч. После подтверждения сможете внести оплату — вам придёт уведомление.", "", "bk-ok")}${bkCall}`);
+bkItem("bk-ok", "Заявка подтверждена", () => `${bkBan("Заявка подтверждена", "Ждёт вашей оплаты, иначе отменится через 9:24&nbsp;ч. Оплачивая, вы соглашаетесь с <u>условиями сервиса</u>.", `<button class="btn primary dark" data-go="bk-pay">Оплатить 100&nbsp;000&nbsp;₽</button>`)}${bkCall}`);
+bkItem("bk-booked", "Забронировано", () => `${bkBan("Забронировано", "Объявление скрыто для всех до 30.05, но будет видно только вам")}<button class="btn gray bki-main" data-go="bk-card">Отменить</button>`);
 // Период брони: дни считаем от 1 июня 2026 (1–30 — июнь, 31–61 — июль); по умолчанию 10–30 июня, как в макете
 const BK_MON = [["Июнь", 30, 0], ["Июль", 31, 2]]; // название, дней, сдвиг первой даты от понедельника
 const BK_PRICE = 5025;
@@ -101,10 +125,6 @@ screen("bk-confirm", {
     </div>`;
   },
 });
-bkStatic("bk-sent", "Заявка отправлена", BK, "bk/b4.jpg", [
-  [...BK_BACK, "back", "Назад"], [16, 535, 343, 146, "bk-ok", "Застройщик подтвердил заявку"]]);
-bkStatic("bk-ok", "Заявка подтверждена", BK, "bk/b5.jpg", [
-  [...BK_BACK, "back", "Назад"], [40, 657, 295, 52, "bk-pay", "Оплатить 100 000 ₽"]]);
 // «Оплата брони» (15101:153100) — вёрстка кодом. В макете кадр — вставленная картинка,
 // поэтому логотипы способов оплаты вырезаны из неё (экспорта отдельных иконок нет).
 const PAY = [
@@ -132,8 +152,6 @@ screen("bk-pay", {
     </div>`;
   },
 });
-bkStatic("bk-booked", "Забронировано", BK, "bk/b7.jpg", [
-  [...BK_BACK, "back", "Назад"], [16, 655, 343, 52, "bk-card", "Отменить бронь"]]);
 bkScroll("bk-main", "Недвижимость: моя бронь", BK, "bk/b8", 0, 80, {
   mid: [[10, 604, 355, 92, "bk-booked", "Моя бронь"], [8, 50, 44, 40, "back", "Назад"]]});
 

@@ -696,3 +696,26 @@
 .bkd.in.edge::before { background: #000; }
 .bkc-bar > div .m20 { overflow: hidden; text-overflow: ellipsis; }
 .bkpd .bkc-body { padding-bottom: 130px; gap: 4px; }
+
+/* Бронирование: карточка новостройки и состояния брони кодом */
+.bki { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; }
+.bki-body { flex: 1; overflow-y: auto; padding: 4px 16px 40px; scrollbar-width: none; }
+.bki-act { height: 29px; margin-left: auto; margin-right: 4px; }
+.bki-ph { display: block; width: calc(100% + 12px); margin: 0 -6px; border-radius: 12px; aspect-ratio: 343 / 314; object-fit: cover; }
+.bki-pr { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.bki-pr b { font-size: 30px; line-height: 36px; font-weight: 800; }
+.bki-pr img { border-radius: 10px; }
+.bki-sub { font-size: 14px; line-height: 18px; }
+.bki-t { font-size: 20px; line-height: 26px; font-weight: 500; margin: 14px 0 12px; }
+.bki-ban { background: #e6f6ff; border-radius: 24px; padding: 20px 24px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; cursor: pointer; }
+.bki-ban p { font-size: 16px; line-height: 20px; font-weight: 500; }
+.bki-ban .btn { margin-top: 12px; }
+.bki-main { margin-bottom: 8px; }
+.bki-two { display: flex; gap: 8px; }
+.bki-two .btn { flex: 1; }
+.btn.gray { background: #f2f1f0; color: #0a0a0a; }
+.bki-info { margin-top: 24px; font-size: 16px; line-height: 20px; font-weight: 500; }
+.bki-m { display: flex; align-items: center; gap: 4px; }
+.bki-m i { width: 8px; height: 8px; border-radius: 50%; background: #f21c1c; margin-right: 4px; }
+.bki-m span { display: inline-flex; align-items: center; gap: 2px; color: #757575; }
+.bki-map { display: block; color: #0099f7; margin-top: 4px; }
