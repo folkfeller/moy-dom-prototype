@@ -66,21 +66,51 @@ const insWait = (id, to, title, grp) => screen(id, {
   html: () => `<div class="ins"><div class="ins-top">${UI.statusBar()}${UI.navBar({ title: "Оплата страховки", left: UI.closeBtn(false, "back") })}</div>
     <button class="ins-mid" data-go="${to}" aria-label="Ждать ответ банка"><i class="ins-spin"></i><b class="h25">Один момент</b><span class="m20">Загружается страница</span></button></div>`,
 });
-const insDone = (id, title, grp, label, go, set) => screen(id, {
+const insDone = (id, title, grp, label, go, set, sub = "Эту страницу можно закрыть", right = false) => screen(id, {
   title, group: grp, noInd: true,
-  html: () => `<div class="ins"><div class="ins-top">${UI.statusBar()}${UI.navBar({ left: UI.closeBtn(false, "home") })}</div>
-    <div class="ins-mid"><img src="${A("ins/ok.png")}" alt="" width="225" height="160"><b class="h25">Оплата прошла</b><span class="m20">Эту страницу можно закрыть</span></div>
+  html: () => `<div class="ins"><div class="ins-top">${UI.statusBar()}${UI.navBar(right ? { back: false, right: `<button class="nb-left ins-xr" data-go="home" aria-label="Закрыть"><img class="icon" src="${A("close.svg")}" alt=""></button>` } : { left: UI.closeBtn(false, "home") })}</div>
+    <div class="ins-mid"><img src="${A("ins/ok.png")}" alt="" width="225" height="160"><b class="h25">Оплата прошла</b><span class="m20">${sub}</span></div>
     <div class="bkp-bar"><button class="btn primary dark" data-go="${go}" ${set ? `data-set='${JSON.stringify(set)}'` : ""}>${label}</button></div></div>`,
 });
 insWait("ins-wait", "ins-ok", "Оплата страховки: загрузка", INS);
 insDone("ins-ok", "Оплата страховки: прошла", INS, "Вернуться в Мой дом", "home", { insured: true, tab: "own", goal: "own" });
 
 const MI = "Страхование ипотеки";
-nsScreen("mi-offers", "Страхование ипотеки: предложения", MI, "f1", 927, [NS_BACK, [25, 321, 323, 52, "mi-pay", "Оформить страховку"], [25, 567, 323, 52, "mi-pay", "Оформить страховку"], [25, 813, 323, 52, "mi-pay", "Оформить страховку"]]);
-nsScreen("mi-terms", "Условия страховки ипотеки", MI, "f2", 812, [[10, 723, 355, 52, "back", "Понятно"]]);
-nsScreen("mi-pay", "Страхование ипотеки: оплата", MI, "f3", 812, [NS_BACK, [10, 723, 355, 44, "mi-wait", "Оплатить 20 000 ₽"]]);
-nsScreen("mi-wait", "Страхование ипотеки: загрузка", MI, "f4", 812, [[0, 250, 375, 250, "mi-ok", "Ждать ответ банка"]]);
-nsScreen("mi-ok", "Страхование ипотеки: оплата прошла", MI, "f5", 812, [[10, 725, 355, 52, "home", "Хорошо"]]);
+// «Решение от финтеха»: предложения, условия (шторка), оплата, ожидание, итог — вёрстка кодом
+const MIO = [["t", "Т-Страхование"], ["ren", "Ренессанс"], ["rgs", "Росгосстрах"]];
+screen("mi-offers", {
+  title: "Страхование ипотеки: предложения", group: MI, noInd: true,
+  html: () => `<div class="ins"><div class="ins-top">${UI.statusBar()}${UI.navBar({ title: "Страхование ипотеки" })}</div>
+    <div class="ins-body"><h1 class="h25">Нашли 8 предложений</h1>
+      ${MIO.map(([k, n]) => `<div class="mi-c"><div class="mi-h"><img src="${A("ins/m-" + k + ".svg")}" alt="" width="48" height="48"><b class="h40">${n}</b><button class="mi-i" data-go="mi-terms" aria-label="Условия"><img src="${A("ins/m-info.svg")}" alt="" width="22" height="22"></button></div>
+        <span class="m20 sec">Стоимость</span><b class="h25">2&nbsp;525&nbsp;₽</b><button class="btn primary dark" data-go="mi-pay">Оформить страховку</button></div>`).join("")}
+    </div></div>`,
+});
+screen("mi-terms", {
+  title: "Условия страховки ипотеки", group: MI, noInd: true,
+  html: () => `<div class="ins mi-dim"><div class="mi-sh"><i class="mi-grab"></i><h1 class="h25">Условия страховки</h1>
+    <div class="ins-who" style="margin-top:6px"><img src="${A("ins/m-t.svg")}" alt="" width="28" height="28"><b class="h40">Т-Страхование</b></div>
+    <div class="ins-ln"><span>Стоимость страховки</span><i></i><span>2&nbsp;525&nbsp;₽</span></div>
+    <div class="ins-ln"><span>Стоимость жилья</span><i></i><span>2&nbsp;900&nbsp;000&nbsp;₽</span></div>
+    <div class="ins-ln"><span>Срок</span><i></i><span>1 год</span></div>
+    <div class="s20 sec">Страховые риски</div>
+    <p class="m20 mi-rk">Пожар • Удар молнии • Взрыв бытового газа/бытовых котлов • Залив • Стихийное бедствие (в т.ч. затопление грунтовыми водами / выход подпочвенных вод • Оползень (обвал) / просадка и оседание грунта • Противоправные действия третьих лиц • Падение летательных аппаратов и/или их частей • Наезд транспортных средств</p>
+    <button class="btn primary dark" data-go="back">Понятно</button></div></div>`,
+});
+screen("mi-pay", {
+  title: "Страхование ипотеки: оплата", group: MI, noInd: true,
+  html: () => `<div class="ins"><div class="ins-top">${UI.statusBar()}${UI.navBar({ title: "Оплата страховки" })}</div>
+    <div class="ins-body ins-pb">
+      <div class="m20 sec">Откуда</div>
+      <button class="ins-row"><img src="${A("ins/wallet.png")}" alt="" width="48" height="48"><span><span class="m20">Кошелёк</span><span class="s20 sec">На балансе 100&nbsp;000&nbsp;₽</span></span><img class="ins-ch" src="${A("bk3/chev.svg")}" alt="" width="12" height="20"></button>
+      <div class="m20 sec">Куда</div>
+      <div class="ins-row"><img src="${A("ins/house.png")}" alt="" width="56" height="56"><span><span class="m20">Квартира на ул. Ленина, 12</span><span class="s20 sec">Страхование ипотеки · до 20.01.2027</span></span></div>
+      <div class="ins-row mi-sum"><span class="m20 sec">20&nbsp;000&nbsp;₽</span></div>
+    </div>
+    <div class="bkp-bar"><button class="btn primary dark" data-go="mi-wait">Оплатить 20&nbsp;000&nbsp;₽</button></div></div>`,
+});
+insWait("mi-wait", "mi-ok", "Страхование ипотеки: загрузка", MI);
+insDone("mi-ok", "Страхование ипотеки: оплата прошла", MI, "Хорошо", "home", null, "Всё получилось, эту страницу можно закрыть", true);
 
 const SN = "Продать: новые состояния";
 nsScreen("sell-ad", "Продать: активное объявление и рекомендации", SN, "s1", 2778, [[8, 50, 44, 40, "back", "Назад"]]);
