@@ -811,3 +811,18 @@
 .ins-hs > img:first-child { border-radius: 16px; }
 .ins-hb { position: absolute; right: -4px; bottom: -4px; border-radius: 50%; box-shadow: 0 0 0 2px #f2f1f0; }
 .ins-lg { object-fit: contain; }
+
+/* Страхование ипотеки кодом */
+.mi-c { background: #f2f1f0; border-radius: 28px; padding: 24px 26px 26px; display: flex; flex-direction: column; gap: 4px; }
+.mi-h { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.mi-h b { flex: 1; font-size: 20px; line-height: 24px; }
+.mi-h img { border-radius: 14px; }
+.mi-i { align-self: flex-start; }
+.mi-c .btn { margin-top: 18px; }
+.mi-dim { background: #0a0a0a; justify-content: flex-end; }
+.mi-sh { background: #fff; border-radius: 24px 24px 0 0; padding: 12px 16px 34px; display: flex; flex-direction: column; gap: 8px; }
+.mi-grab { align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #dcdcdc; }
+.mi-sh .h25 { margin: 14px 0 8px; }
+.mi-rk { font-size: 15px; line-height: 22px; margin-bottom: 10px; }
+.mi-sum { height: 52px; }
+.ins-xr { margin-left: auto; }
