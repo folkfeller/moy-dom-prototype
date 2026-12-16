@@ -660,3 +660,21 @@
 .bkc-bar > div .m20 { white-space: nowrap; font-size: 14px; }
 .bkc-bar .btn { padding-left: 18px; padding-right: 18px; white-space: nowrap; }
 .bkc-obj { margin-bottom: 14px; }
+
+/* Бронирование: «Оплата брони» кодом */
+.bkp { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; }
+.bkp-body { flex: 1; padding: 24px 16px 0; overflow-y: auto; scrollbar-width: none; }
+.bkp-h { margin-bottom: 20px; }
+.bkp-list { display: flex; flex-direction: column; gap: 22px; }
+.bkp-row { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; }
+.bkp-ic { width: 48px; height: 48px; border-radius: 14px; flex: none; object-fit: cover; }
+.bkp-tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.bkp-tx .s20 { font-size: 13px; line-height: 18px; }
+.bkp-hint { display: inline-block; background: #ff4053; color: #fff; border-radius: 6px; padding: 0 6px 1px; font-size: 12px; line-height: 16px; font-weight: 500; margin-left: 4px; vertical-align: 1px; }
+.bkp-radio { width: 24px; height: 24px; border-radius: 50%; background: #e0e0e0; flex: none; position: relative; }
+.bkp-radio.on { background: #000; }
+.bkp-radio.on::after { content: ""; position: absolute; left: 7px; top: 5px; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(40deg); }
+.bkp-note { margin-top: 28px; }
+.bkp-note + .bkp-note { margin-top: 16px; }
+.bkp-bar { padding: 8px 10px 34px; }
+.btn.dark { background: #141414; color: #fff; }
