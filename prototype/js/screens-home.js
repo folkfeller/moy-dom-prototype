@@ -3,13 +3,16 @@
 // Адреса в шапке: две страницы с адресами и третья — добавление нового (свайп по шапке или точки)
 const HERO_ADDRESSES = ["Проспект Славы, 51", "ул. Новочеремушкинская, 17 к 3"];
 
-function hero({ tab = "sell", geo = HERO_ADDRESSES[0], segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0, swipe = false } = {}) {
-  // Точки переключают адрес; с экрана добавления адреса возвращают на главную
+function hero({ tab = "sell", geo = HERO_ADDRESSES[0], segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0, swipe = false, includeSell = true, hasAddress = true } = {}) {
+  // Точки переключают адрес; с экрана добавления адреса возвращают на главную.
   const dotAct = (n) => swipe === true ? `data-set='{"addrPage":${n}}'` : swipe === "addnew" ? `data-set='{"addrPage":${n}}' data-go="home"` : "";
-  const seg = segments ? `<div class="segments" role="tablist" data-i="${["sell", "buy", "own"].indexOf(tab)}"><i class="seg-ind" style="--i:${["sell", "buy", "own"].indexOf(tab)}"></i>
-      ${[["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([k, t]) =>
-        `<button class="${tab === k ? "on" : ""}" data-set='{"tab":"${k}"}'>${t}</button>`).join("")}
+  const tabs = [...(includeSell ? [["sell", "Продать"]] : []), ["buy", "Купить"], ["own", "Владеть"]];
+  const selected = Math.max(0, tabs.findIndex(([key]) => key === tab));
+  const seg = segments ? `<div class="segments" role="tablist" data-i="${selected}" style="--tabs:${tabs.length};--segment-gaps:${7 + tabs.length}px">
+      <i class="seg-ind" style="--i:${selected}"></i>
+      ${tabs.map(([k, t]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}" data-set='{"tab":"${k}"}'>${t}</button>`).join("")}
     </div>` : "";
+  const addressAction = hasAddress ? `data-set='{"addrEdit":false}'` : `data-set='{"addrEdit":false,"addressFromHome":true}'`;
   return `<header class="hero${swipe === true ? " swipeable" : swipe === "addnew" ? " addnew" : ""}">
     <img class="hero-img ${img.replace(/\..*/, "")}" src="${A(state.night ? img.replace(".jpg", "-night.jpg") : img)}" alt="">
     <div class="hero-shade"></div>
@@ -17,8 +20,8 @@ function hero({ tab = "sell", geo = HERO_ADDRESSES[0], segments = true, cta = ""
     ${UI.navBar({ inverse: true, backTo: "entry" })}
     <div class="hero-body">
       <img class="hero-title" src="${A("title-moy-dom.svg")}" alt="Мой дом">
-      ${(editGeo && swipe === true) || swipe === "addnew" ? `<div class="geo-viewport"><div class="geo-track" style="transform:translateX(${-dot * 100}%)">${HERO_ADDRESSES.map((a) => `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(a)} <img src="${A("edit.svg")}" alt="" draggable="false"></button>`).join("")}<div class="geo">Добавить новый</div></div></div>`
-        : editGeo ? `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
+      ${(editGeo && hasAddress && swipe === true) || swipe === "addnew" ? `<div class="geo-viewport"><div class="geo-track" style="transform:translateX(${-dot * 100}%)">${HERO_ADDRESSES.map((a) => `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(a)} <img src="${A("edit.svg")}" alt="" draggable="false"></button>`).join("")}<div class="geo">Добавить новый</div></div></div>`
+        : editGeo ? `<button class="geo" ${addressAction} data-go="add-address" aria-label="${hasAddress ? "Изменить адрес" : "Указать адрес"}">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
       <div class="dots"><i class="${dot === 0 ? "on" : ""}" ${dotAct(0)}></i><i class="${dot === 1 ? "on" : ""}" ${dotAct(1)}></i><button class="${dot === 2 ? "on" : ""}" data-go="new-address" aria-label="Добавить адрес"><img src="${A(dot === 2 ? "page-plus-on.svg" : "page-plus.svg")}" alt=""></button></div>
       ${seg}${cta}
     </div>
@@ -169,7 +172,7 @@ SHEETS.accuracy = (s) => {
 
 // «Продать выгоднее» — два состояния: Комфортная сделка / Самостоятельно
 function sellBetter(s) {
-  const ks = s.sellMode === "ks";
+  const ks = (s.sellContentMode || "ks") === "ks";
   const tiles = ks ? `
       <div class="card pv-big">
         <img class="pv-glow" src="${A("pv-glow1.svg")}" style="left:-88px;top:81px;width:353px;height:400px;transform:rotate(180deg) scaleY(-1)" alt="">
@@ -199,12 +202,12 @@ function sellBetter(s) {
   return `<section class="pv">
     <div class="pv-head"><span class="h25">Найти покупателя</span><img src="${A("k-logo.png")}" alt=""></div>
     <div class="chips">
-      <button class="chip ${ks ? "on" : ""}" data-set='{"sellMode":"ks"}'>Быстро и легко</button>
-      <button class="chip ${ks ? "" : "on"}" data-set='{"sellMode":"sam"}'>Самостоятельно</button>
+      <button class="chip ${ks ? "on" : ""}" data-sell-content="ks">Быстро и легко</button>
+      <button class="chip ${ks ? "" : "on"}" data-sell-content="sam">Самостоятельно</button>
     </div>
     <div class="pv-sub h40">${ks ? "За 2—3 месяца" : "За 6—12 месяцев"}</div>
     <div class="pv-grid">${tiles}</div>
-    <button class="btn primary pv-cta" ${ks ? `data-go="ks-form"` : `data-toast="Подача объявления — экран в разработке"`}>${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>
+    <button class="btn primary pv-cta" ${ks ? `data-go="ks-form"` : `data-go="sell-publish"`}>${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>
   </section>`;
 }
 
@@ -217,6 +220,7 @@ function repairForSale() {
       <div class="shade"></div><i class="split"></i>
       <span class="btn"><img src="${A("add.svg")}" style="width:16px;height:16px" alt="">Добавить фото</span>
     </div>
+    ${repairPayment()}
     <div style="margin-top:12px">
       ${UI.listItem({ title: "Добавить больше растений", sub: "788 объявлений", imgs: ["st-a.jpg", "st-b.jpg", "st-c.jpg"], go: "" })}
       ${UI.listItem({ title: "Уютное освещение", sub: "788 объявлений", imgs: ["st-a.jpg", "st-b.jpg", "st-e.jpg"] })}
@@ -225,12 +229,13 @@ function repairForSale() {
   </section>`;
 }
 
-function sellTip() {
-  return `<div class="card tip">
-      <p class="m20">С Комфортной сделкой всё проще и быстрее за 2-3 месяца</p>
-      <button class="btn s primary" data-set='{"sellMode":"ks"}' data-toast="Выбрана Комфортная сделка">Упростить продажу</button>
+function sellTip(goal = "sell") {
+  return `<section class="card tip">
+      <b class="h50">${goal === "buy" && state.quizDone ? "За 2–3 месяца без проблем" : "Помощь от плана до сделки"}</b>
+      <p class="m20">${nb("С*Комфортной сделкой всё проще и*быстрее")}</p>
+      <button class="btn white s" data-set='${JSON.stringify({ ksFor: goal, ksOnboarding: false })}' data-go="ks-form">Упростить сделку</button>
       <img class="pic" src="${A("k-logo.png")}" alt="">
-    </div>`;
+    </section>`;
 }
 
 // Статус продажи из макета «Продать»: активное объявление / под присмотром Комфортной сделки
@@ -243,21 +248,36 @@ function sellStatusBlock(s) {
   return "";
 }
 
-function sellBeforeSale(s) { return planScreen("sell", s); }
+function sellBeforeSale(s) {
+  const status = sellStatusBlock(s);
+  return `${planBlock("sell", s)}
+    ${s.sellStatus ? status : imv(s)}
+    ${s.sellStatus === "ks" ? "" : homeBlock("find-buyer", sellBetter(s))}
+    ${repairForSale()}
+    ${UI.journal("Как удачно продать")}
+    ${s.sellStatus === "ks" ? "" : sellTip()}
+    ${homeActions("sell")}`;
+}
 
 screen("home", {
   title: "Мой дом — главная",
   group: "Мой дом",
   html: (s) => {
-    let body = "";
-    if (s.tab === "sell") body = s.sold ? sellAfterSale(s) : sellBeforeSale(s);
-    if (s.tab === "buy") body = planScreen("buy", s);
-    if (s.tab === "own") body = planScreen("own", s);
-    const before = s.tab === "sell" && !s.sold;
+    const body = s.tab === "sell" ? (s.sold ? sellAfterSale(s) : sellBeforeSale(s))
+      : s.tab === "buy" ? buyHome(s) : ownHome(s);
     const page = s.addrPage === 1 ? 1 : 0;
-    const geo = s.tab === "buy" ? "Ваш план на жильё" : HERO_ADDRESSES[page];
-    return `${hero({ tab: s.tab, img: "hero-window.jpg", geo, editGeo: s.tab !== "buy", dot: page, swipe: true })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
+    const hasAddress = s.hasAddress !== false;
+    const geo = s.tab === "buy" ? "Ваш план на жильё" : hasAddress ? HERO_ADDRESSES[page] : "Укажите адрес";
+    const includeSell = s.tab === "sell" || s.showSell || s.goal === "sell" || (s.tab === "own" && hasAddress && s.goal === "own");
+    return `${hero({ tab: s.tab, img: "hero-window.jpg", geo, editGeo: s.tab !== "buy", dot: page, swipe: true, includeSell, hasAddress })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
   },
+});
+
+document.addEventListener("click", (event) => {
+  const mode = event.target.closest(".phone [data-sell-content]")?.dataset.sellContent;
+  if (!mode) return;
+  if (mode === "ks" && finishedStep("sell", 2)) completePlanStep("sell", 3);
+  set({ sellContentMode: mode });
 });
 
 // Заглушки — переопределяются в следующих файлах

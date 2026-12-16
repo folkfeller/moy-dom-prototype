@@ -1,0 +1,74 @@
+/* Образ жизни, ремонт и карта сохранили взаимодействия из прежнего квиза. */
+.purchase-step .photo-cards { position: relative; scroll-snap-stop: always; overscroll-behavior-x: contain; user-select: none; }
+.purchase-step .photo-cards.dragging { scroll-snap-type: none; }
+.purchase-step .photo-card { padding: 0; scroll-snap-stop: always; cursor: grab; }
+.purchase-step .photo-cards.dragging .photo-card { cursor: grabbing; }
+.purchase-step .photo-card .ck { opacity: var(--check); transform: scale(var(--check)); }
+.purchase-step .photo-card .ttl { inset: auto 16px 20px; }
+.purchase-step .photo-designer .grad, .purchase-step .photo-cosmetic .grad { background: linear-gradient(#0003, #0006); }
+.purchase-step .photo-card .badge { background: #fff; color: #000; }
+.repair-mask { position: absolute; inset: 0 auto 0 0; width: 60%; overflow: hidden; mask: url("../assets/quiz/repair-any-mask.svg") -8px 0 / 93% 100% no-repeat; }
+.repair-mask img { position: absolute; inset: 0 auto 0 0; width: 190.72%; height: 100%; max-width: none; object-fit: cover; }
+.purchase-step .purchase-pager { gap: 0; padding: 0; margin-top: 0; height: 36px; align-items: center; }
+.purchase-pager button { display: grid; place-items: center; min-width: 10px; height: 100%; padding: 0 2px; }
+.purchase-pager i { display: block; margin: 0; }
+.purchase-pager [aria-current] i { width: 16px; height: 5px; background: #000; }
+.purchase-step .purchase-panels { display: grid; margin: 6px -16px 0; overflow: clip; }
+.purchase-panel { grid-area: 1 / 1; align-self: start; padding-inline: 16px; display: grid; gap: 6px; width: 100%; transform: translateX(var(--offset)); opacity: var(--visibility); }
+.purchase-chip-row { display: flex; justify-content: center; gap: 6px; }
+.purchase-chip-row .chip { font-weight: 400; white-space: normal; text-align: center; }
+
+.purchase-step .district-chips { overscroll-behavior-x: contain; touch-action: pan-y pinch-zoom; user-select: none; }
+.purchase-step .district-chips button:first-child { width: 44px; padding: 0; }
+.district-chips.dragging button, .district-map.dragging button { cursor: grabbing; }
+.district-map { touch-action: none; user-select: none; }
+.district-map .map-pick { position: absolute; inset: 0; width: 100%; cursor: grab; }
+.district-map:has(.map-pick:focus-visible) { outline: 2px solid #00aaff; outline-offset: -2px; }
+.map-scene { position: absolute; inset: 0; pointer-events: none; }
+.district-basemap, .map-leaders { position: absolute; max-width: none; }
+.map-leaders { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.map-leaders line { stroke: #737872; stroke-width: 1; }
+.map-leaders circle { fill: #737872; stroke: #fff; stroke-width: 1; }
+.district-map .map-pin { pointer-events: auto; max-width: calc(100% - 24px); }
+.district-map[data-compact] .map-pin { height: 32px; max-width: calc(50% - 15px); padding: 2px 8px; line-height: 13px; font-size: 12px; white-space: normal; text-align: left; }
+.district-map[data-compact] .map-pin span:last-child { overflow-wrap: anywhere; min-width: 0; }
+.district-map[data-compact] .lk { flex: 0 0 16px; transform: scale(.8); }
+.map-credit { position: absolute; bottom: 5px; right: 8px; background: #ffffffd9; border-radius: 6px; padding: 0 5px; font-size: 10px; line-height: 15px; }
+.map-credit a { color: inherit; }
+
+.picker-content { padding-top: 12px; }
+.picker-search input { width: 100%; }
+.picker-reset { width: auto; padding-inline: 12px; color: #0099f7; }
+.picker-selection { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 12px; }
+.picker-selection .chip { gap: 4px; }
+.picker-selection img { width: 13px; height: 14px; }
+.picker-item { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; }
+.picker-item input { accent-color: #141414; width: 22px; height: 22px; margin: 0; flex: none; }
+.picker-item .lk { width: 20px; height: 20px; display: grid; place-items: center; position: relative; }
+.picker-item .lk img { position: absolute; width: 25px; height: 25px; }
+.picker-item .lk img:last-child { width: 12.5px; height: 12.5px; }
+.picker-localities { padding-inline-start: 22px; }
+.picker-filter { display: grid; gap: 6px; padding-top: 16px; }
+.floating .picker-apply:disabled, .picker-reset:disabled { opacity: .4; cursor: default; }
+.ob-terms { margin-top: 34px; }
+.ob-terms .choice-cards { margin-bottom: 12px; }
+.manual-filters { display: grid; gap: 18px; padding-top: 6px; }
+.manual-filters .h50 { margin-bottom: 8px; }
+.manual-filters .input { min-height: 42px; padding: 10px 14px; }
+.manual-filters .input > select { font: inherit; border: 0; background: transparent; width: 100%; color: #141414; }
+.manual-filters .input > input { width: 100%; }
+.manual-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.manual-market { display: flex; padding: 3px; border-radius: 12px; background: var(--bg-default); }
+.manual-market button { flex: 1; padding: 8px; border-radius: 9px; }
+.manual-market button.on { background: white; }
+.manual-checkbox { display: flex; align-items: center; gap: 10px; }
+.manual-checkbox input { width: 20px; height: 20px; margin: 0; accent-color: #141414; }
+.manual-geo.btn { justify-content: space-between; min-height: 42px; text-align: left; }
+.manual-geo span { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.manual-geo img { width: 12px; height: 16px; }
+@media (prefers-reduced-motion: no-preference) {
+  .screen[data-quiz-motion="forward"] { --quiz-enter: 30px; }
+  .screen[data-quiz-motion="back"] { --quiz-enter: -30px; }
+  .screen[data-quiz-motion] .purchase-step > :is(.ob-head, .ob-body) { animation: quiz-enter .23s cubic-bezier(.22,.7,.25,1) both; }
+  @keyframes quiz-enter { from { opacity: .35; transform: translateX(var(--quiz-enter)); } }
+}

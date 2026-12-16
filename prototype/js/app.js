@@ -39,8 +39,7 @@ const DEFAULT_STATE = {
   mortBanks: [1, 1, 0],  // выбранные банки в «Предложения банков»
   ksKbd: false,          // форма КС: открыта клавиатура
   obPassed: [],          // пройденные шаги онбординга (id экранов)
-  planStage: { sell: 0, buy: 0, own: 0 }, // текущий этап плана по целям
-  planDone: [],          // выполненные шаги плана: "цель:этап:шаг"
+  planDone: [],          // выполненные шаги плана
   sheet: "",             // открытая шторка поверх экрана (accuracy — «Высокая точность»)
 };
 const SHEETS = {};
@@ -57,7 +56,6 @@ function load() {
 function save() { try { localStorage.setItem("moydom-state", JSON.stringify(state)); } catch {} }
 function set(patch, rerender = true) { state = { ...state, ...patch }; save(); if (rerender) render(true); }
 
-const historyStack = [];
 function go(id) {
   if (id[0] === "~") { location.replace("#/" + id.slice(1)); return; }
   if (id === "back") { history.length > 1 ? history.back() : (location.hash = "#/start"); return; }
@@ -82,54 +80,7 @@ function planStepsPosition(root, keepLeft) {
 }
 
 let currentId = null;
-// Перетягивание за край карточек: содержимое этапа едет за пальцем, при отпускании доезжает и сменяется следующим
-(function initPlanDrag() {
-  let on = false, x0 = 0, y0 = 0, base = null, off = 0, locked = null, ps = null;
-  const els = () => document.querySelectorAll(".phone > .screen .plan, .phone > .screen .plan-block");
-  const apply = (o, t) => els().forEach((n) => { n.style.transition = t || "none"; n.style.transform = o ? `translateX(${o}px)` : ""; n.style.opacity = o ? String(Math.max(0, 1 - Math.abs(o) / 320)) : ""; });
-  const down = (t, x, y) => { ps = t.closest && t.closest(".phone .plan-steps"); on = !!ps; x0 = x; y0 = y; base = null; off = 0; locked = null; };
-  const move = (x, y) => {
-    if (!on) return;
-    if (locked === null) { if (Math.abs(x - x0) < 6 && Math.abs(y - y0) < 6) return; locked = Math.abs(x - x0) > Math.abs(y - y0); }
-    if (!locked) return;
-    const goal = state.tab, si = planStageIndex(goal, state);
-    const atStart = ps.scrollLeft <= 1 && si > 0, atEnd = ps.scrollLeft >= ps.scrollWidth - ps.clientWidth - 1 && si < PLAN[goal].length - 1;
-    if (!atStart && !atEnd) { base = null; if (off) { off = 0; apply(0); } return; }
-    if (base === null) base = x;
-    let o = x - base;
-    if ((atStart && o < 0) || (atEnd && o > 0) || (!atStart && o > 0) || (!atEnd && o < 0)) o = 0;
-    off = o; apply(o * 0.9);
-  };
-  const up = () => {
-    if (!on) return; on = false;
-    const goal = state.tab, si = planStageIndex(goal, state);
-    if (Math.abs(off) > 60) {
-      const d = off < 0 ? 1 : -1;
-      state = { ...state, planStage: { ...state.planStage, [goal]: si + d } }; save(); thumbsBuilt = false; planUser = false;
-      stageDir = d > 0 ? "l" : "r";
-      apply(-d * 90, "transform .14s ease-out, opacity .14s ease-out");
-      els().forEach((n) => (n.style.opacity = "0"));
-      setTimeout(() => render(true), 120);
-    } else if (off) apply(0, "transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s");
-    off = 0;
-  };
-  document.addEventListener("touchstart", (e) => down(e.target, e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-  document.addEventListener("touchmove", (e) => move(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-  document.addEventListener("touchend", up);
-  document.addEventListener("touchcancel", up);
-  document.addEventListener("mousedown", (e) => down(e.target, e.clientX, e.clientY));
-  document.addEventListener("mousemove", (e) => { if (e.buttons) move(e.clientX, e.clientY); });
-  document.addEventListener("mouseup", up);
-})();
-function planStageMove(goal, si, d) {
-  if (si + d < 0 || si + d >= PLAN[goal].length) return;
-  state = { ...state, planStage: { ...state.planStage, [goal]: si + d } }; save(); thumbsBuilt = false; planUser = false;
-  stageDir = d > 0 ? "l" : "r";
-  document.querySelectorAll(".phone > .screen .plan, .phone > .screen .plan-block").forEach((n) => { n.style.transition = "transform .14s ease-out, opacity .14s ease-out"; n.style.transform = `translateX(${-d * 70}px)`; n.style.opacity = "0"; });
-  setTimeout(() => render(true), 120);
-}
-let softIn = ""; // направление свайпа адресов (l/r): // после свайпа адресов: низ шапки и тело экрана плавно проявляются
-let stageDir = ""; // направление смены этапа плана для анимации
+let softIn = ""; // направление свайпа адресов
 let heroDir = ""; // направление последнего свайпа шапки: для анимации смены адреса
 let sheetNav = false;
 let keepData = false; // переход из пульта сразу в состояние без данных — не сбрасывать его // переход из пульта сразу в состояние с открытой шторкой
@@ -145,6 +96,11 @@ function render(keepScroll = false) {
   const root = document.createElement("div");
   root.className = "screen" + (def.dark ? " dark" : "");
   root.innerHTML = def.html(state);
+  if (currentId && currentId !== id && root.querySelector(".purchase-step")) {
+    const flow = obFlow(state);
+    const previous = flow.indexOf(currentId);
+    if (previous >= 0) root.dataset.quizMotion = previous < flow.indexOf(id) ? "forward" : "back";
+  }
   phone.prepend(root);
   phone.querySelectorAll(".bs-wrap, .floating.pinned").forEach((n) => n.remove());
   // Нижняя панель с кнопками всегда пришита к низу экрана телефона: выносим её из прокрутки,
@@ -167,6 +123,11 @@ function render(keepScroll = false) {
   root.scrollTop = scroll;
   planStepsPosition(root, oldPlan ? planLeft : null);
   currentId = id;
+  if (["ob-buy-terms", "ob-stage", "ob-life", "ob-remont", "ob-district"].includes(id) && state.goal === "buy" && !state.quizDone) {
+    set({ buyQuizResume: id }, false);
+  }
+  const planRail = root.querySelector(".plan-steps");
+  if (planRail) bindQuizDrag(planRail);
   def.mount && def.mount(root, state);
   heroZoom(root);
   // Плавный переезд белой плашки вкладок со старого места на новое
@@ -178,7 +139,6 @@ function render(keepScroll = false) {
     segInd.style.transition = ""; segInd.style.setProperty("--i", to);
   }
   if (softIn) { root.querySelectorAll(".hero-cta, .segments, .sheet-body").forEach((n) => n.classList.add("stage-" + softIn)); softIn = ""; }
-  if (stageDir) { root.querySelectorAll(".plan, .plan-block").forEach((n, i) => { n.classList.add("stage-" + stageDir); n.style.animationDelay = Math.min(i, 5) * 30 + "ms"; }); stageDir = ""; }
   if (heroDir) { root.querySelector(".hero .geo, .hero .hero-title")?.parentElement.classList.add("slide-" + heroDir); heroDir = ""; }
   renderPult(id);
 }
@@ -212,25 +172,30 @@ const VARIANTS = {
     ["Форма пустая", { mortFill: false }],
     ["Форма заполнена", { mortFill: true }],
   ],
+  "ob-buy-terms": [["Условия покупки", { goal: "buy", sellingToo: false }], ["Условия покупки с продажей", { goal: "buy", sellingToo: true }]],
+  "ob-sell-terms": [["Условия продажи", { goal: "sell" }]],
+  "ob-stage": [["Этап продажи", { goal: "sell" }], ["Этап покупки", { goal: "buy", sellingToo: false }], ["Этап покупки с продажей", { goal: "buy", sellingToo: true }]],
   "ks-form": [
-    ["Форма заявки КС", { ksKbd: false }],
+    ["Форма заявки КС на продажу", { ksKbd: false, ksFor: "sell" }],
+    ["Форма заявки КС на покупку", { ksKbd: false, ksFor: "buy" }],
     ["Форма заявки КС: ввод номера", { ksKbd: true }],
   ],
   home: [
-    ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "" }],
+    ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "", sellStatus: "" }],
     ["Высокая точность", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "accuracy" }],
     ["Продать: активное объявление", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "", sellStatus: "ad" }],
     ["Продать: под присмотром КС", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "", sellStatus: "ks" }],
     ["Главная: после продажи", { tab: "sell", sold: true, goal: "sell", onboarded: true, sheet: "" }],
-    ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, quizDone: false, sheet: "" }],
-    ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "" }],
+    ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, quizDone: false, sheet: "", buyStatus: "", buyDealDone: false }],
+    ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "", buyDealDone: false }],
     ["Купить: поиск по фото, своя подборка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 1 }],
     ["Купить: поиск по фото, две подборки", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 2 }],
     ["Купить: мои проверки, проверяются", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", chkFilter: "wait" }],
-    ["Купить: бронь и проверка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "book" }],
-    ["Купить: с Комфортной сделкой", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "ks" }],
-    ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: false }],
-    ["Владеть: ипотека добавлена", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: true }],
+    ["Купить: бронь и проверка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "book", buyDealDone: false }],
+    ["Купить: с Комфортной сделкой", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "ks", buyDealDone: false }],
+    ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: false, hasAddress: true }],
+    ["Владеть: ипотека добавлена", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: true, hasAddress: true }],
+    ["Владеть: без адреса", { tab: "own", goal: "own", onboarded: true, sheet: "", hasAddress: false }],
   ],
   "rr-editor": [
     ["Редактор: генерация", { rrPhase: "loading", rrCost: false }],
@@ -244,7 +209,7 @@ function entries() {
   const groups = [...GROUP_ORDER.filter((g) => GROUPS.includes(g)), ...GROUPS.filter((g) => !GROUP_ORDER.includes(g))];
   const list = [];
   groups.forEach((g) => Object.entries(SCREENS).filter(([, d]) => d.group === g && !d.hidden).forEach(([id, d]) => {
-    (VARIANTS[id] || [[d.title, null]]).forEach(([title, patch]) => list.push({ id, title, patch, group: g }));
+    (VARIANTS[id] || [[d.title, d.group === "Квиз покупки" ? { goal: "buy" } : null]]).forEach(([title, patch]) => list.push({ id, title, patch, group: g }));
   }));
   return list;
 }
@@ -320,7 +285,6 @@ function renderCtl() {
   const seg = (items, cur) => `<div class="seg">${items.map(([v, t, attr]) => `<button class="${v === cur ? "on" : ""}" ${attr}>${t}</button>`).join("")}</div>`;
   ctl.innerHTML = `
     <span class="lbl">Цель</span>${seg([["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([v, t]) => [v, t, `data-ctl='${JSON.stringify({ goal: v, tab: v })}'`]), state.tab)}
-    <span class="lbl">Этап</span>${seg(PLAN[state.tab].map((st, i) => [i, `${i + 1}`, `title="${st.name}" data-ctl='${JSON.stringify({ planStage: { ...state.planStage, [state.tab]: i } })}'`]), planStageIndex(state.tab, state))}
     <span class="lbl">Продажа</span>${seg([[false, "До", `data-ctl='{"sold":false}'`], [true, "После", `data-ctl='{"sold":true}'`]], !!state.sold)}
     <span class="lbl">Оценка</span>${seg([["sell", "Продать"], ["ltr", "Надолго"], ["str", "Посуточно"]].map(([v, t]) => [v, t, `data-ctl='{"imvGoal":"${v}"}'`]), state.imvGoal)}
     <span class="lbl">Данные</span>${seg([["ok", "Есть"], ["loading", "Загрузка"], ["approx", "Примерно"], ["noarea", "Нет площади"], ["nosimilar", "Нет похожих"], ["nosimilar-ks", "Нет похожих + агент"], ["error", "Ошибка"]].map(([v, t]) => [v, t, `data-ctl='{"imvData":"${v}"}'`]), state.imvData)}
@@ -406,40 +370,33 @@ document.addEventListener("click", (e) => {
     if (ps) { planProg = Date.now(); ps.scrollTo({ left: planFirstOpen(ps), behavior: "smooth" }); }
     return;
   }
-  const pl = e.target.closest("[data-plan]");
-  const plScroll = pl && pl.closest(".phone") ? pl.dataset.scroll : "";
-  if (pl && pl.closest(".phone")) {
-    // Шаг плана выполнен при нажатии на его блок; «Перейти к следующему этапу» меняет наполнение экрана
-    const [goal, si] = pl.dataset.plan.split(":");
-    if (pl.hasAttribute("data-next")) { planStageMove(goal, +si, 1); return; }
-    if (pl.hasAttribute("data-pending")) { /* шаг ещё не выполнен: нажатие ведёт в незавершённую часть */ }
-    else if (!state.planDone.includes(pl.dataset.plan)) {
-      state = { ...state, planDone: [...state.planDone, pl.dataset.plan] }; save();
-      const bar = document.querySelector(".phone .plan-steps"), left = bar ? bar.scrollLeft : 0;
-      render(true);
-      // Выполненный шаг сразу перелистывается на следующий невыполненный (если пользователь сам не листал)
-      const ps = document.querySelector(".phone .plan-steps");
-      if (ps && !planUser) { planProg = Date.now(); ps.scrollLeft = left; ps.scrollTo({ left: planFirstOpen(ps), behavior: "smooth" }); }
-    }
-  }
-  // Шаг плана, чей блок лежит на главной (не шторка и не отдельный экран): подскролливаем к блоку
-  if (plScroll) {
-    const scr = document.querySelector(".phone .screen"), blk = scr && scr.querySelector(`[data-block="${plScroll}"]`);
-    if (blk) {
-      let y = 0, n = blk; while (n && n !== scr) { y += n.offsetTop; n = n.offsetParent; }
-      if (n !== scr) y -= scr.offsetTop;
-      scr.scrollTo({ top: Math.max(0, y - 12), behavior: "smooth" });
-    }
+  const plan = e.target.closest(".phone [data-plan]");
+  if (plan) {
+    const [goal, index] = plan.dataset.plan.split(":");
+    followPlan(goal, Number(index));
     return;
   }
   const el = e.target.closest("[data-go],[data-toast],[data-set]");
   if (!el || !el.closest(".phone")) return;
+  if (el.dataset.go === "bk-booked" && state.tab === "buy") {
+    completePlanStep("buy", 7);
+    set({ buyStatus: "book" }, false);
+  }
+  if (el.dataset.go === "ks-form") {
+    if (!el.dataset.set?.includes('"ksFor"')) set({ ksFor: state.tab === "buy" ? "buy" : "sell", ksOnboarding: false }, false);
+  }
+  if (el.dataset.go?.startsWith("ob-") && currentId === "ob-filters" && !el.dataset.set?.includes("geoFromFilters")) set({ geoFromFilters: false }, false);
+  if (el.dataset.go === "ob-filters" && currentId !== "ob-district-picker" && currentId !== "ob-region-picker") set({ geoFromFilters: false }, false);
+  if (el.dataset.go?.startsWith("chk-") && el.getAttribute("aria-label") === "Отправить запрос на проверку" && state.tab === "buy") completePlanStep("buy", 5);
   if (el.dataset.set) {
     const patch = JSON.parse(el.dataset.set);
     // data-soft: меняется только содержимое экрана ниже, без перерисовки всего экрана (цель в онбординге)
-    if (el.hasAttribute("data-soft")) { set(patch, false); softRender(); } else set(patch);
+    if (el.hasAttribute("data-soft")) { set(patch, false); softRender(); }
+    else if (currentId === "home" && patch.tab && patch.tab !== state.tab) { set(patch, false); planUser = false; render(); }
+    else set(patch);
   }
   if (el.dataset.toast) toast(el.dataset.toast);
+  if (el.dataset.go === "home" && currentId === "sell-deal" && state.sold) completePlanStep("sell", 7);
   if (el.dataset.go) { if (state.sheet) { state.sheet = ""; save(); } go(el.dataset.go); }
 });
 
@@ -501,6 +458,8 @@ document.addEventListener("input", (e) => {
   const lab = e.target.closest(".phone .input");
   if (lab) lab.classList.toggle("empty", !e.target.value);
   if (e.target.matches("[data-suggest]")) suggest(e.target);
+  const key = e.target.dataset.quizValue;
+  if (key && e.target.closest(".phone")) set({ [key]: e.target.value }, false);
 });
 
 // Подсказки адреса при наборе (тестовые адреса, без сервера)
@@ -524,7 +483,7 @@ document.addEventListener("mousedown", (e) => {
   if (!b) return;
   e.preventDefault();
   const inp = b.closest(".addr-field").querySelector("input");
-  inp.value = b.dataset.pick; inp.closest(".input").classList.remove("empty");
+  inp.value = b.dataset.pick; inp.dispatchEvent(new Event("input", { bubbles: true }));
   b.parentElement.hidden = true;
 });
 document.addEventListener("focusout", (e) => {

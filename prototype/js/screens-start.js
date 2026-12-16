@@ -82,6 +82,7 @@ screen("add-address", {
     // Открыт из оценки (чипсы или «+» в шторке точности) — данные жилья те же, что в чипсах;
     // не заполненный в этом состоянии точности параметр остаётся пустым
     const edit = !!s.addrEdit;
+    const fromHome = s.addressFromHome && s.onboarded;
     const miss = edit ? (ACC_MISSING[s.acc] || []) : [];
     const fields = [["Квартира", PROPERTY.kind], ["Ремонт", PROPERTY.repair, "Ремонт"], ["Кол-во комнат", PROPERTY.rooms], ["Площадь", PROPERTY.areaValue], ["Этажей в*доме", PROPERTY.floors], ["Этаж", PROPERTY.floor]];
     return `<div class="aa">
@@ -97,7 +98,7 @@ screen("add-address", {
         }).join("")}
       </div>
       <div class="aa-more m20"><i class="ring"></i>${nb("Больше данных*— точнее оценка жилья")}</div>
-      <button class="btn primary" ${edit ? `data-set='{"addrEdit":false}' data-go="home"` : `data-go="ob-goal"`}>${edit ? "Сохранить" : "Подтвердить"}</button>
+      <button class="btn primary" ${edit || fromHome ? `data-set='{"addrEdit":false,"addressFromHome":false,"hasAddress":true}' data-go="home"` : `data-set='{"hasAddress":true}' data-go="ob-goal"`}>${edit ? "Сохранить" : "Подтвердить"}</button>
       <p class="aa-legal">${nb("Нажимая кнопку, я*соглашаюсь")} <a href="#" data-toast="Условия — в разработке">${nb("с*условиями")}</a></p>
     </div>
     ${UI.homeIndicator()}

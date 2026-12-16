@@ -635,3 +635,37 @@
 .chk-lst .lst-price .fav { right: 0; }
 .chk-lst .lst-metro { justify-content: flex-start; }
 .chk-lst .m20 { font-size: 13px; line-height: 18px; }
+
+/* Состояния главной и действия плана. */
+.segments { border: 1px solid #ffffff44; padding: 3px; }
+.segments .seg-ind { width: calc((100% - var(--segment-gaps, 10px)) / var(--tabs, 3)); }
+.plan-steps { overscroll-behavior-x: contain; user-select: none; }
+.plan-steps.dragging { scroll-snap-type: none; }
+.plan-steps.dragging button { cursor: grabbing; }
+[data-home-block] { scroll-margin-block-start: 54px; }
+.home-actions { padding-bottom: 44px; }
+.home-actions > .ai-btn { margin-top: 40px; }
+.own-address-cost, .zhku { padding-top: 10px; }
+.own-address-cost { text-align: center; }
+.own-address-cost img { width: 100%; margin: 18px 0 24px; filter: blur(7px); }
+.own-address-about p { margin: 8px 0 16px; }
+.buy-filters { margin-top: 12px; }
+.buy-listings { margin-top: 16px; gap: 6px; scroll-snap-type: x mandatory; scroll-padding-inline-start: 10px; }
+.buy-listing { flex: 0 0 355px; scroll-snap-align: start; }
+.buy-listing-image { position: relative; display: block; width: 100%; height: 270px; overflow: hidden; border-radius: 32px; }
+.buy-listing-image > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.buy-listing-image .badge { position: absolute; top: 16px; left: 16px; }
+.buy-listing-summary { position: relative; text-align: center; margin: 16px 6px; padding-inline: 25px; }
+.buy-listing-summary .lst-metro { justify-content: center; }
+.buy-listing-summary .fav { position: absolute; right: 12px; top: 0; width: 28px; height: 28px; }
+.buy-listing-summary .fav img { width: 24px; height: 24px; }
+.buy-listing-actions { display: grid; gap: 6px; padding-inline: 6px; }
+.viewing-review { background: #141414; color: #fff; border-radius: 28px; padding: 12px; margin: -30px 16px 40px; display: flex; align-items: center; gap: 8px; }
+.viewing-review > img { width: 38px; height: 38px; object-fit: cover; border-radius: 10px; }
+.viewing-review > div { flex: 1; }
+.viewing-review .btn { flex: none; width: auto; min-width: 36px; height: 36px; padding: 0 6px; }
+.viewing-review button img { width: 14px; height: 14px; filter: brightness(0); }
+.viewing-review [data-viewing-review="bad"] img { transform: rotate(180deg); }
+.plan-route { display: grid; gap: 16px; padding-top: 24px; }
+.plan-route-card { padding: 16px; }
+.buy-deal-actions > .h50 { margin: 12px 0; }

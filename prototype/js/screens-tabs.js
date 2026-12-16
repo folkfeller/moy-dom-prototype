@@ -32,27 +32,97 @@ function movingHelp(s) {
 }
 
 // ---------- Купить ----------
-function buyOpps(s) {
-  return `<section class="col block">
-      <div class="h25">Ваши возможности</div>
-      ${s.quizDone ? `      <div class="chips scroll" style="margin-top:12px">
-        <button class="chip ico-chip" data-go="ob-buy-terms" aria-label="Изменить условия"><img src="${A("sparkle.svg")}" alt=""></button>
-        <button class="chip" data-go="ob-stage">Вторичка <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
-        <button class="chip" data-go="ob-buy-terms">25,4—26,8 млн ₽ <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
-        <button class="chip" data-go="ob-district">Фрунзенский <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
-      </div>`  : ""}
-      ${UI.feed(`<div class="hscroll compensate lst-scroll" style="margin-top:16px">
-        ${listingCard({ img: "listing-1.jpg", price: "25 890 000 ₽", badge: "В вашем бюджете", go: "bk-card" })}
-        ${listingCard({ img: "listing-2.jpg", price: "26 400 000 ₽", params: "3-к. квартира, 98*м², 7/12*эт.", metro: "Купчино", badge: "В вашем бюджете", go: "serp-sec" })}
-      </div>`, { wide: true, empty: ["В*этой категории нет ничего лучше", "Ещё ищем варианты, которые не*уступают вашему жилью по*комфорту"], error: "Не*удалось загрузить варианты" })}
-      <button class="btn" style="margin-top:16px" data-go="chk-ur-nomer">Проверить это жильё</button>
-      <div class="card ks-banner" data-go="ks-form">
-        <p class="m20">${nb("Доверить поиск «Комфортной*сделке»")}</p>
-        <p class="s20 sec">Найдём подходящее вам жильё <span style="white-space:nowrap">за 1—3 месяца</span></p>
-        <img src="${A("k-badge.png")}" alt="">
-      </div>
-    </section>`;
+const BUY_LISTINGS = [
+  { id: "1", img: "listing-1.jpg", price: "25 890 000 ₽", firstPrice: "23 890 000 ₽", params: "4-к. квартира, 406,3*м², 4/6*эт.", metro: "Домодедовская", district: "Фрунзенский", amount: 25_890_000, rooms: "4 и больше" },
+  { id: "2", img: "listing-2.jpg", price: "26 400 000 ₽", params: "3-к. квартира, 98*м², 7/12*эт.", metro: "Купчино", district: "Московский", amount: 26_400_000, rooms: "3" },
+  { id: "3", img: "listing-3.jpg", price: "24 990 000 ₽", params: "2-к. квартира, 69*м², 3/7*эт.", metro: "Московская", district: "Красногвардейский", amount: 24_990_000, rooms: "2" },
+];
+const BUY_CATEGORIES = [["new", "Новостройки"], ["sec", "Вторичка"], ["country", "Загородка"]];
+
+function buyCategory(s) {
+  const manual = s.manualFilters?.market;
+  return (s.quizDone && manual && manual !== "all" ? manual : s.buyCategory) || (s.quizDone ? quizIsCountry(s) ? "country" : "sec" : "new");
 }
+
+function buyListing(s, listing) {
+  const fav = (s.buyFavorites || []).includes(listing.id);
+  const card = buyCategory(s) === "new" ? "card-new" : "card-sec";
+  return `<article class="buy-listing">
+    <button class="buy-listing-image" data-go="${card}" aria-label="Открыть объявление">
+      <img src="${A(listing.img)}" alt="">
+      ${s.quizDone ? '<span class="badge green">В вашем бюджете</span>' : ""}
+    </button>
+    <div class="buy-listing-summary">
+      <div class="h25">${nb((!s.quizDone && listing.firstPrice) || listing.price)}</div>
+      <div class="m20">${nb(listing.params)}</div>
+      <div class="m20 sec lst-metro"><i></i>${listing.metro}</div>
+      <button class="fav ${fav ? "on" : ""}" data-favorite="${listing.id}" aria-pressed="${fav}" aria-label="${fav ? "Убрать из избранного" : "Добавить в избранное"}"><img src="${A(fav ? "heart-on.svg" : "heart.svg")}" alt=""></button>
+    </div>
+    <div class="col buy-listing-actions">
+      <button class="btn primary" data-go="bk-card">Забронировать</button>
+      <button class="btn" data-go="chk-ur-nomer">Проверить это жильё</button>
+      ${s.buyOppFilter === "favorites" ? '<button class="btn" data-arrange-viewing>Договориться о просмотре</button>' : ""}
+    </div>
+  </article>`;
+}
+
+function buyOpps(s) {
+  const category = buyCategory(s);
+  const favorites = s.buyOppFilter === "favorites";
+  const current = BUY_CATEGORIES.find(([id]) => id === category)?.[1];
+  const district = quizLocations(s)[0] || "Район";
+  const ordered = category === "sec" ? BUY_LISTINGS : category === "country" ? [BUY_LISTINGS[2], ...BUY_LISTINGS.slice(0, 2)] : BUY_LISTINGS;
+  const filters = s.manualFilters || {};
+  const min = parseQuizNumber(filters.priceMin);
+  const max = parseQuizNumber(filters.priceMax);
+  const matches = (item) => (!min || item.amount >= min) && (!max || item.amount <= max)
+    && (!filters.rooms || filters.rooms === "Любое" || filters.rooms === item.rooms)
+    && (!s.quizDone || quizIsCountry(s) || quizLocations(s).includes(item.district));
+  const items = favorites ? ordered.filter(item => s.buyFavorites?.includes(item.id)) : ordered.filter(matches);
+  const budget = min || max
+    ? [min ? `От ${countFormat.format(min)} ₽` : "", max ? `До ${countFormat.format(max)} ₽` : ""].filter(Boolean).join(" · ")
+    : "25,4—26,8 млн ₽";
+  const heart = `<button class="chip ico-chip ${favorites ? "on" : ""}" data-buy-favorites aria-label="Избранное" aria-pressed="${favorites}"><img src="${A(favorites ? "heart-on.svg" : "heart.svg")}" alt=""></button>`;
+  return `<section class="col block buy-opportunities">
+    <div class="h25">${s.quizDone ? "Ваши возможности" : "Присмотреть новое жильё"}</div>
+    <div class="chips scroll buy-filters">${heart}
+      ${s.quizDone ? `
+        <button class="chip" data-buy-quiz="ob-life">${current} <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
+        <button class="chip" data-buy-quiz="ob-buy-terms">${budget} <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
+        <button class="chip" data-buy-quiz="ob-district">${district} <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
+      ` : BUY_CATEGORIES.map(([id, label]) => `<button class="chip ${!favorites && category === id ? "on" : ""}" data-buy-category="${id}">${label}</button>`).join("")}
+    </div>
+    ${items.length ? UI.feed(`<div class="hscroll compensate buy-listings">${items.map(item => buyListing(s, item)).join("")}</div>`, { wide: true }) : `
+      <div class="feed-msg"><p class="h40">${favorites ? "В избранном пока пусто" : "Нет подходящих объявлений"}</p><p class="m20">${favorites ? "Отметьте жильё, которое хотите посмотреть." : "Попробуйте изменить район или цену."}</p>
+        ${favorites ? '<button class="btn m" data-buy-favorites>Вернуться к рекомендациям</button>' : '<button class="btn m" data-buy-quiz="ob-filters">Изменить фильтры</button>'}</div>`}
+  </section>`;
+}
+
+document.addEventListener("click", (event) => {
+  const el = event.target.closest(".phone [data-buy-favorites], .phone [data-buy-category], .phone [data-favorite], .phone [data-arrange-viewing], .phone [data-buy-quiz]");
+  if (!el) return;
+  if (el.hasAttribute("data-buy-favorites")) {
+    set({ buyOppFilter: state.buyOppFilter === "favorites" ? "recommendations" : "favorites" });
+  } else if (el.dataset.buyCategory) {
+    set({ buyCategory: el.dataset.buyCategory, buyOppFilter: "recommendations" });
+  } else if (el.dataset.favorite) {
+    const listing = el.dataset.favorite;
+    const favorites = state.buyFavorites || [];
+    const selected = !favorites.includes(listing);
+    if (selected) completePlanStep("buy", 4);
+    const left = el.closest(".buy-listings").scrollLeft;
+    set({ buyFavorites: selected ? [...favorites, listing] : favorites.filter(key => key !== listing) });
+    const listings = document.querySelector(".phone .buy-listings");
+    if (listings) listings.scrollLeft = left;
+  } else if (el.hasAttribute("data-arrange-viewing")) {
+    completePlanStep("buy", 4);
+    set({ buyViewing: true, buyViewingReview: "" });
+    toast("Просмотр запланирован");
+  } else {
+    set({ goal: "buy" }, false);
+    go(el.dataset.buyQuiz);
+  }
+});
 
 function buyMortgage() {
   return `<section class="col block mort">
@@ -60,13 +130,13 @@ function buyMortgage() {
       <div class="mort-sub m20">12 предложений от банков<img src="${A("banks.png")}" alt=""></div>
       <div class="hscroll" style="margin-top:12px">
         ${[["Семейная программа", "6,0%", "42 434 ₽"], ["Военная", "6,0%", "42 434 ₽"], ["Стандартная", "14,2%", "98 120 ₽"]].map(([t, r, inc]) => `
-        <button class="card mort-card" data-toast="Ипотечная программа — экран в разработке">
+        <button class="card mort-card" data-go="buy-mortgage-approval">
           <span class="h50 mc-t">${t}<span class="arrow-dot sm"><img src="${A("arrow-right-white.svg")}" alt=""></span></span>
           <span class="s20 sec">Подходит жильё до</span><span class="h40">7 300 000 ₽</span>
           <span class="mc-row"><span><span class="s20 sec">Ставка от</span><span class="m20">${r}</span></span><span><span class="s20 sec">Доход от</span><span class="m20">${inc}</span></span></span>
         </button>`).join("")}
       </div>
-      <button class="btn primary" style="margin-top:20px" data-toast="Заявка на ипотеку — экран в разработке">Одобрить через Авито за 15 минут</button>
+      <button class="btn" style="margin-top:20px" data-go="mort-preapproval">Проверить, дадут ли ипотеку</button>
     </section>`;
 }
 
@@ -81,14 +151,6 @@ function buyPhoto(s = {}) {
   return `<section class="col block photo-search" style="position:relative;height:424px;padding-top:0;padding-bottom:0">
       <img src="${A(`ps/block${k}.jpg`)}" style="display:block;width:343px;height:424px" alt="Поиск по фото">
       ${zones.map(([x, y, w, h, go, label]) => `<button class="entry-hot" style="left:${16 + x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:24px;animation:none" data-go="${go}" aria-label="${label}"></button>`).join("")}
-    </section>`;
-}
-
-// Блок «Оценить бюджет»: сумма не хватает (карточка IMV из макета «Покупаю»)
-function buyBudget() {
-  return `<section class="col block" style="position:relative;height:420px;padding-top:0;padding-bottom:0">
-      <img src="${A("bk2/imv-budget.jpg")}" style="display:block;width:343px;height:420px" alt="Вашей суммы не хватает">
-      <button class="entry-hot" style="left:16px;top:328px;width:343px;height:52px;border-radius:18px;animation:none" data-go="mort-offers" aria-label="Добавить ипотеку"></button>
     </section>`;
 }
 
@@ -135,7 +197,7 @@ function ownZhku(s = {}) {
       <div class="legend">
         ${legendRow("#02d15c", "ЖКУ общедомовое", "8 230 ₽")}${legendRow("#965eeb", "ЖКУ по счётчикам", "~ 6 500 ₽")}${m ? legendRow("#ff4053", "Платёж по ипотеке под 16%", "15 000 ₽") : ""}${legendRow("#00aaff", "Налог на имущество", "270 ₽")}
       </div>
-      <button class="btn primary" style="margin-top:28px" data-go="zhkh-pay">Оплатить ЖКХ со скидкой 5%</button>
+      <button class="btn primary" style="margin-top:28px" data-go="zhkh-pay">Оплатить ЖКХ</button>
       ${m ? `<button class="btn" style="margin-top:8px" data-go="mort-refi">Снизить процент по ипотеке</button>`
           : `<button class="btn" style="margin-top:8px" data-go="mort-add"><img src="${A("add.svg")}" style="width:13px;height:20px" alt="">Добавить платёж по ипотеке</button>`}
     </section>`;
@@ -149,11 +211,28 @@ function ownCases(s = {}) {
           ? `<button class="card sc-tall" data-toast="Полис активен" style="padding:0;overflow:hidden"><img src="${A("ns/oa.jpg")}" style="position:static;width:174px;height:240px;display:block" alt="Страховка активна"></button>`
           : `<button class="card sc-tall" data-go="ins-pick"><span class="m20">${nb("Страховка с*покрытием БПЛА, дешевле банков")}</span><span class="badge" style="background:#ff4053;color:#fff;margin-top:8px">−15%</span><img src="${A("sc-umbrella.png")}" alt=""></button>`}
         <div class="sc-col">
-          <button class="card sc-small" data-go="zhkh-pay"><span class="m20">Оплатить ЖКХ</span><img src="${A("sc-gauge.png")}" alt=""></button>
+          <button class="card sc-small" data-toast="Нанять мастера — экран в разработке"><span class="m20">Нанять мастера</span><img src="${A("sc-roller.png")}" alt=""></button>
           <button class="card sc-small" data-toast="Уборка — экран в разработке"><span class="m20">Сделать уборку</span><img src="${A("sc-spray.png")}" alt=""></button>
         </div>
       </div>
     </section>`;
+}
+
+function repairPayment() {
+  return `<button class="promo compensate" data-toast="Рассрочка — экран в разработке">
+    <span class="th"><img src="${A("remont-after.jpg")}" alt=""></span>
+    <span class="t"><span class="h50">В рассрочку <span style="color:#ff4053">0%</span></span><span class="s20">${nb("По смете или на*вашу сумму")}</span></span>
+    <span class="arrow-dot lg"><img src="${A("arrow-right-white.svg")}" alt=""></span>
+  </button>`;
+}
+
+function ownAddressPrompt(about = false) {
+  const button = `<button class="btn${about ? "" : " primary"}" data-set='{"addressFromHome":true,"addrEdit":false}' data-go="add-address">Указать адрес</button>`;
+  return about ? `<section class="col block own-address-about">
+    <h2 class="h25">${nb("Узнать больше о*доме и*всё, что рядом")}</h2>
+    <p class="m20">${nb("Сможете увидеть отзывы, параметры дома и*данные управляющей компании.")}</p>${button}</section>`
+    : `<section class="col block own-address-cost"><h2 class="h25">Укажите адрес</h2><p class="m20">Откроется стоимость содержания</p>
+      <img src="${A("donut-zhku-nomort.png")}" alt="">${button}</section>`;
 }
 
 function ownRepair() {
@@ -165,11 +244,7 @@ function ownRepair() {
         <div class="shade"></div><i class="split"></i>
         <span class="btn"><img src="${A("add.svg")}" style="width:13px;height:20px" alt="">Добавить фото</span>
       </div>
-      <button class="promo compensate" data-toast="Рассрочка — экран в разработке">
-        <span class="th"><img src="${A("remont-after.jpg")}" alt=""></span>
-        <span class="t"><span class="h50">В рассрочку <span style="color:#ff4053">0%</span></span><span class="s20">${nb("По смете или на*вашу сумму")}</span></span>
-        <span class="arrow-dot lg"><img src="${A("arrow-right-white.svg")}" alt=""></span>
-      </button>
+      ${repairPayment()}
       <div style="margin-top:12px">
         ${UI.listItem({ title: "Добавить больше растений", sub: "788 объявлений", imgs: ["st-a.jpg", "st-b.jpg", "st-c.jpg"] })}
         ${UI.listItem({ title: "Уютное освещение", sub: "788 объявлений", imgs: ["st-a.jpg", "st-b.jpg", "st-e.jpg"] })}
