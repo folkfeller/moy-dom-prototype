@@ -65,12 +65,32 @@ bkStatic("bk-sent", "Заявка отправлена", BK, "bk/b4.jpg", [
   [...BK_BACK, "back", "Назад"], [16, 535, 343, 146, "bk-ok", "Застройщик подтвердил заявку"]]);
 bkStatic("bk-ok", "Заявка подтверждена", BK, "bk/b5.jpg", [
   [...BK_BACK, "back", "Назад"], [40, 657, 295, 52, "bk-pay", "Оплатить 100 000 ₽"]]);
-// Оплата брони: кадр макета 405×807, масштабируем до ширины экрана
+// «Оплата брони» (15101:153100) — вёрстка кодом. В макете кадр — вставленная картинка,
+// поэтому логотипы способов оплаты вырезаны из неё (экспорта отдельных иконок нет).
+const PAY = [
+  ["sbp", "СБП", "Оплата в приложении вашего банка", true],
+  ["sber", "Сбербанк", "Если пользуетесь приложением банка"],
+  ["tbank", "Т-Банк", "Если пользуетесь приложением банка"],
+  ["card", "Новая карта", "Visa, Mastercard, МИР"],
+];
 screen("bk-pay", {
   title: "Оплата брони", group: BK, noInd: true,
-  html: () => `<div class="entry" style="height:812px;background:#fff"><div style="position:absolute;left:0;top:0;width:405px;height:807px;transform:scale(${(375 / 405).toFixed(4)});transform-origin:0 0">
-    <img src="${A("bk/b6.jpg")}" alt="Оплата брони" style="width:405px;height:807px;display:block">
-    ${zones([[8, 8, 44, 40, "bk-ok", "Закрыть"], [10, 739, 385, 52, "bk-booked", "Перейти к оплате 100 000 ₽"]])}</div></div>`,
+  html: (s) => {
+    const sel = Number.isInteger(s.bkPay) ? s.bkPay : 0;
+    return `<div class="bkp">
+      <div class="bkp-top">${UI.statusBar()}${UI.navBar({ title: "Оплата брони", left: UI.closeBtn(false, "bk-ok") })}</div>
+      <div class="bkp-body">
+        <h1 class="h25 bkp-h">Оплата брони 100&nbsp;000&nbsp;₽</h1>
+        <div class="bkp-list">${PAY.map(([k, t, d, hint], i) => `<button class="bkp-row" data-set='{"bkPay":${i}}'>
+          <img class="bkp-ic" src="${A("bk3/pay-" + k + ".png")}" alt="">
+          <span class="bkp-tx"><span class="m20">${t}${hint ? ` <b class="bkp-hint">удобно</b>` : ""}</span><span class="s20 sec">${d}</span></span>
+          <i class="bkp-radio ${i === sel ? "on" : ""}"></i></button>`).join("")}</div>
+        <p class="s20 sec bkp-note">Интернет-платежи на Авито защищены сертификатом SSL и протоколом 3D Secure. <u>Политика конфиденциальности</u></p>
+        <p class="s20 sec bkp-note">Бронирование №2780840795735037301</p>
+      </div>
+      <div class="bkp-bar"><button class="btn primary dark" data-go="bk-booked">Перейти к оплате&nbsp; 100&nbsp;000&nbsp;₽</button></div>
+    </div>`;
+  },
 });
 bkStatic("bk-booked", "Забронировано", BK, "bk/b7.jpg", [
   [...BK_BACK, "back", "Назад"], [16, 655, 343, 52, "bk-card", "Отменить бронь"]]);
