@@ -31,8 +31,48 @@ function bkScroll(id, title, group, name, topH, botH, { top = [], mid = [], bot 
 const BK = "Бронирование";
 bkStatic("bk-card", "Карточка новостройки", BK, "bk/b1.jpg", [
   [...BK_BACK, "back", "Назад"], [16, 535, 343, 52, "bk-period", "Забронировать"]]);
-bkStatic("bk-period", "Выбрать период", BK, "bk/b2.jpg", [
-  [...BK_BACK, "back", "Назад"], [193, 720, 170, 52, "bk-confirm", "К подтверждению"]]);
+// Период брони: дни считаем от 1 июня 2026 (1–30 — июнь, 31–61 — июль); по умолчанию 10–30 июня, как в макете
+const BK_MON = [["Июнь", 30, 0], ["Июль", 31, 2]]; // название, дней, сдвиг первой даты от понедельника
+const BK_PRICE = 5025;
+const bkRange = (s) => {
+  const r = s.bkRange || { a: 10, b: 30 };
+  const d = (n) => (n <= 30 ? [n, "июня"] : [n - 30, "июля"]);
+  const [da, ma] = d(r.a);
+  const days = r.b ? r.b - r.a : 0;
+  const label = !r.b ? `С ${da} ${ma}, выберите дату выезда` : ma === d(r.b)[1] ? `${da} — ${d(r.b)[0]} ${ma}, ${days} ${bkDays(days)}` : `${da} ${ma} — ${d(r.b)[0]} ${d(r.b)[1]}, ${days} ${bkDays(days)}`;
+  const price = r.b ? (days * BK_PRICE).toLocaleString("ru-RU").replace(/\s/g, "\u00a0") + "\u00a0₽" : "—";
+  return { ...r, label, price, ok: !!r.b };
+};
+const bkDays = (n) => (n % 10 === 1 && n % 100 !== 11 ? "день" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "дня" : "дней");
+// «Выбрать период» (15101:152972) — вёрстка кодом: два нажатия — начало и конец периода
+screen("bk-period", {
+  title: "Выбрать период", group: BK, noInd: true,
+  html: (s) => {
+    const r = bkRange(s);
+    let off = 0;
+    const months = BK_MON.map(([name, n, shift], mi) => {
+      const start = mi === 0 ? 0 : 30;
+      const cells = Array(shift).fill('<i class="bkd-e"></i>');
+      for (let d = 1; d <= n; d++) {
+        const g = start + d, wk = (shift + d - 1) % 7 >= 5;
+        const inR = r.b ? g >= r.a && g <= r.b : g === r.a;
+        const edge = g === r.a || g === r.b;
+        const patch = r.b || g <= r.a ? { bkRange: { a: g, b: 0 } } : { bkRange: { a: r.a, b: g } };
+        cells.push(`<button class="bkd ${wk ? "we" : ""} ${inR ? "in" : ""} ${edge ? "edge" : ""} ${(shift + d - 1) % 7 === 0 || g === r.a || d === 1 ? "l" : ""} ${(shift + d - 1) % 7 === 6 || g === r.b || d === n || !r.b ? "r" : ""}" data-set='${JSON.stringify(patch)}'>${d}</button>`);
+      }
+      return `<section class="bk-mon"><h2 class="h25">${name} <span class="m20">2026</span></h2><div class="bk-grid">${cells.join("")}</div></section>`;
+    }).join("");
+    return `<div class="bkc bkpd">
+      <div class="bkc-top">${UI.statusBar()}${UI.navBar({ title: "Выбрать период" })}</div>
+      <div class="bkc-body">
+        <div class="bkc-info"><b class="h50">Как это работает?</b><img src="${A("bk3/info.svg")}" alt="" width="20" height="20"></div>
+        <div class="bk-wd">${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((w, i) => `<span class="${i > 4 ? "we" : ""}">${w}</span>`).join("")}</div>
+        ${months}
+      </div>
+      <div class="bkc-bar"><div><b class="h40">${r.price}</b><span class="m20">${r.label}</span></div><button class="btn violet" ${r.ok ? 'data-go="bk-confirm"' : "disabled"}>К подтверждению</button></div>
+    </div>`;
+  },
+});
 // «Подтверждение брони» (15101:152701) — вёрстка кодом; поля редактируемые, даты — из выбора периода
 screen("bk-confirm", {
   title: "Подтверждение брони", group: BK, noInd: true,
@@ -49,7 +89,7 @@ screen("bk-confirm", {
           <span><b class="h50">3-к. квартира, 95,8 м², 18/18 эт.</b><span class="s20">ЖК Метрополия, Setle Group</span><span class="s20">Полюстровский пр-т, 75</span></span>
         </div>
         <h2 class="h25">Даты</h2>
-        <button class="select" data-go="bk-period"><span>10 — 30 мая, 20 дней</span><img src="${A("bk3/chev.svg")}" alt="" width="12" height="20"></button>
+        <button class="select" data-go="bk-period"><span>${bkRange(s).label}</span><img src="${A("bk3/chev.svg")}" alt="" width="12" height="20"></button>
         <h2 class="h25" style="margin-top:28px">Ваши контакты</h2>
         <p class="m20" style="margin-top:-8px">Застройщик позвонит для подтверждения</p>
         ${fld("name", "Имя", "text")}${fld("phone", "Телефон", "tel")}${fld("mail", "Почта", "email")}
@@ -57,7 +97,7 @@ screen("bk-confirm", {
         <div class="bkc-gar">${gar.map(([img, tt, wide]) => `<div class="bkc-g ${wide ? "wide" : ""}"><img class="gi" src="${A(img)}" alt=""><img class="gh" src="${A("bk3/help.svg")}" alt=""><span class="m20">${tt}</span></div>`).join("")}</div>
         <a class="bkc-pp s20">Политика конфиденциальности</a>
       </div>
-      <div class="bkc-bar"><div><b class="h40">100 500 ₽</b><span class="m20">10 — 30 мая, 20 дней</span></div><button class="btn violet" data-go="bk-sent">Отправить заявку</button></div>
+      <div class="bkc-bar"><div><b class="h40">${bkRange(s).price}</b><span class="m20">${bkRange(s).label}</span></div><button class="btn violet" data-go="bk-sent">Отправить заявку</button></div>
     </div>`;
   },
 });
@@ -112,3 +152,10 @@ document.addEventListener("click", (e) => {
   const inp = c.closest(".input")?.querySelector("input");
   if (inp) { inp.value = ""; inp.focus(); }
 });
+
+// «Выбрать период»: после выбора дня сохраняем положение прокрутки календаря
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".bkd")) return;
+  const y = e.target.closest(".bkc-body").scrollTop;
+  setTimeout(() => { const b = document.querySelector(".phone .bkpd .bkc-body"); if (b) b.scrollTop = y; });
+}, true);
