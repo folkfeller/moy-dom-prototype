@@ -678,3 +678,21 @@
 .bkp-note + .bkp-note { margin-top: 16px; }
 .bkp-bar { padding: 8px 10px 34px; }
 .btn.dark { background: #141414; color: #fff; }
+
+/* Бронирование: «Выбрать период» кодом */
+.bk-wd { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 15px; line-height: 20px; font-weight: 500; margin-top: 8px; }
+.bk-wd .we, .bkd.we { color: #757575; }
+.bk-mon { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.bk-mon .m20 { font-size: 14px; font-weight: 500; }
+.bk-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; }
+.bkd, .bkd-e { height: 36px; }
+.bkd { font-size: 15px; line-height: 20px; font-weight: 500; background: none; position: relative; z-index: 0; }
+.bkd { text-align: center; }
+.bkd.in::before { content: ""; position: absolute; inset: 0; background: #0a0a0a; z-index: -1; }
+.bkd.in.l::before { border-radius: 12px 0 0 12px; }
+.bkd.in.r::before { border-radius: 0 12px 12px 0; }
+.bkd.in.l.r::before { border-radius: 12px; }
+.bkd.in { color: #fff; }
+.bkd.in.edge::before { background: #000; }
+.bkc-bar > div .m20 { overflow: hidden; text-overflow: ellipsis; }
+.bkpd .bkc-body { padding-bottom: 130px; gap: 4px; }
