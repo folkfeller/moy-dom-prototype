@@ -204,6 +204,7 @@ body { background: #e9e7e4; }
 .badge { display: inline-flex; align-items: center; padding: 3px 8px 5px; border-radius: 48px; font-size: 13px; line-height: 16px; background: #fff; white-space: nowrap; }
 .badge.dark { background: var(--bg-inverse); color: #fff; }
 .badge.green { background: #02d15c; color: #fff; }
+.badge.blue { background: #0af; color: #fff; }
 
 .arrow-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--btn-primary); display: grid; place-items: center; flex: none; }
 .arrow-dot img { width: 14px; height: 20px; }

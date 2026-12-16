@@ -626,3 +626,12 @@
 .bk-mid::-webkit-scrollbar { display: none; }
 .bk-inner { position: relative; }
 .ai-btn { margin-top: 12px; }
+/* «Мои проверки»: компактные карточки избранного */
+.chk-lst .lst { width: 160px; }
+.chk-lst .lst-img { height: 160px; border-radius: 20px; }
+.chk-lst .lst-img .badge { left: 8px; top: 8px; padding: 3px 8px 5px; font-size: 13px; line-height: 16px; }
+.chk-lst .lst-info { text-align: left; padding: 10px 0 0; }
+.chk-lst .lst-price { justify-content: flex-start; font-size: 17px; line-height: 22px; }
+.chk-lst .lst-price .fav { right: 0; }
+.chk-lst .lst-metro { justify-content: flex-start; }
+.chk-lst .m20 { font-size: 13px; line-height: 18px; }
