@@ -804,3 +804,9 @@
 .ins-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #0a0a0a; border-top-color: transparent; animation: insspin 1s linear infinite; margin-bottom: 14px; }
 @keyframes insspin { to { transform: rotate(360deg); } }
 .ins-mid img { margin-bottom: 14px; }
+
+.ins-ci { width: 36px; height: 36px; border-radius: 12px; background: #f2f1f0; display: grid; place-items: center; flex: none; }
+.ins-hs { position: relative; flex: none; width: 56px; height: 56px; }
+.ins-hs > img:first-child { border-radius: 16px; }
+.ins-hb { position: absolute; right: -4px; bottom: -4px; border-radius: 50%; box-shadow: 0 0 0 2px #f2f1f0; }
+.ins-lg { object-fit: contain; }

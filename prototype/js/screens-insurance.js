@@ -25,11 +25,11 @@ const INSURERS = [
 ];
 const COVER = ["Стены, пол и перекрытия", "Отделка", "Мебель и техника", "Ущерб соседям"];
 const insCard = (it, sel) => {
-  const head = `<img class="ins-lg" src="${A("ins/" + it.k + ".png")}" alt=""><span class="ins-nm"><b class="h40">${it.n}</b><span class="m20">${sel ? `${nbs(it.price)} в год <s>${nbs(it.old)}</s>` : nbs(it.from)}</span></span><i class="ins-rd ${sel ? "on" : ""}"></i>`;
+  const head = `<img class="ins-lg" src="${A("ins/" + it.k + ".svg")}" alt=""><span class="ins-nm"><b class="h40">${it.n}</b><span class="m20">${sel ? `${nbs(it.price)} в год <s>${nbs(it.old)}</s>` : nbs(it.from)}</span></span><i class="ins-rd ${sel ? "on" : ""}"></i>`;
   if (!sel) return `<button class="ins-c" ${it.go ? `data-go="${it.go}"` : `data-toast="Тарифы РЕСО-Гарантии — в следующих версиях"`}>${head}</button>`;
   return `<div class="ins-c sel"><div class="ins-h">${head}</div>
     <div class="ins-tr"><span class="on">Оптимальная</span><span>Базовая</span><span>Расширенная</span></div>
-    ${COVER.map((c, i) => `<div class="ins-cv"><img src="${A("ins/cov" + i + ".png")}" alt="" width="36" height="36"><span><span class="m20">${c}</span><span class="s20 sec">${nbs(it.cov[i])}</span></span></div>`).join("")}
+    ${COVER.map((c, i) => `<div class="ins-cv"><span class="ins-ci"><img src="${A("ins/cov" + i + ".svg")}" alt="" width="20" height="20"></span><span><span class="m20">${c}</span><span class="s20 sec">${nbs(it.cov[i])}</span></span></div>`).join("")}
     <button class="btn primary dark" data-go="ins-pay">Оформить полис</button></div>`;
 };
 const insPick = (id, title, selK) => screen(id, {
@@ -37,7 +37,7 @@ const insPick = (id, title, selK) => screen(id, {
   html: () => `<div class="ins"><div class="ins-top">${UI.statusBar()}${UI.navBar({})}</div>
     <div class="ins-body"><h1 class="h25">Страховка жилья</h1><p class="m20 ins-ad">Санкт-Петербург, Проспект Славы, 51, кв. 84</p>
       <div class="ins-per"><span class="on">На год с Авито <b class="ins-b">−15%</b></span><span>На месяц</span></div>
-      <div class="ins-first ${selK === "alfa" ? "dk" : ""}"><div class="ins-fl"><img src="${A("ins/fire.png")}" alt="" width="13" height="15"> Чаще выбирают</div>${insCard(INSURERS[0], selK === "alfa")}</div>
+      <div class="ins-first ${selK === "alfa" ? "dk" : ""}"><div class="ins-fl">Чаще выбирают</div>${insCard(INSURERS[0], selK === "alfa")}</div>
       ${INSURERS.slice(1).map((it) => insCard(it, it.k === selK)).join("")}
     </div></div>`,
 });
@@ -50,8 +50,8 @@ screen("ins-pay", {
       <div class="m20 sec">Откуда</div>
       <button class="ins-row"><img src="${A("ins/wallet.png")}" alt="" width="48" height="48"><span><span class="m20">Кошелёк</span><span class="s20 sec">На балансе 100&nbsp;000&nbsp;₽</span></span><img class="ins-ch" src="${A("bk3/chev.svg")}" alt="" width="12" height="20"></button>
       <div class="m20 sec">Куда</div>
-      <div class="ins-row"><img src="${A("ins/house.png")}" alt="" width="56" height="56"><span><span class="m20">Санкт-Петербург, Проспект Славы, 51, кв.&nbsp;84</span><span class="s20 sec">Страхование ипотеки · до 20.01.2027</span></span></div>
-      <div class="ins-who"><img src="${A("ins/alfa.png")}" alt="" width="48" height="48"><b class="h25">АльфаСтрахование</b></div>
+      <div class="ins-row"><span class="ins-hs"><img src="${A("ins/house.png")}" alt="" width="56" height="56"><img class="ins-hb" src="${A("ins/house-ok.png")}" alt="" width="20" height="20"></span><span><span class="m20">Санкт-Петербург, Проспект Славы, 51, кв.&nbsp;84</span><span class="s20 sec">Страхование ипотеки · до 20.01.2027</span></span></div>
+      <div class="ins-who"><img src="${A("ins/alfa.svg")}" alt="" width="48" height="48"><b class="h25">АльфаСтрахование</b></div>
       <div class="ins-ln"><span>Стоимость страховки</span><i></i><span>5&nbsp;516&nbsp;₽ в год</span></div>
       <div class="ins-ln"><span>Стоимость жилья</span><i></i><span>29&nbsp;900&nbsp;000&nbsp;₽</span></div>
       <div class="ins-ln"><span>Срок</span><i></i><span>1 год</span></div>
