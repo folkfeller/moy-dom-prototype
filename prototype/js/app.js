@@ -12,7 +12,8 @@ const DEFAULT_STATE = {
   onboarded: false,
   tab: "sell",           // вкладка на главной
   sold: false,           // продажа уже прошла (контент после продажи)
-  sellMode: "ks",        // ks — Комфортная сделка, sam — самостоятельно
+  sellMode: "sam",       // ks — Комфортная сделка, sam — самостоятельно (по умолчанию)
+  sellStatus: "",        // "", "ad" — активное объявление, "ks" — под присмотром КС
   priceMode: 1,          // 0 быстрее, 1 по рынку, 2 дороже
   stage: null,
   life: [],
@@ -217,6 +218,8 @@ const VARIANTS = {
   home: [
     ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "" }],
     ["Высокая точность", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "accuracy" }],
+    ["Продать: активное объявление", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "", sellStatus: "ad", planStage: { sell: 2 } }],
+    ["Продать: под присмотром КС", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "", sellStatus: "ks", planStage: { sell: 2 } }],
     ["Главная: после продажи", { tab: "sell", sold: true, goal: "sell", onboarded: true, sheet: "" }],
     ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, quizDone: false, sheet: "" }],
     ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "" }],
