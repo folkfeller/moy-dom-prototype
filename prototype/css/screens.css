@@ -751,3 +751,48 @@
 .ai-cards { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 0 10px; }
 .ai-card { flex: none; width: 160px; display: flex; flex-direction: column; font-size: 15px; line-height: 20px; font-weight: 500; }
 .ai-card img { width: 160px; height: 160px; border-radius: 20px; object-fit: cover; margin-bottom: 8px; }
+
+/* Страхование жилья кодом */
+.ins { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; }
+.ins-body { flex: 1; overflow-y: auto; scrollbar-width: none; padding: 4px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
+.ins-ad { margin-top: -6px; font-size: 15px; }
+.ins-per { display: flex; gap: 8px; }
+.ins-per span { background: #f2f1f0; border-radius: 16px; padding: 14px 18px; font-size: 15px; line-height: 20px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
+.ins-per .on { box-shadow: inset 0 0 0 2px #141414; }
+.ins-b { background: #ff4053; color: #fff; border-radius: 12px; padding: 1px 6px; font-size: 13px; line-height: 18px; font-weight: 500; }
+.ins-first { border-radius: 24px; background: #ebe9e7; }
+.ins-first.dk { background: #0a0a0a; color: #fff; }
+.ins-fl { text-align: center; font-size: 13px; line-height: 18px; font-weight: 600; padding: 8px 0 7px; display: flex; justify-content: center; align-items: center; gap: 4px; }
+.ins-first .ins-c { margin: 0 2px 2px; width: calc(100% - 4px); }
+.ins-c { display: flex; align-items: center; gap: 12px; background: #fff; color: #0a0a0a; border-radius: 22px; padding: 20px 20px 20px 20px; text-align: left; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.ins-c.sel { flex-direction: column; align-items: stretch; box-shadow: inset 0 0 0 2px #141414; gap: 8px; }
+.ins-h { display: flex; align-items: center; gap: 12px; }
+.ins-lg { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+.ins-nm { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ins-nm .m20 { font-size: 14px; line-height: 18px; }
+.ins-nm s { color: #757575; text-decoration-color: #ff4053; }
+.ins-rd { width: 24px; height: 24px; border-radius: 50%; background: #e5e5e5; flex: none; position: relative; }
+.ins-rd.on { background: #141414; }
+.ins-rd.on::after { content: ""; position: absolute; left: 8px; top: 5px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ins-tr { display: flex; gap: 6px; overflow: hidden; margin: 4px 0; }
+.ins-tr span { background: #f2f1f0; border-radius: 12px; padding: 10px 14px; font-size: 14px; line-height: 18px; font-weight: 500; white-space: nowrap; }
+.ins-tr .on { box-shadow: inset 0 0 0 2px #141414; }
+.ins-cv { display: flex; align-items: center; gap: 10px; padding: 2px 0; }
+.ins-cv > span { display: flex; flex-direction: column; }
+.ins-cv .m20 { font-size: 15px; line-height: 20px; }
+.ins-cv .s20 { font-size: 15px; line-height: 20px; }
+.ins-c .btn { margin-top: 10px; }
+.ins-pb { gap: 8px; padding-bottom: 120px; }
+.ins-pb .m20.sec { font-size: 14px; margin-top: 6px; }
+.ins-row { display: flex; align-items: center; gap: 12px; background: #f2f1f0; border-radius: 24px; padding: 12px 16px 12px 12px; text-align: left; width: 100%; }
+.ins-row > span { flex: 1; display: flex; flex-direction: column; }
+.ins-row .m20 { font-size: 15px; line-height: 20px; }
+.ins-row .s20 { font-size: 14px; line-height: 18px; }
+.ins-who { display: flex; align-items: center; gap: 12px; margin: 14px 0 6px; }
+.ins-ln { display: flex; align-items: baseline; gap: 6px; font-size: 15px; line-height: 20px; font-weight: 500; padding: 6px 0; }
+.ins-ln i { flex: 1; border-bottom: 1px dotted #c8c8c8; }
+.ins-pb p.m20 { font-size: 15px; line-height: 22px; }
+.ins-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; width: 100%; padding-bottom: 60px; }
+.ins-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #0a0a0a; border-top-color: transparent; animation: insspin 1s linear infinite; margin-bottom: 14px; }
+@keyframes insspin { to { transform: rotate(360deg); } }
+.ins-mid img { margin-bottom: 14px; }
