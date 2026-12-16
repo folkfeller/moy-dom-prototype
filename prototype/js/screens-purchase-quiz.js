@@ -63,6 +63,7 @@ function quizScrollBehavior() {
 }
 
 function bindQuizDrag(rail, onRelease, touch = false) {
+  rail.addEventListener("dragstart", event => event.preventDefault());
   let drag;
   let suppressClick = false;
   rail.addEventListener("pointerdown", (event) => {
@@ -72,6 +73,7 @@ function bindQuizDrag(rail, onRelease, touch = false) {
     drag = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
       left: rail.scrollLeft, scale: rail.getBoundingClientRect().width / rail.offsetWidth,
+      samples: [[event.timeStamp, rail.scrollLeft]],
     };
   });
   rail.addEventListener("pointermove", (event) => {
@@ -85,13 +87,20 @@ function bindQuizDrag(rail, onRelease, touch = false) {
       rail.classList.add("dragging");
     }
     rail.scrollLeft = drag.left - dx / drag.scale;
+    drag.samples.push([event.timeStamp, rail.scrollLeft]);
+    while (drag.samples.length > 2 && event.timeStamp - drag.samples[1][0] > 110) drag.samples.shift();
   });
   const end = (event) => {
     if (drag?.id !== event.pointerId) return;
     const start = drag;
     drag = null;
+    const endLeft = rail.scrollLeft;
     rail.classList.remove("dragging");
-    if (start.moved) onRelease?.(start.left, rail.scrollLeft);
+    const [time, pos] = start.samples[0];
+    const elapsed = event.timeStamp - time;
+    const velocity = event.type === "pointerup" && elapsed > 0 && elapsed < 180
+      ? (endLeft - pos) / elapsed : 0;
+    if (start.moved) onRelease?.(start.left, endLeft, velocity);
   };
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) rail.addEventListener(type, end);
   rail.addEventListener("pointerleave", (event) => { if (!drag?.moved) end(event); });
@@ -256,7 +265,7 @@ screen("ob-district", {
         <div class="district-chips">
           <button class="btn" data-go="${picker}" aria-label="${label}"><img src="${A("add.svg")}" alt=""></button>
           ${names.map(name => names.length > 1
-            ? `<button class="btn" data-remove-location="${name}" aria-label="Убрать «${name}»">${name}<img src="${A("close.svg")}" alt=""></button>`
+            ? `<button class="btn" data-remove-location="${name}" aria-label="Убрать «${name}»">${name}<img src="${A("quiz/close-small.svg")}" alt=""></button>`
             : `<button class="btn" data-go="${picker}">${name}</button>`).join("")}
         </div>
         ${districtMapView(names, country, picker, label)}
@@ -322,7 +331,7 @@ function geoPicker(country) {
         const matchesGroup = matches(localityGroup + " Ленинградская область");
         const nearby = country ? localities.filter(name => matchesGroup || matches(name)) : [];
         const selectedLocalities = localities.filter(name => draft.includes(name)).length;
-        selection.innerHTML = draft.map(name => `<button type="button" class="chip" data-drop="${name}" aria-label="Убрать «${name}»">${name}<img src="${A("close.svg")}" alt=""></button>`).join("");
+        selection.innerHTML = draft.map(name => `<button type="button" class="chip" data-drop="${name}" aria-label="Убрать «${name}»">${name}<img src="${A("quiz/close-small.svg")}" alt=""></button>`).join("");
         results.innerHTML = primary.map(name => choice(name)).join("") + (nearby.length
           ? choice(localityGroup, selectedLocalities === localities.length, selectedLocalities > 0 && selectedLocalities < localities.length)
             + `<div class="picker-localities" role="group" aria-label="${localityGroup}">${nearby.map(name => choice(name)).join("")}</div>`

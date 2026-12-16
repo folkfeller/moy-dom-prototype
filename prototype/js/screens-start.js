@@ -1,34 +1,15 @@
 // Экраны до онбординга: «Цель не выбрана», «Добавить новый адрес», «Добавить адрес»
 
-function heroCta(label, go, icon = "") {
-  return `<button class="btn white hero-cta ring" data-go="${go}" ${go === "add-address" ? `data-set='{"addrEdit":false}'` : ""}>${icon ? `<img src="${A(icon)}" alt="" style="width:13px;height:20px">` : ""}${label}</button>`;
-}
-
-function documents() {
-  const docs = [
-    ["Для показов", "Интересны покупателям"],
-    ["Для сделки", "Без них сделку не*оформят"],
-    ["Шаблоны", "Договоры купли-продажи и*другие"],
-  ];
-  return `<section class="col block docs">
-    <div class="h25">Документы</div>
-    <div class="hscroll" style="margin-top:16px">
-      ${docs.map(([t, d]) => `<button class="card doc-card" data-toast="Документы — экран в разработке">
-        <span class="m20 doc-t">${t}<img src="${A("chevron-ios.svg")}" alt=""></span>
-        <span class="s20 sec">${nb(d)}</span></button>`).join("")}
-    </div>
-  </section>`;
-}
-
 screen("start", {
   title: "Цель не выбрана",
   group: "До онбординга",
-  html: (s) => `${hero({ img: "hero-window.jpg", segments: false, cta: heroCta("Выбрать цель", "ob-goal") })}
+  html: (s) => `${hero({ segments: false, addresses:heroAddressSlides(s), dot:s.addrPage, night:s.night, season:s.heroSeason,
+      cta:UI.glassSegments([["goal", "Выбрать цель", 'data-go="ob-goal"']], "goal", { action:true, className:"hero-cta" }) })}
     <main class="sheet-body">
       <div style="padding-top:20px">${imv(s).replace("Хочу<br>продать", "Оценка<br>продажи").replace("Изменить цель", "Изменить вид")}</div>
       ${sellBetter(s)}
       ${UI.journal("Как удачно продать")}
-      ${documents()}
+      ${transactionDocuments(s, "overview")}
     </main>${UI.homeIndicator()}`,
 });
 
@@ -46,23 +27,23 @@ const FAQ = [
 screen("new-address", {
   title: "Добавить новый адрес",
   group: "До онбординга",
-  html: () => `${hero({ img: "hero-window.jpg", segments: false, geo: "Добавьте новый адрес", editGeo: false, swipe: "addnew", dot: 2,
-      cta: heroCta("Добавить адрес", "add-address", "add.svg").replace("btn white", "btn white inv-add") })}
-    <main class="sheet-body">
-      <section class="col block" style="padding-top:20px">
+  html: (s) => `${hero({ segments: false, editGeo: false, addSlide: true, addresses:heroAddressSlides(s), backTo:addressSlideOrigin(s), night:s.night, season:s.heroSeason,
+      cta:UI.glassSegments([["add", `<img src="${A("add.svg")}" alt="">Добавить адрес`, `data-go="add-address" data-set='{"addrEdit":false}'`]], "add", { action:true, className:"hero-cta" }) })}
+    <main class="sheet-body new-address-content">
+      <section class="col block">
         <div class="h25">${nb("Что появится с*адресом")}</div>
         <div class="na-grid compensate">
           <div class="card na-wide"><p class="m20">${nb("Полезные товары для*дома")}</p><p class="s20 sec">${nb("Освежить ремонт или*добавить уюта")}</p>
-            <img src="${A("people.png")}" style="position:absolute;right:-78px;top:4px;width:200px;height:161px" alt=""></div>
+            <span class="na-art na-people"><img src="${A("new-address-people.png")}" alt=""></span></div>
           <div class="na-col">
             <div class="card na-tall"><p class="m20">${nb("Анализ цены и*сравнение")}</p><p class="s20 sec">${nb("За*сколько можно продать или*сдать")}</p>
-              <img src="${A("ruble-toggle.png")}" style="position:absolute;left:-26px;bottom:-62px;width:236px;height:236px;transform:scaleX(-1)" alt=""></div>
+              <span class="na-art na-price"><span><img src="${A("new-address-price.png")}" alt=""></span></span></div>
             <div class="card na-short"><p class="m20">${nb("План продажи и*документы для*сделки")}</p></div>
           </div>
           <div class="na-col">
             <div class="card na-short"><p class="m20">${nb("Варианты жилья под*ваш бюджет")}</p></div>
             <div class="card na-tall"><p class="m20">${nb("Отзывы от*соседей")}</p><p class="s20 sec">${nb("И*главное о*доме")}</p>
-              <img src="${A("building.png")}" style="position:absolute;left:24px;bottom:-30px;width:150px;height:140px;object-fit:contain" alt=""></div>
+              <img class="na-art na-neighbors" src="${A("new-address-neighbors-art.png")}" alt=""></div>
           </div>
         </div>
       </section>
@@ -83,14 +64,17 @@ screen("add-address", {
     // не заполненный в этом состоянии точности параметр остаётся пустым
     const edit = !!s.addrEdit;
     const fromHome = s.addressFromHome && s.onboarded;
+    const newAddress = s.addingNewAddress;
+    const address = newAddress ? "" : edit ? s.ownedAddress || PROPERTY.address
+      : s.heroAddressToEdit || s.ownedAddress || "Москва, ул. Лубянка, 13";
     const miss = edit ? (ACC_MISSING[s.acc] || []) : [];
     const fields = [["Квартира", PROPERTY.kind], ["Ремонт", PROPERTY.repair, "Ремонт"], ["Кол-во комнат", PROPERTY.rooms], ["Площадь", PROPERTY.areaValue], ["Этажей в*доме", PROPERTY.floors], ["Этаж", PROPERTY.floor]];
     return `<div class="aa">
     <div class="aa-map"><img src="${A("map-msk.jpg")}" alt="Карта"><span class="aa-pin"></span></div>
-    <div class="aa-top">${UI.statusBar()}${UI.navBar({ title: edit ? "Параметры жилья" : "Добавить адрес", back: true, right: `<button class="nb-right" data-set='{"addrEdit":false}' data-go="new-address" data-toast="Адрес удалён" aria-label="Удалить адрес"><img src="${A("trash.svg")}" alt=""></button>` })}</div>
+    <div class="aa-top">${UI.statusBar()}${UI.navBar({ title: edit ? "Параметры жилья" : "Добавить адрес", back: true, right: newAddress ? "" : `<button class="nb-right" data-set='{"addrEdit":false}' data-go="new-address" data-toast="Адрес удалён" aria-label="Удалить адрес"><img src="${A("trash.svg")}" alt=""></button>` })}</div>
     <div class="aa-sheet">
       <i class="grabber"></i>
-      <label class="input"><input value="${edit ? PROPERTY.address : "Москва, ул. Лубянка, 13"}" style="flex:1"><button class="ico" data-clear type="button" aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button></label>
+      <label class="input"><input aria-label="Адрес" placeholder="Укажите адрес" value="${quizFieldValue(address)}"${newAddress ? " data-new-address" : ""} style="flex:1"><button class="ico" data-clear type="button" aria-label="Очистить"${address ? "" : " hidden"}><img src="${A("input-close.svg")}" alt=""></button></label>
       <div class="aa-grid">
         ${fields.map(([t, v, key], i) => {
           const filled = i === 0 || (edit && !(key && miss.includes(key)));
@@ -98,10 +82,32 @@ screen("add-address", {
         }).join("")}
       </div>
       <div class="aa-more m20"><i class="ring"></i>${nb("Больше данных*— точнее оценка жилья")}</div>
-      <button class="btn primary" ${edit || fromHome ? `data-set='{"addrEdit":false,"addressFromHome":false,"hasAddress":true}' data-go="home"` : `data-set='{"hasAddress":true}' data-go="ob-goal"`}>${edit ? "Сохранить" : "Подтвердить"}</button>
+      <button class="btn primary" ${newAddress ? "data-save-address disabled" : edit || fromHome ? `data-set='{"addrEdit":false,"addressFromHome":false,"hasAddress":true}' data-go="home"` : `data-set='{"hasAddress":true}' data-go="ob-goal"`}>${edit ? "Сохранить" : "Подтвердить"}</button>
       <p class="aa-legal">${nb("Нажимая кнопку, я*соглашаюсь")} <a href="#" data-toast="Условия — в разработке">${nb("с*условиями")}</a></p>
     </div>
     ${UI.homeIndicator()}
   </div>`;
+  },
+  mount(root) {
+    const input = root.querySelector("[data-new-address]");
+    if (!input) return;
+    const clear = input.parentElement.querySelector("[data-clear]");
+    const saveAddress = root.querySelector("[data-save-address]");
+    input.addEventListener("input", () => {
+      saveAddress.disabled = !input.value.trim();
+      clear.hidden = !input.value;
+    });
+    saveAddress.addEventListener("click", () => {
+      const address = input.value.trim();
+      if (!address) return;
+      const firstAddress = !state.sold && (!state.onboarded || state.hasAddress === false);
+      const patch = firstAddress ? { ownedAddress:address, hasAddress:true }
+        : { addedAddresses:[...new Set([...(state.addedAddresses || []), address])] };
+      set({
+        ...patch, addrPage:heroAddressSlides({ ...state, ...patch }).indexOf(address),
+        addingNewAddress:false, addrEdit:false, addressFromHome:false, heroAddressToEdit:"",
+      }, false);
+      go(state.onboarded ? "~home" : "ob-goal");
+    });
   },
 });

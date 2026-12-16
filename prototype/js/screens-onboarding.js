@@ -16,6 +16,11 @@ function obNext(s, id) {
   return index < 0 ? (id === "ob-remont" ? "ob-district" : "ob-finish") : flow[index + 1] || "ob-finish";
 }
 
+function quizHomeState(s) {
+  const tab = s.goal || "sell";
+  return { tab, onboarded: true, showSell: s.showSell || tab === "sell" || (tab === "buy" && !!s.sellingToo) };
+}
+
 function obTop(s, id) {
   const flow = obFlow(s);
   const index = Math.max(0, flow.indexOf(id));
@@ -25,7 +30,7 @@ function obTop(s, id) {
   const filters = ["ob-life", "ob-remont", "ob-district"].includes(id);
   return `<div class="ob-top">${UI.statusBar()}
     <div class="navbar">
-      ${UI.closeBtn(false, s.onboarded ? "home" : "entry")}
+      ${UI.closeBtn(false, chooseGoal ? (s.onboarded ? "home" : "entry") : "quiz-home")}
       ${s.goal === "own" ? "" : `<div class="nb-title">${index + 1} из ${total}</div>`}
       ${filters ? `<button class="nb-right" data-go="ob-filters" aria-label="Ручные фильтры"><img class="icon" src="${A("filter.svg")}" alt=""></button>` : ""}
     </div>
@@ -37,10 +42,12 @@ function obFooter(s, id, { label, back = true } = {}) {
   const next = obNext(s, id);
   const flow = obFlow(s);
   const previous = flow[flow.indexOf(id) - 1] || (id === "ob-remont" ? "ob-life" : "ob-goal");
-  const patch = next === "ks-form" ? `data-set='${JSON.stringify({ ksFor: s.goal === "buy" ? "buy" : "sell", ksOnboarding: true })}'` : "";
+  const data = id === "ob-goal" ? quizHomeState(s)
+    : next === "ks-form" ? { ksFor: s.goal === "buy" ? "buy" : "sell", ksOnboarding: true } : null;
+  const patch = data ? `data-set='${JSON.stringify(data)}'` : "";
   return `<div class="floating">
-    ${back ? `<button class="btn icon-only" data-go="${previous}" aria-label="Назад"><img src="${A("arrow-back-black.svg")}" alt=""></button>` : ""}
-    <button class="btn primary" data-pass="${id}" data-go="${next}" ${patch}>${label || (next === "ob-finish" && s.goal !== "buy" ? "Сохранить" : "Дальше")}</button>
+    ${back ? `<button class="btn icon-only" data-go="${previous}" data-back aria-label="Назад"><img src="${A("arrow-back-black.svg")}" alt=""></button>` : ""}
+    <button class="btn primary" data-pass="${id}" data-go="${next}" ${patch}${(id === "ob-sell-terms" || id === "ob-buy-terms" && s.sellingToo) && !parseQuizNumber(s.salePrice ?? "22 800 000") ? " disabled" : ""}>${label || (next === "ob-finish" && s.goal !== "buy" ? "Сохранить" : "Дальше")}</button>
   </div>`;
 }
 
@@ -63,7 +70,7 @@ function goalCard(key, on) {
   const g = GOALS[key];
   const sub = g.trend
     ? `<span class="trend m20">${g.trend} <img src="${A("arrow-up.svg")}" alt=""></span>`
-    : `<span class="m20">${g.note}</span>`;
+    : `<span class="goal-note m20 sec">${g.note}</span>`;
   const act = `data-set='${JSON.stringify({ goal: key })}' data-soft`;
   return `<button class="goal-card ${g.wide ? "wide" : ""} ${on ? "on" : ""}" ${act}>
     <span class="m20" style="font-weight:500">${g.name}</span>
@@ -73,7 +80,7 @@ function goalCard(key, on) {
 }
 
 function legendRow(color, label, value, q = false) {
-  return `<div class="row m20"><i class="dot" style="background:${color}"></i><span>${label}${q ? ` <img src="${A("question-outline.svg")}" style="display:inline;width:14px;height:20px;vertical-align:top" alt="">` : ""}</span><i class="lead"></i><span>${value}</span></div>`;
+  return `<div class="row m20"><i class="dot" style="background:${color}"></i><span>${label}${q ? ` <img class="legend-hint" src="${A("own-tax-hint.svg")}" alt="">` : ""}</span><i class="lead"></i><span>${value}</span></div>`;
 }
 
 screen("ob-goal", {
@@ -87,9 +94,7 @@ screen("ob-goal", {
       ${chartImg("chart-sell.svg", 256, 216)}`;
     if (goal === "buy") detail = `<div class="legend">${legendRow("#02d15c", "Новостройки", "+15 % за год")}${legendRow("#965eeb", "Вторичка", "+12 % за год")}</div>
       ${chartImg("chart-buy.svg", 256, 188)}`;
-    if (goal === "own") detail = `<div class="h40 legend-head">Содержание за декабрь</div><div class="legend">
-        ${legendRow("#02d15c", "ЖКУ общедомовое", "8 230 ₽")}${legendRow("#965eeb", "ЖКУ по счётчикам", "~ 5 500 ₽")}${legendRow("#00aaff", "Налог на имущество", "270 ₽", true)}</div>
-      <img class="chart-img" src="${A("chart-own.svg")}" width="375" height="164" alt="Структура расходов" style="margin-top:20px">`;
+    if (goal === "own") detail = maintenanceChart(false, true);
     return `<div class="ob">${obTop({ ...s, goal }, "ob-goal")}
       ${obHead("Выберите цель", "Сравните, что выгоднее сейчас, чтобы увидеть подходящие решения.")}
       <div class="ob-body">
@@ -108,7 +113,7 @@ function quizFieldValue(value) {
 }
 function quizMoney(s, key, initial, name) {
   const value = s[key] ?? initial;
-  return `<label class="input${value === "" ? " empty" : ""}"><input data-quiz-value="${key}" aria-label="${name}" value="${quizFieldValue(value)}" inputmode="numeric"><span>₽</span>${inputClear}</label>`;
+  return `<label class="input${value === "" ? " empty" : ""}"><input data-quiz-value="${key}" aria-label="${name}" value="${quizFieldValue(value)}" inputmode="numeric" placeholder="0" data-currency><span>₽</span>${inputClear}</label>`;
 }
 
 function choiceCards(s, modeKey = "sellMode") {
@@ -162,16 +167,17 @@ screen("ob-buy-terms", {
     <div class="ob-body group ob-terms">
       ${choiceCards(s, "buyChoice")}
       <div><div class="field-label">Накопления</div>
-        ${quizMoney(s, "savings", "0", "Накопления")}</div>
-      <div>
-        <button class="sw-row" data-set='{"sellingToo":${!s.sellingToo}}'>
+        ${quizMoney(s, "savings", "0", "Накопления")}
+        <p class="hint" id="savings-hint"${s.savingsBlurred && !s.sellingToo && !s.quizMortgage && parseQuizNumber(s.savings) < 1500000 ? "" : " hidden"}>Недостаточно даже для самой дешёвой студии за 1,5 млн ₽. Попробуйте с привлечением ипотеки.</p></div>
+      ${s.sold ? "" : `<div>
+        <button class="sw-row" data-set='${JSON.stringify({ sellingToo: !s.sellingToo, ...(!s.sellingToo && s.salePrice === "" ? { salePrice: "22 800 000" } : {}) })}'>
           <span class="t"><span class="h50">Продаю своё жильё</span><span class="m20">Цена по рынку <span class="ok">22,8—24,5 млн ₽</span></span></span>
           <img src="${A(s.sellingToo ? "switch-on.svg" : "switch-off.svg")}" alt="">
         </button>
         ${s.sellingToo ? `${quizMoney(s, "salePrice", "22 800 000", "Цена продажи")}
           <div class="hint">Продадите за 60–90 дней</div>
           <div style="margin-top:16px">${addressField(s)}</div>` : ""}
-      </div>
+      </div>`}
       <button class="sw-row" data-set='{"quizMortgage":${!s.quizMortgage}}'>
         <span class="t"><span class="h50">С привлечением ипотеки</span><span class="m20">${nb("Покажем ставку и*больше объявлений")}</span></span>
         <img src="${A(s.quizMortgage ? "switch-on.svg" : "switch-off.svg")}" alt="">
@@ -183,24 +189,29 @@ screen("ob-buy-terms", {
 
 // ---------- Шаг 3. Этап ----------
 const SELL_STAGES = [
-  ["Подготовка к продаже", 1], ["Ищу агента", 3], ["Жду покупателя", 5], ["Ищу временное жильё", 5],
+  ["Подготовка к продаже", 1], ["Ищу агента", 3], ["Жду покупателя", 5], ["Ищу временное жильё", 7],
 ];
 const BUY_STAGES = [
   ["Выбираю между новым и вторичкой", 1], ["Присматриваю варианты", 1],
   ["Нужна проверка жилья", 5], ["Подготовка к сделке", 8], ["Переезжаю и обустраиваюсь", 9],
 ];
 const COMBINED_STAGES = [
-  ["Подготовка к продаже", 1, 0], ["Жду покупателя", 5, 0], ["Ищу временное жильё", 5, 0],
+  ["Подготовка к продаже", 1, 0], ["Жду покупателя", 5, 0], ["Ищу временное жильё", 7, 0],
   ["Ищу жильё на покупку", 1], ...BUY_STAGES.slice(2),
 ];
 
 function onboardingStages(s) {
   return s.goal === "sell" ? SELL_STAGES : s.sellingToo ? COMBINED_STAGES : BUY_STAGES;
 }
-function stageChoice(s, [name, index, combinedBuy]) {
-  const update = s.goal === "sell" ? { sell: index }
-    : combinedBuy === undefined ? { buy: index } : { sell: index, buy: combinedBuy };
-  return { stage: name, planFrom: { ...s.planFrom, ...update } };
+function selectedQuizStage(s, list = onboardingStages(s)) {
+  const name = s.quizStages?.[s.goal] || s.stage;
+  return list.find(([label]) => label === name) || list[0];
+}
+
+function quizStagePlan(s) {
+  const [, index, combinedBuy] = selectedQuizStage(s);
+  if (s.goal === "sell") return { sell: index };
+  return combinedBuy === undefined ? { buy: index } : { sell: index, buy: combinedBuy };
 }
 
 screen("ob-stage", {
@@ -208,18 +219,14 @@ screen("ob-stage", {
   group: "Онбординг",
   html: (s) => {
     const list = onboardingStages(s);
-    const current = list.find(([name]) => name === s.stage) || list[0];
+    const current = selectedQuizStage(s, list);
     return `<div class="ob">${obTop(s, "ob-stage")}
       ${obHead("На каком вы<br>сейчас этапе?", "Сразу приземлим на*подходящий шаг")}
-      <div class="ob-body"><div class="sel-list">
-        ${list.map(item => `<button class="sel-card m20 ${item === current ? "on" : ""}" aria-pressed="${item === current}" data-set='${JSON.stringify(stageChoice(s, item))}'>${item[0]}<img src="${A(item === current ? "check-on.svg" : "check-off.svg")}" alt=""></button>`).join("")}
+      <div class="ob-body stage-options"><div class="sel-list">
+        ${list.map(item => `<button class="sel-card m20 ${item === current ? "on" : ""}" aria-pressed="${item === current}" data-set='${JSON.stringify({ quizStages: { ...s.quizStages, [s.goal]: item[0] } })}'>${item[0]}<img src="${A(item === current ? "check-on.svg" : "check-off.svg")}" alt=""></button>`).join("")}
       </div></div>
       ${obFooter(s, "ob-stage")}
     </div>`;
-  },
-  mount(root, s) {
-    const list = onboardingStages(s);
-    if (!list.some(([name]) => name === s.stage)) set(stageChoice(s, list[0]), false);
   },
 });
 
@@ -229,12 +236,46 @@ screen("ob-finish", {
   hidden: true,
   html: () => "",
   mount: () => {
-    const tab = state.goal === "sell" || state.goal === "own" ? state.goal : "buy";
+    const home = quizHomeState(state);
+    const { tab } = home;
     const buy = tab === "buy";
-    set({ onboarded: true, tab,
-      showSell: state.showSell || tab === "sell" || (buy && !!state.sellingToo),
+    const stage = tab === "own" ? {} : quizStagePlan(state);
+    const progress = tab === "own" ? {} : { ...stage, [tab]: Math.max(1, stage[tab]) };
+    set({ ...home,
+      planCursor: { ...state.planCursor, ...progress }, planFrom: { ...state.planFrom, ...progress },
+      quizResume: { ...state.quizResume, [tab]: "" },
       ...(buy ? { quizDone: true, buyQuizResume: "ob-buy-terms", buyOppFilter: "recommendations" } : {}),
+      ...(tab === "sell" ? { sellQuizDone: true } : {}),
     }, false);
     location.replace("#/home");
   },
 });
+
+function formatCurrencyInput(input) {
+  const clean = value => value.replace(/\D/g, "");
+  const cursor = input.selectionStart ?? input.value.length;
+  const before = clean(input.value.slice(0, cursor)).length;
+  const digits = clean(input.value).replace(/^0+(?=\d)/, "").slice(0,12);
+  const number = digits.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  if (input.value === number) return;
+  input.value = number;
+  let position = 0, digitCount = 0;
+  while (position < number.length && digitCount < before) {
+    if (/\d/.test(number[position])) digitCount++;
+    position++;
+  }
+  input.setSelectionRange(position, position);
+}
+
+function savingsHint(input, blurred) {
+  if (!input.matches(".phone input[data-quiz-value=savings]")) return;
+  set({ savingsBlurred: blurred }, false);
+  const hint = input.closest(".ob-body").querySelector("#savings-hint");
+  if (!hint) return;
+  hint.hidden = !blurred || !!state.sellingToo || !!state.quizMortgage || parseQuizNumber(input.value) >= 1500000;
+  if (hint.hidden) input.removeAttribute("aria-describedby");
+  else input.setAttribute("aria-describedby", hint.id);
+}
+
+document.addEventListener("focusin", event => savingsHint(event.target, false));
+document.addEventListener("focusout", event => savingsHint(event.target, true));

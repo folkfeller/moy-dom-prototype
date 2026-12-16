@@ -72,3 +72,14 @@
   .screen[data-quiz-motion] .purchase-step > :is(.ob-head, .ob-body) { animation: quiz-enter .23s cubic-bezier(.22,.7,.25,1) both; }
   @keyframes quiz-enter { from { opacity: .35; transform: translateX(var(--quiz-enter)); } }
 }
+.manual-filters { width: 100%; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.manual-filters :is(.input, select, input, .manual-market, .manual-geo, .manual-pair) { min-width: 0; max-width: 100%; }
+.manual-filters .manual-geo span { min-width: 0; }
+.manual-filters .manual-geo img { flex: none; }
+.navbar .nb-right.picker-reset { width: auto; right: 4px; padding-inline: 12px; }
+:is(.picker-item, .manual-checkbox) input[type="checkbox"] { appearance: none; display: inline-block; flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: #e3e1df; cursor: pointer; }
+:is(.picker-item, .manual-checkbox) input[type="checkbox"]:is(:checked,:indeterminate) { background: #141414 url("../assets/quiz/tick-small.svg") center / 14px 10px no-repeat; }
+:is(.picker-item, .manual-checkbox) input[type="checkbox"]:indeterminate { background-image: linear-gradient(white,white); background-size: 10px 2px; }
+:is(.picker-item, .manual-checkbox) input[type="checkbox"]:focus-visible { outline: 2px solid #00aaff; outline-offset: 3px; }
+.district-chips .btn[data-remove-location] img { width: 14px; height: 20px; flex: none; object-fit: contain; }
+.district-chips .btn:first-child > img { width: 13px; height: 20px; object-fit: contain; }
