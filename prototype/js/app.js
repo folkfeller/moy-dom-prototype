@@ -13,6 +13,7 @@ const DEFAULT_STATE = {
   tab: "sell",           // вкладка на главной
   sold: false,           // продажа уже прошла (контент после продажи)
   sellMode: "sam",       // ks — Комфортная сделка, sam — самостоятельно (по умолчанию)
+  buyStatus: "",         // "", "book" — бронь/проверка, "ks" — покупка с КС
   sellStatus: "",        // "", "ad" — активное объявление, "ks" — под присмотром КС
   priceMode: 1,          // 0 быстрее, 1 по рынку, 2 дороже
   stage: null,
@@ -225,6 +226,8 @@ const VARIANTS = {
     ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "" }],
     ["Купить: поиск по фото, своя подборка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 1 }],
     ["Купить: поиск по фото, две подборки", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 2 }],
+    ["Купить: бронь и проверка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "book", planStage: { buy: 0 } }],
+    ["Купить: с Комфортной сделкой", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "ks", planStage: { buy: 3 } }],
     ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: false }],
     ["Владеть: ипотека добавлена", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: true }],
   ],

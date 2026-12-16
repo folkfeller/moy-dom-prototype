@@ -92,6 +92,18 @@ function buyBudget() {
     </section>`;
 }
 
+// «Вы покупаете»: бронь, проверка и нехватка суммы (макет 15288:126276)
+function buyBooked() {
+  return `<section class="block" style="position:relative;padding:0"><img src="${A("ns/by-yp.jpg")}" style="display:block;width:375px;height:454px" alt="Вы покупаете">
+      <button class="entry-hot" style="left:16px;top:16px;width:343px;height:70px;border-radius:12px;animation:none" data-go="bk-card" aria-label="Объект"></button>
+      <button class="entry-hot" style="left:16px;top:364px;width:343px;height:52px;border-radius:18px;animation:none" data-go="mort-offers" aria-label="Добавить ипотеку"></button></section>`;
+}
+
+// Покупка с Комфортной сделкой: статус, этапы, документы (макет 15288:117834)
+function buyKs() {
+  return `<section class="block" style="position:relative;padding:0"><img src="${A("ns/by-ks.jpg")}" style="display:block;width:375px;height:1630px" alt="Под присмотром Комфортной сделки"></section>`;
+}
+
 // ---------- Владеть ----------
 function stars(n) {
   return `<span class="stars">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on" : i - 0.5 <= n ? "half" : ""}"></i>`).join("")}</span>`;
