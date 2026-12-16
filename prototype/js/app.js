@@ -200,7 +200,7 @@ function softRender() {
 }
 
 // Пульт управления: все экраны и их ключевые состояния списком в порядке сценария
-const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Комфортная сделка", "Оплата ЖКХ", "Проверка жилья", "Ипотека", "Поиск по фото", "Бронирование", "Ассистент", "Купить: после сделки", "Страхование жилья", "Страхование ипотеки", "Продать: новые состояния", "Примерить ремонт"];
+const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Комфортная сделка", "Оплата ЖКХ", "Проверка жилья", "Ипотека", "Поиск по фото", "Выдача и карточка", "Бронирование", "Ассистент", "Купить: после сделки", "Страхование жилья", "Страхование ипотеки", "Продать: новые состояния", "Примерить ремонт"];
 const VARIANTS = {
   "mort-refi": [
     ["Срок 10 лет", { mortTerm: 10, sheet: "" }],
@@ -226,6 +226,7 @@ const VARIANTS = {
     ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "" }],
     ["Купить: поиск по фото, своя подборка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 1 }],
     ["Купить: поиск по фото, две подборки", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 2 }],
+    ["Купить: мои проверки, проверяются", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", chkFilter: "wait", planStage: { buy: 0 } }],
     ["Купить: бронь и проверка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "book", planStage: { buy: 0 } }],
     ["Купить: с Комфортной сделкой", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "ks", planStage: { buy: 3 } }],
     ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: false }],

@@ -1,11 +1,11 @@
 // Вкладки «Купить» и «Владеть», контент «Продать» после продажи.
 // Функции переопределяют заглушки из screens-home.js.
 
-function listingCard({ img, price, params = "4-к. квартира, 406,3*м², 4/6*эт.", metro = "Домодедовская", badge = "", go = "" }) {
+function listingCard({ img, price, params = "4-к. квартира, 406,3*м², 4/6*эт.", metro = "Домодедовская", badge = "", go = "", badgeCls = "green", fav = false }) {
   return `<div class="lst" ${go ? `data-go="${go}" role="link" style="cursor:pointer"` : ""}>
-    <div class="lst-img"><img src="${A(img)}" alt="">${badge ? `<span class="badge green">${badge}</span>` : ""}</div>
+    <div class="lst-img"><img src="${A(img)}" alt="">${badge ? `<span class="badge ${badgeCls}">${badge}</span>` : ""}</div>
     <div class="lst-info">
-      <div class="lst-price h25">${nb(price)}<button class="fav" data-toast="Добавлено в избранное"><img src="${A("heart.svg")}" alt=""></button></div>
+      <div class="lst-price h25">${nb(price)}<button class="fav${fav ? " on" : ""}" data-toast="${fav ? "Убрано из избранного" : "Добавлено в избранное"}"><img src="${A(fav ? "heart-on.svg" : "heart.svg")}" alt=""></button></div>
       <div class="m20">${nb(params)}</div>
       <div class="m20 sec lst-metro"><i></i>${metro}</div>
     </div>
@@ -43,7 +43,7 @@ function buyOpps(s) {
       </div>`  : ""}
       ${UI.feed(`<div class="hscroll compensate lst-scroll" style="margin-top:16px">
         ${listingCard({ img: "listing-1.jpg", price: "25 890 000 ₽", badge: "В вашем бюджете", go: "bk-card" })}
-        ${listingCard({ img: "listing-2.jpg", price: "26 400 000 ₽", params: "3-к. квартира, 98*м², 7/12*эт.", metro: "Купчино", badge: "В вашем бюджете" })}
+        ${listingCard({ img: "listing-2.jpg", price: "26 400 000 ₽", params: "3-к. квартира, 98*м², 7/12*эт.", metro: "Купчино", badge: "В вашем бюджете", go: "serp-sec" })}
       </div>`, { wide: true, empty: ["В*этой категории нет ничего лучше", "Ещё ищем варианты, которые не*уступают вашему жилью по*комфорту"], error: "Не*удалось загрузить варианты" })}
       <button class="btn" style="margin-top:16px" data-go="chk-ur-nomer">Проверить это жильё</button>
       <div class="card ks-banner" data-go="ks-form">
@@ -89,6 +89,25 @@ function buyBudget() {
   return `<section class="col block" style="position:relative;height:420px;padding-top:0;padding-bottom:0">
       <img src="${A("bk2/imv-budget.jpg")}" style="display:block;width:343px;height:420px" alt="Вашей суммы не хватает">
       <button class="entry-hot" style="left:16px;top:328px;width:343px;height:52px;border-radius:18px;animation:none" data-go="mort-offers" aria-label="Добавить ипотеку"></button>
+    </section>`;
+}
+
+// «Мои проверки» (15288:131056): избранное и проверенные среди них, фильтр чипсами
+const CHK_ITEMS = [
+  { img: "listing-1.jpg", badge: "Проверено", cls: "green", st: "ok", price: "14 530 000 ₽" },
+  { img: "listing-2.jpg", badge: "Проверяется", cls: "blue", st: "wait", price: "14 530 000 ₽" },
+  { img: "listing-3.jpg", badge: "", cls: "", st: "none", price: "16 200 000 ₽" },
+];
+function buyChecks(s = {}) {
+  const f = s.chkFilter || "all";
+  const chips = [["all", "Все"], ["ok", "Проверенные"], ["wait", "Проверяются"], ["none", "Не проверены"]];
+  const items = CHK_ITEMS.filter((i) => f === "all" || i.st === f);
+  return `<section class="col block">
+      <div class="h25">Мои проверки</div>
+      <div class="chips scroll" style="margin-top:12px">${chips.map(([k, n]) => `<button class="chip ${f === k ? "on" : ""}" data-set='{"chkFilter":"${k}"}'>${n}</button>`).join("")}</div>
+      <div class="hscroll compensate lst-scroll chk-lst" style="margin-top:12px">
+        ${items.map((i) => listingCard({ img: i.img, price: i.price, params: "4-к. квартира, 406,3*м², 4/6*эт.", badge: i.badge, badgeCls: i.cls, fav: true, go: i.st === "none" ? "chk-ur-nomer" : "" })).join("") || `<p class="m20 sec">Здесь пока ничего нет</p>`}
+      </div>
     </section>`;
 }
 
