@@ -33,8 +33,34 @@ bkStatic("bk-card", "Карточка новостройки", BK, "bk/b1.jpg", 
   [...BK_BACK, "back", "Назад"], [16, 535, 343, 52, "bk-period", "Забронировать"]]);
 bkStatic("bk-period", "Выбрать период", BK, "bk/b2.jpg", [
   [...BK_BACK, "back", "Назад"], [193, 720, 170, 52, "bk-confirm", "К подтверждению"]]);
-bkScroll("bk-confirm", "Подтверждение брони", BK, "bk/b3", 96, 106, {
-  top: [[...BK_BACK, "back", "Назад"]], bot: [[194, 13, 170, 52, "bk-sent", "Отправить заявку"]]});
+// «Подтверждение брони» (15101:152701) — вёрстка кодом; поля редактируемые, даты — из выбора периода
+screen("bk-confirm", {
+  title: "Подтверждение брони", group: BK, noInd: true,
+  html: (s) => {
+    const f = s.bkForm || { name: "Александр", phone: "+7 999 999–99–99", mail: "mail@mail.com" };
+    const fld = (k, ph, type) => `<label class="input bkc-in"><input type="${type}" value="${f[k]}" placeholder="${ph}"><span></span><img class="ico" src="${A("input-close.svg")}" alt="Очистить" data-bk-clear="${k}"></label>`;
+    const gar = [["bk3/g1.png", "Защита оплаты", false], ["bk3/g2.png", "Возврат денег", false], ["bk3/g3.png", "Выделенная поддержка", true]];
+    return `<div class="bkc">
+      <div class="bkc-top">${UI.statusBar()}${UI.navBar({ title: "Подтверждение брони" })}</div>
+      <div class="bkc-body">
+        <div class="bkc-info"><b class="h50">Оплата после подтверждения</b><img src="${A("bk3/info.svg")}" alt="" width="20" height="20"></div>
+        <div class="bkc-obj">
+          <span class="bkc-th"><img src="${A("bk3/thumb-a.png")}" alt=""><img src="${A("bk3/thumb-b.png")}" alt=""></span>
+          <span><b class="h50">3-к. квартира, 95,8 м², 18/18 эт.</b><span class="s20">ЖК Метрополия, Setle Group</span><span class="s20">Полюстровский пр-т, 75</span></span>
+        </div>
+        <h2 class="h25">Даты</h2>
+        <button class="select" data-go="bk-period"><span>10 — 30 мая, 20 дней</span><img src="${A("bk3/chev.svg")}" alt="" width="12" height="20"></button>
+        <h2 class="h25" style="margin-top:28px">Ваши контакты</h2>
+        <p class="m20" style="margin-top:-8px">Застройщик позвонит для подтверждения</p>
+        ${fld("name", "Имя", "text")}${fld("phone", "Телефон", "tel")}${fld("mail", "Почта", "email")}
+        <h2 class="h25" style="margin-top:28px">Гарантии для вас</h2>
+        <div class="bkc-gar">${gar.map(([img, tt, wide]) => `<div class="bkc-g ${wide ? "wide" : ""}"><img class="gi" src="${A(img)}" alt=""><img class="gh" src="${A("bk3/help.svg")}" alt=""><span class="m20">${tt}</span></div>`).join("")}</div>
+        <a class="bkc-pp s20">Политика конфиденциальности</a>
+      </div>
+      <div class="bkc-bar"><div><b class="h40">100 500 ₽</b><span class="m20">10 — 30 мая, 20 дней</span></div><button class="btn violet" data-go="bk-sent">Отправить заявку</button></div>
+    </div>`;
+  },
+});
 bkStatic("bk-sent", "Заявка отправлена", BK, "bk/b4.jpg", [
   [...BK_BACK, "back", "Назад"], [16, 535, 343, 146, "bk-ok", "Застройщик подтвердил заявку"]]);
 bkStatic("bk-ok", "Заявка подтверждена", BK, "bk/b5.jpg", [
@@ -58,3 +84,11 @@ bkStatic("ai-buyer", "Ассистент: покупатель", AI, "bk/a2.jpg"
   [...BK_BACK, "back", "Назад"], [27, 440, 161, 40, "ai-buyer-chat", "Сравни избранные"]]);
 bkScroll("ai-seller-chat", "Ассистент: чат продавца", AI, "bk/a3", 108, 89, { top: [[...BK_BACK, "back", "Назад"]] });
 bkScroll("ai-buyer-chat", "Ассистент: чат покупателя", AI, "bk/a4", 108, 89, { top: [[...BK_BACK, "back", "Назад"]] });
+
+// «Подтверждение брони»: крестик очищает поле
+document.addEventListener("click", (e) => {
+  const c = e.target.closest("[data-bk-clear]");
+  if (!c) return;
+  const inp = c.closest(".input")?.querySelector("input");
+  if (inp) { inp.value = ""; inp.focus(); }
+});
