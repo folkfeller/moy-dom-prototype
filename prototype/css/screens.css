@@ -700,11 +700,12 @@
 /* Бронирование: карточка новостройки и состояния брони кодом */
 .bki { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; }
 .bki-body { flex: 1; overflow-y: auto; padding: 4px 16px 40px; scrollbar-width: none; }
-.bki-act { height: 29px; margin-left: auto; margin-right: 4px; }
+.bki-act { position: absolute; right: 16px; top: 0; height: 100%; display: flex; align-items: center; gap: 18px; }
+.bki-dots { transform: rotate(90deg); margin-right: 4px; }
 .bki-ph { display: block; width: calc(100% + 12px); margin: 0 -6px; border-radius: 12px; aspect-ratio: 343 / 314; object-fit: cover; }
 .bki-pr { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
 .bki-pr b { font-size: 30px; line-height: 36px; font-weight: 800; }
-.bki-pr img { border-radius: 10px; }
+.bki-ch { width: 32px; height: 32px; border-radius: 10px; background: #f2f1f0; display: grid; place-items: center; }
 .bki-sub { font-size: 14px; line-height: 18px; }
 .bki-t { font-size: 20px; line-height: 26px; font-weight: 500; margin: 14px 0 12px; }
 .bki-ban { background: #e6f6ff; border-radius: 24px; padding: 20px 24px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; cursor: pointer; }
