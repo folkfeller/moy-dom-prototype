@@ -30,19 +30,19 @@ function bkScroll(id, title, group, name, topH, botH, { top = [], mid = [], bot 
 
 const BK = "Бронирование";
 // Карточка новостройки и её состояния брони (15101:*): одна вёрстка, меняется блок под названием.
-// Фото и иконки шапки/метро вырезаны из растрового кадра макета (отдельного экспорта нет).
+// Фото и иконки — экспорт из Figma (ND Item 15101:152398).
 const bkItem = (id, title, mid) => screen(id, {
   title, group: BK, noInd: true,
   html: (s) => `<div class="bki">
-    <div class="bki-top">${UI.statusBar()}${UI.navBar({ right: `<img class="bki-act" src="${A("bk3/item-actions.png")}" alt="">` })}</div>
+    <div class="bki-top">${UI.statusBar()}${UI.navBar({ right: `<span class="bki-act"><img class="bki-dots" src="${A("bk3/item-more.svg")}" alt="" width="4" height="18"><img src="${A("bk3/item-share.svg")}" alt="" width="24" height="24"><img src="${A("bk3/item-heart.svg")}" alt="" width="24" height="24"></span>` })}</div>
     <div class="bki-body">
       <img class="bki-ph" src="${A("bk3/item-photo.jpg")}" alt="Фото ЖК">
-      <div class="bki-pr"><b>22&nbsp;500&nbsp;000&nbsp;₽</b><img src="${A("bk3/item-chart.png")}" alt="" width="32" height="31"></div>
+      <div class="bki-pr"><b>22&nbsp;500&nbsp;000&nbsp;₽</b><span class="bki-ch"><img src="${A("bk3/item-chart.svg")}" alt="" width="20" height="20"></span></div>
       <div class="bki-sub">219&nbsp;341&nbsp;₽ за м²</div>
       <h1 class="bki-t">3-к. квартира, 95,8 м², 18/18 эт.</h1>
       ${mid(s)}
       <div class="bki-info">
-        ${[["Лесная", "16–20 мин."], ["Выборгская", "21–30 мин."], ["Площадь Мужества", "от 31 мин."]].map(([n, t]) => `<div class="bki-m"><i></i>${n} <span><img src="${A("bk3/item-walk.png")}" alt="" height="19">${t}</span></div>`).join("")}
+        ${[["Лесная", "16–20 мин."], ["Выборгская", "21–30 мин."], ["Площадь Мужества", "от 31 мин."]].map(([n, t]) => `<div class="bki-m"><i></i>${n} <span><img src="${A("bk3/item-walk.svg")}" alt="" width="12" height="16">${t}</span></div>`).join("")}
         <div>Санкт-Петербург, Полюстровский пр-т, 75</div>
         <a class="bki-map">Показать на карте</a>
       </div>
