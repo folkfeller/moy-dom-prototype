@@ -157,28 +157,28 @@ bkScroll("bk-main", "Недвижимость: моя бронь", BK, "bk/b8", 
 
 const AI = "Ассистент";
 // «Ассистент» (15134:*) — вёрстка кодом. Логотип, иконки, фото квартир вырезаны из растровых кадров макета.
-const aiHead = () => `<div class="ai-top">${UI.statusBar()}<div class="ai-hd"><button class="nb-left" data-go="back" aria-label="Назад"><img class="icon inv-icon" src="${A("arrow-back.svg")}" alt=""></button><img class="ai-ls" src="${A("ai/logo-s.png")}" alt="" width="39" height="42"><span><b class="h50">Ассистент</b><span class="m20">Новый чат</span></span><img class="ai-gear" src="${A("ai/gear.png")}" alt="" width="26" height="26"></div></div>`;
-const aiInput = () => `<div class="ai-bar"><img src="${A("ai/plus.png")}" alt="" width="25" height="23"><span class="ai-in">Спросите о чём угодно</span><img src="${A("ai/cam.png")}" alt="" width="27" height="22"><img src="${A("ai/mic.png")}" alt="" width="24" height="25"></div>`;
+const aiHead = () => `<div class="ai-top">${UI.statusBar()}<div class="ai-hd"><button class="nb-left" data-go="back" aria-label="Назад"><img class="icon inv-icon" src="${A("arrow-back.svg")}" alt=""></button><img class="ai-ls" src="${A("ai/logo-s.png")}" alt="" width="40" height="40"><span><b class="h50">Ассистент</b><span class="m20">Новый чат</span></span><img class="ai-gear" src="${A("ai/gear.svg")}" alt="" width="20" height="20"></div></div>`;
+const aiInput = () => `<div class="ai-bar"><img src="${A("ai/plus.svg")}" alt="" width="18" height="18"><span class="ai-in">Спросите о чём угодно</span><img src="${A("ai/cam.svg")}" alt="" width="24" height="19"><img src="${A("ai/mic.svg")}" alt="" width="18" height="21"></div>`;
 const aiWelcome = (id, title, chips) => screen(id, {
   title, group: AI, noInd: true,
   html: () => `<div class="ai">${aiHead()}
-    <div class="ai-body ai-hi"><img src="${A("ai/logo-l.png")}" alt="" width="128" height="110"><h1 class="h25">Привет, Иван.<br>Чем помочь?</h1>
+    <div class="ai-body ai-hi"><img src="${A("ai/logo-l.svg")}" alt="" width="124" height="107"><h1 class="h25">Привет, Иван.<br>Чем помочь?</h1>
       <div class="ai-chips">${chips.map(([t, go]) => `<button class="ai-chip" ${go ? `data-go="${go}"` : `data-toast="Ответ ассистента — в следующих версиях"`}>${t}</button>`).join("")}</div></div>
     ${aiInput()}</div>`,
 });
 aiWelcome("ai-seller", "Ассистент: продавец", ["Оценить жильё", "Как продать быстрее", "О Комфортной сделке", "Документы", ["Выложи объявление за меня", "ai-seller-chat"]].map((c) => (Array.isArray(c) ? c : [c, ""])));
 aiWelcome("ai-buyer", "Ассистент: покупатель", [["Сравни избранные", "ai-buyer-chat"], "Оцени ремонт", "Найди похожее по фото", "Рассчитай ипотеку"].map((c) => (Array.isArray(c) ? c : [c, ""])));
-const aiMine = () => `<div class="ai-me"><span class="ai-t"><img src="${A("ai/check.png")}" alt="" width="16" height="12"> 12:45</span><div class="ai-bub me">Выложи объявление за меня по цене 22&nbsp;млн. По фото и расположению сделай продающее описание. Дай посмотреть результат в черновике перед публикацией.</div></div>`;
-const aiBot = (txt) => `<div class="ai-bot"><img src="${A("ai/avatar.png")}" alt="" width="32" height="32"><div class="ai-bub bot"><b class="h50">Ави GPT</b>${txt}</div><span class="ai-t">12:48</span></div>`;
+const aiMine = () => `<div class="ai-me"><span class="ai-t"><i class="ai-ck">✓✓</i> 12:45</span><div class="ai-bub me">Выложи объявление за меня по цене 22&nbsp;млн. По фото и расположению сделай продающее описание. Дай посмотреть результат в черновике перед публикацией.</div></div>`;
+const aiBot = (txt) => `<div class="ai-bot"><span class="ai-av"><img src="${A("ai/logo-l.svg")}" alt="" width="24" height="19"></span><div class="ai-bub bot"><b class="h50">Ави GPT</b>${txt}</div><span class="ai-t">12:48</span></div>`;
 const aiChat = (id, title, body) => screen(id, {
   title, group: AI, noInd: true,
   html: () => `<div class="ai">${aiHead()}<div class="ai-body ai-chat">${aiMine()}${body}</div>${aiInput()}</div>`,
 });
-aiChat("ai-seller-chat", "Ассистент: чат продавца", `<img class="ai-th" src="${A("ai/thumbs.jpg")}" alt="Фото" >
+aiChat("ai-seller-chat", "Ассистент: чат продавца", `<div class="ai-th">${[1, 2, 3, 4, 5].map((n) => `<span><img src="${A("ai/th" + n + ".jpg")}" alt=""><i class="ai-x"><img src="${A("close.svg")}" alt="" width="12" height="12"></i></span>`).join("")}</div>
   ${aiBot("<p>Готово. Черновик объявления 3‑к. квартиры, 96,3&nbsp;м², на 4 этаже с продающим описанием и вашими фотографиями подготовлено.</p>")}
   <div class="ai-draft"><img src="${A("ai/room.jpg")}" alt="Фото квартиры"><b class="h25">22&nbsp;000&nbsp;000&nbsp;₽</b><span>3-к. квартира, 96,3&nbsp;м², 4/6 эт.</span><span class="sec"><i class="ai-dot"></i>Домодедовская</span></div>`);
 aiChat("ai-buyer-chat", "Ассистент: чат покупателя", `${aiBot("<p>Сравнил ваши избранные объявления.</p><p>С точки зрения:<br>— доступности инфраструктуры,<br>— года постройки,<br>— площади,<br>— качества ремонта и цены</p><p>…лучшим кандидатом считаю вариант 4-к. квартира, 85,3&nbsp;м², 9&nbsp;/&nbsp;16 эт. по адресу Южное шоссе 55, к&nbsp;4</p>")}
-  <div class="ai-cards">${[["c1", "14 530 000 ₽", "3-к. квартира, 85,3 м², 9 / 16 эт.", "Проспект Славы", "#8f00a8"], ["c2", "14 530 000 ₽", "4-к. квартира, 82,6 м², 4 / 6 эт.", "Красногвардей…", "#f21c1c"]].map(([im, pr, t, m, col]) => `<div class="ai-card"><img src="${A("ai/" + im + ".jpg")}" alt=""><b class="h40">${pr.replace(/ /g, "&nbsp;")}</b><span>${t}</span><span class="sec"><i class="ai-dot" style="background:${col}"></i>${m}</span></div>`).join("")}</div>`);
+  <div class="ai-cards">${[["c1", "14 530 000 ₽", "3-к. квартира, 85,3 м², 9 / 16 эт.", "Проспект Славы", "#8f00a8"], ["c2", "14 530 000 ₽", "4-к. квартира, 82,6 м², 4 / 6 эт.", "Красногвардей…", "#f21c1c"]].map(([im, pr, t, m, col]) => `<div class="ai-card"><span class="ai-ph"><img src="${A("ai/" + im + ".jpg")}" alt="">${im === "c1" ? '<b class="ai-best">Лучший вариант</b>' : ""}</span><b class="h40">${pr.replace(/ /g, "&nbsp;")}</b><span>${t}</span><span class="sec"><i class="ai-dot" style="background:${col}"></i>${m}</span></div>`).join("")}</div>`);
 
 // «Подтверждение брони»: крестик очищает поле
 document.addEventListener("click", (e) => {
