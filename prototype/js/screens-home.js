@@ -233,6 +233,16 @@ function sellTip() {
     </div>`;
 }
 
+// Статус продажи из макета «Продать»: активное объявление / под присмотром Комфортной сделки
+function sellStatusBlock(s) {
+  if (s.sellStatus === "ad") return `<section class="block" style="position:relative;padding:0"><img src="${A("ns/st-ad.jpg")}" style="display:block;width:375px;height:510px" alt="Моё объявление">
+      <button class="entry-hot" style="left:16px;top:405px;width:343px;height:52px;border-radius:18px;animation:none" data-toast="Поднять просмотры — в разработке" aria-label="Поднять просмотры"></button>
+      <button class="entry-hot" style="left:16px;top:463px;width:343px;height:52px;border-radius:18px;animation:none" data-go="ks-form" aria-label="Доверить сделку профессионалу"></button></section>`.replace("510px","510px");
+  if (s.sellStatus === "ks") return `<section class="block" style="position:relative;padding:0"><img src="${A("ns/st-ks.jpg")}" style="display:block;width:375px;height:340px" alt="Под присмотром Комфортной сделки">
+      <button class="entry-hot" style="left:16px;top:278px;width:343px;height:52px;border-radius:18px;animation:none" data-toast="Кабинет Комфортной сделки — в разработке" aria-label="В кабинет"></button></section>`;
+  return "";
+}
+
 function sellBeforeSale(s) { return planScreen("sell", s); }
 
 screen("home", {
