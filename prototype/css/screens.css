@@ -1288,6 +1288,7 @@ html::-webkit-scrollbar, .pult::-webkit-scrollbar { display: none; }
 .fin-bar .fin-savings { background: linear-gradient(90deg,#ba96ee,#9554ec); }
 .fin-bar .fin-sale { background: linear-gradient(90deg,#00c957,#81e5a9); }
 .fin-mortgage { position: relative; margin-top: 44px; }
+.fin-mortgage:first-child { margin-top: 24px; }
 .fin-mortgage .fin-banks { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); width: 109px; height: 44px; z-index: 1; pointer-events: none; }
 .fin-mortgage-card { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 40px 16px 16px; text-align: center; border-radius: 24px; }
 .buy-finance > .btn { margin-top: 12px; }

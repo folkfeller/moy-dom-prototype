@@ -457,15 +457,13 @@ function buyFinance(s) {
   // Те же начальные значения, что в квизе. Выключенная продажа не добавляет старую цену к бюджету.
   const sale = s.sellingToo && !s.sold ? parseQuizNumber(s.salePrice ?? "22 800 000") : 0;
   const total = savings + sale;
-  if (!total) return "";
-  const approved = s.buyFunding === "enough" || [2, 6].some(step => s.planDone.includes(planDoneKey("buy", step)));
   return `<section class="col block buy-finance">
-    <div class="fin-head"><b class="h25">${expenseMoney(total)}</b><p class="m20">Ваши финансовые возможности</p></div>
+    ${total ? `<div class="fin-head"><b class="h25">${expenseMoney(total)}</b><p class="m20">Ваши финансовые возможности</p></div>
     <div class="fin-bar" aria-hidden="true">${savings ? `<i class="fin-savings" style="flex-grow:${savings}"></i>` : ""}${sale ? `<i class="fin-sale" style="flex-grow:${sale}"></i>` : ""}</div>
-    <div class="legend">${sale ? legendRow("#00c95c", "Сумма от продажи жилья", expenseMoney(sale)) : ""}${legendRow("#965eeb", "Накопления", expenseMoney(savings))}</div>
-    ${approved ? `<div class="fin-mortgage"><img class="fin-banks" src="${A("fin-banks.png")}" alt="Альфа-Банк, ВТБ, МКБ">
+    <div class="legend">${sale ? legendRow("#00c95c", "Сумма от продажи жилья", expenseMoney(sale)) : ""}${legendRow("#965eeb", "Накопления", expenseMoney(savings))}</div>` : ""}
+    <div class="fin-mortgage"><img class="fin-banks" src="${A("fin-banks.png")}" alt="Альфа-Банк, ВТБ, МКБ">
       <button class="card fin-mortgage-card" data-go="buy-mortgage-approval">
-        <b class="h25">~5 000 000 ₽</b><span class="m20">Вам предодобрена ипотека</span><span class="s20 sec">от 12 000 ₽ в месяц</span></button></div>` : ""}
+        <b class="h25">~5 000 000 ₽</b><span class="m20">Вам предодобрена ипотека</span><span class="s20 sec">от 12 000 ₽ в месяц</span></button></div>
     <button class="btn" data-toast="Расчёт — экран в разработке">Подробнее, как посчитали</button>
   </section>`;
 }
