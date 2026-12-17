@@ -1278,3 +1278,15 @@ html::-webkit-scrollbar, .pult::-webkit-scrollbar { display: none; }
 .mort-card .mc-chips { display: flex; gap: 6px; margin-top: 10px; }
 .mort-card .mc-chips .badge { font-size: 13px; }
 .mort-card.mort-approved .mc-row { margin-top: 16px; }
+
+/* Ваши финансовые возможности (Купить) */
+.buy-finance { margin-top: 28px; }
+.buy-finance .fin-head { text-align: center; }
+.buy-finance .fin-head p { margin: 0; }
+.fin-bar { display: flex; gap: 3px; height: 40px; margin: 20px 0 20px; border-radius: 24px; overflow: hidden; background: var(--bg-default); }
+.fin-bar i:first-child { width: 27.4%; background: linear-gradient(90deg,#ba96ee,#9554ec); }
+.fin-bar i:last-child { flex: 1; background: linear-gradient(90deg,#00c957,#81e5a9); }
+.fin-mortgage { position: relative; margin-top: 44px; padding: 40px 16px 16px; text-align: center; border-radius: 24px; }
+.fin-mortgage .fin-banks { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); width: 109px; height: 44px; }
+.fin-mortgage p { margin: 4px 0 0; }
+.buy-finance > .btn { margin-top: 12px; }
