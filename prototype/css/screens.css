@@ -1264,3 +1264,6 @@ html::-webkit-scrollbar, .pult::-webkit-scrollbar { display: none; }
 .acc-chart { margin-top: 0; }
 .acc-chip { position: absolute; left: 16px; top: 24px; height: 36px; padding: 0 12px 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 18px; background: #fff; box-shadow: 0 2px 15px rgba(0,0,0,.08), 0 4px 20px rgba(0,0,0,.05); white-space: nowrap; }
 .acc-chip img { width: 20px; height: 20px; }
+
+/* «Опубликовать с ИИ» под основной кнопкой блока «Найти покупателя»: серая кнопка, ведёт в чат с Ави */
+.pv-ai { margin-top: 8px; }
