@@ -1,11 +1,12 @@
 // Онбординг: выбор цели и условий. Порядок шагов зависит от цели.
 //  Продать: цель → условия продажи → этап → главная (3 шага)
-//  Купить:  цель → условия покупки → этап → образ жизни → ремонт → район → главная (6 шагов)
+//  Купить: цель → условия → этап; до сделки также образ жизни → ремонт → район (до 6 шагов)
 //  Владеть: цель → главная
 
 function obFlow(s) {
   if (s.goal === "sell") return ["ob-goal", "ob-sell-terms", "ob-stage"];
   if (s.goal === "own") return ["ob-goal"];
+  if (s.goal === "buy" && quizStagePlan(s).buy >= 8) return ["ob-goal", "ob-buy-terms", "ob-stage"];
   return ["ob-goal", "ob-buy-terms", "ob-stage", "ob-life",
     ...(quizSkipsRepair(s) ? [] : ["ob-remont"]), "ob-district"];
 }
@@ -26,7 +27,7 @@ function obTop(s, id) {
   const index = Math.max(0, flow.indexOf(id));
   const chooseGoal = id === "ob-goal";
   const total = chooseGoal ? 3 : flow.length;
-  const progress = ({ "ob-goal": 29, "ob-sell-terms": 51, "ob-buy-terms": 51 })[id] ?? Math.round((index / total) * 100);
+  const progress = Math.round(((index + 1) / total) * 100);
   const filters = ["ob-life", "ob-remont", "ob-district"].includes(id);
   return `<div class="ob-top">${UI.statusBar()}
     <div class="navbar">
@@ -47,7 +48,7 @@ function obFooter(s, id, { label, back = true } = {}) {
   const patch = data ? `data-set='${JSON.stringify(data)}'` : "";
   return `<div class="floating">
     ${back ? `<button class="btn icon-only" data-go="${previous}" data-back aria-label="Назад"><img src="${A("arrow-back-black.svg")}" alt=""></button>` : ""}
-    <button class="btn primary" data-pass="${id}" data-go="${next}" ${patch}${(id === "ob-sell-terms" || id === "ob-buy-terms" && s.sellingToo) && !parseQuizNumber(s.salePrice ?? "22 800 000") ? " disabled" : ""}>${label || (next === "ob-finish" && s.goal !== "buy" ? "Сохранить" : "Дальше")}</button>
+    <button class="btn primary" data-pass="${id}" data-go="${next}" ${patch}${(id === "ob-sell-terms" || id === "ob-buy-terms" && s.sellingToo) && !parseQuizNumber(s.salePrice ?? "22 800 000") ? " disabled" : ""}>${label || (next === "ob-finish" ? "Сохранить" : "Дальше")}</button>
   </div>`;
 }
 
