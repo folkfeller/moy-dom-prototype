@@ -122,7 +122,9 @@ function checkScreen(id,title,kind,phase,hasNumber = true) {
           <div class="check-stack">${available.map(service=>checkService(service,selected.includes(service[0]))).join("")}</div></section>
           <section class="check-section"><h2 class="h40">Выбрать ${technical||phase?"оценщика":"юриста"}</h2>
             <p class="m20">Можно выбрать нескольких и дождаться ответа с финальной ценой</p>${checkExperts(experts,waiting>0)}</section>` : ""}`,
-        `<button class="btn primary" data-check-send ${!selected.length||!experts.length?"disabled":""}>Отправить запрос на проверку</button>`,
+        !available.length && !waiting
+          ? `<button class="btn primary" data-go="bk-period">Забронировать</button>`
+          : `<button class="btn primary" data-check-send ${!selected.length||!experts.length?"disabled":""}>Отправить запрос на проверку</button>`,
         { right, back:"return-check", className:"check-page" });
     },
     mount(root) {
