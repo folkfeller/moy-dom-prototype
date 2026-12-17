@@ -621,3 +621,37 @@ document.addEventListener("click", (event) => {
     updatePlanOnHome(action.dataset.viewingReview === "good" ? "buy-opportunities" : "", { buyViewingReview: action.dataset.viewingReview });
   }
 });
+
+
+// Внешние ссылки (шаг «Снимитесь с регистрации», ссылки на карте) открываются внутри телефона
+// на экране с верхней панелью и кнопкой «Закрыть», а не в новой вкладке.
+const WEB_PAGES = {
+  "www.gosuslugi.ru": ["Снятие с регистрации", "Подайте заявление на снятие с регистрационного учёта по месту жительства. Это нужно сделать перед продажей жилья."],
+};
+screen("web-view", {
+  title: "Внешняя ссылка",
+  group: "Прочее",
+  html: s => {
+    let host = "";
+    try { host = new URL(s.webUrl || "https://www.gosuslugi.ru/600124/").hostname; } catch (e) { host = "сайт"; }
+    const [title, text] = WEB_PAGES[host] || ["Внешняя страница", "Здесь открылась бы страница сайта. В прототипе она не загружается."];
+    return `<div class="ob web-view">
+      <div class="ob-top">${UI.statusBar()}${UI.navBar({ title: host.replace(/^www\./, ""), left: UI.closeBtn(false, "back") })}</div>
+      <div class="ob-body plan-route"><h1 class="h25">${title}</h1><p class="m20">${text}</p>
+        <div class="card plan-route-card"><b>${host}</b><p>Внешний сайт</p></div></div>
+    </div>`;
+  },
+});
+document.addEventListener("click", event => {
+  const link = event.target.closest(".phone a[href^='http']");
+  if (!link) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const plan = link.dataset.plan;
+  if (plan) {
+    const [goal, index] = plan.split(":");
+    set({ planCursor: { ...state.planCursor, [goal]: Number(index) } }, false);
+  }
+  set({ webUrl: link.href }, false);
+  go("web-view");
+}, true);
