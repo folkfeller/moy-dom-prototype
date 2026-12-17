@@ -165,14 +165,14 @@ SHEETS.accuracy = (s) => {
     <div class="bs-scroll">
       <header class="acc-head">${head}</header>
       <div class="chips scroll acc-filters">${ACC_FILTERS(missing).map((t) => `<button class="chip" data-set='{"addrEdit":true}' data-go="add-address">${t}<img class="dd" src="${A("acc/expand.svg")}" alt=""></button>`).join("")}</div>
+      <div class="h40 acc-h">Сравнить цену с районом</div>
+      <div class="legend">${legendRow("#02d15c", "Мой дом", "+12 % за год")}${legendRow("#965eeb", "Фрунзенский р-н", "+10 % за год")}</div>
+      <div class="chart-wrap acc-chart"><img class="chart-img" src="${A("chart-acc.png")}" width="375" height="264" alt="График цены"><span class="acc-chip m20"><img src="${A("sparkle.svg")}" alt="">Ваша цена по рынку</span></div>
       <div class="h40 acc-h">Сравнили с ${few ? 2 : 579} похожими</div>
       <div class="acc-snips">${snips.map(([img, price, title]) => `<button class="acc-snip" data-toast="Объявление — в разработке">
           <img src="${A("acc/" + img)}" alt="">
           <b>${price}</b><span class="m20">${title}</span><span class="metro m20"><i></i>Домодедовская</span>
         </button>`).join("")}</div>
-      <div class="h40 acc-h">Сравнить цену с районом</div>
-      <div class="legend">${legendRow("#02d15c", "Мой дом", "+12 % за год")}${legendRow("#965eeb", "Фрунзенский р-н", "+10 % за год")}</div>
-      <div class="chart-wrap acc-chart"><img class="chart-img" src="${A("chart-acc.png")}" width="375" height="264" alt="График цены"><span class="acc-chip m20"><img src="${A("sparkle.svg")}" alt="">Ваша цена по рынку</span></div>
       <div class="h40 acc-h">${nb("Что влияет на*оценку")}</div>
       <div class="acc-list">${rows.map(([ic, t, d, plus]) => {
         const miss = missing.includes(t);
