@@ -268,7 +268,7 @@ function render(keepScroll = false) {
     if (previous >= 0) root.dataset.quizMotion = previous < flow.indexOf(id) ? "forward" : "back";
   }
   phone.prepend(root);
-  phone.querySelectorAll(".bs-wrap, .floating.pinned").forEach((n) => n.remove());
+  phone.querySelectorAll(".bs-wrap, .floating.pinned, .home-scroll-nav").forEach((n) => n.remove());
   // Нижняя панель с кнопками всегда пришита к низу экрана телефона: выносим её из прокрутки,
   // а экрану добавляем отступ снизу на её высоту (sticky внутри масштаба вёл себя нестабильно)
   const fl = root.querySelector(".floating");
@@ -312,6 +312,7 @@ function render(keepScroll = false) {
   mountHomeInteractions(root);
   heroZoom(root);
   restoreScrollPosition(root, scroll);
+  mountHomeNavbar(root);
   // Плавный переезд белой плашки вкладок со старого места на новое
   const segInd = root.querySelector(".segments .seg-ind");
   if (segInd && segFrom !== null && segFrom !== segInd.parentElement.dataset.i) {
