@@ -347,7 +347,9 @@ function reviewViewing() {
 }
 
 function buyHome(s) {
-  return `${planBlock("buy", s)}${activePlanStep("buy", s) < 8 ? homeBlock("buy-finance", buyFinance()) : ""}<div class="plan-content">${buyPlanContent(s)}</div>`;
+  const finance = activePlanStep("buy", s) < 8;
+  const plan = planBlock("buy", s);
+  return `${finance ? plan.replace('class="plan"', 'class="plan plan-tight"') : plan}${finance ? homeBlock("buy-finance", buyFinance()) : ""}<div class="plan-content">${buyPlanContent(s)}</div>`;
 }
 
 function buyPlanContent(s) {
