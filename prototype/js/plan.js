@@ -88,50 +88,47 @@ function planBlock(goal, s) {
   return `<section class="plan" aria-label="Ваш план на жильё" data-plan-goal="${goal}"><div class="plan-bar" role="progressbar" aria-label="Шаг плана" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${position + 1}">${bar}</div><div class="plan-steps">${cards}</div>${showDeal ? dealPrompt(goal, steps[position][0] === dealIndex) : ""}</section>`;
 }
 
-// Шаг «Поиск покупателя» (под присмотром Комфортной сделки): через 10 секунд после показа
-// приходит уведомление «Покупатель найден» и план сам переходит к следующему шагу
-let buyerFoundTimer = null;
+// Автопереходы плана под присмотром Комфортной сделки. Следим за показом шага независимо от того,
+// как пользователь на него попал (клик, свайп, «К следующему шагу»), и считаем 10 секунд с момента показа.
+//  — «Поиск покупателя»: уведомление «Покупатель найден» и переход к следующему шагу;
+//  — «Агент проводит сделку»: шторка успешной продажи, после её закрытия — экран «Сберегать / Купить».
+const AUTO_STEP_DELAY = 10000;
 function buyerSearchShown() {
   return currentId === "home" && state.tab === "sell" && state.sellStatus === "ks"
     && activePlanStep("sell") === 5 && !state.planDone.includes(planDoneKey("sell", 5));
 }
-function scheduleBuyerFound() {
-  if (!buyerSearchShown()) { clearTimeout(buyerFoundTimer); buyerFoundTimer = null; return; }
-  if (buyerFoundTimer) return;
-  buyerFoundTimer = setTimeout(() => {
-    buyerFoundTimer = null;
-    if (!buyerSearchShown()) return;
-    const rail = document.querySelector(".phone .plan-steps");
-    if (rail) planRailMemory = { goal: "sell", index: [...rail.children].findIndex(card => card.hasAttribute("aria-current")), left: rail.scrollLeft, t: Date.now() };
-    toast("Покупатель найден");
-    completePlanStep("sell", 5);
-    render(true);
-  }, 10000);
-}
-
-// Шаг «Агент проводит сделку» (под присмотром Комфортной сделки): через 10 секунд после показа
-// открывается шторка успешной продажи; после её закрытия главная показывает выбор «сберегать / купить»
-let dealSuccessTimer = null;
 function dealStepShown() {
   return currentId === "home" && state.tab === "sell" && state.sellStatus === "ks" && !state.sold
     && !state.sheet && activePlanStep("sell") === 7;
 }
-function scheduleDealSuccess() {
-  if (!dealStepShown()) { clearTimeout(dealSuccessTimer); dealSuccessTimer = null; return; }
-  if (dealSuccessTimer) return;
-  dealSuccessTimer = setTimeout(() => {
-    dealSuccessTimer = null;
-    if (!dealStepShown()) return;
-    markDealSuccessful("sell");
-    render();
-  }, 10000);
+function foundBuyer() {
+  const rail = document.querySelector(".phone .plan-steps");
+  if (rail) planRailMemory = { goal: "sell", index: [...rail.children].findIndex(card => card.hasAttribute("aria-current")), left: rail.scrollLeft, t: Date.now() };
+  toast("Покупатель найден");
+  completePlanStep("sell", 5);
+  render(true);
 }
+function dealSuccess() {
+  markDealSuccessful("sell");
+  render();
+}
+const autoSteps = [
+  { shown: buyerSearchShown, run: foundBuyer, since: 0 },
+  { shown: dealStepShown, run: dealSuccess, since: 0 },
+];
+setInterval(() => {
+  const now = Date.now();
+  for (const step of autoSteps) {
+    if (!step.shown()) { step.since = 0; continue; }
+    if (!step.since) step.since = now;
+    else if (now - step.since >= AUTO_STEP_DELAY) { step.since = 0; step.run(); }
+  }
+}, 500);
 
 function mountPlan(root) {
   const plan = root.querySelector("[data-plan-goal]");
   if (!plan) return;
   const goal = plan.dataset.planGoal;
-  setTimeout(() => { scheduleBuyerFound(); scheduleDealSuccess(); }, 0); // currentId выставляется после mount
   const rail = plan.querySelector(".plan-steps");
   const content = root.querySelector(".plan-content");
   const cards = [...rail.children];
