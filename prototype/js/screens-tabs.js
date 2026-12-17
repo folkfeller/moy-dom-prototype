@@ -143,9 +143,19 @@ document.addEventListener("keydown", event => {
 });
 
 function buyMortgage(approved = false) {
-  return `<section class="col block mort">
-      <div class="h25">${nb(approved ? "Ипотека под 16% одобрена от*30*256*₽ в*месяц" : "Доступная вам ипотека от*30*256*₽ в*месяц")}</div>
-      <div class="mort-sub m20">12 предложений от банков<img src="${A("banks.png")}" alt=""></div>
+  const head = `<div class="h25">${nb(approved ? "Ипотека под 16% одобрена от*30*256*₽ в*месяц" : "Доступная вам ипотека от*30*256*₽ в*месяц")}</div>
+      <div class="mort-sub m20">12 предложений от банков<img src="${A("banks.png")}" alt=""></div>`;
+  if (approved) return `<section class="col block mort">${head}
+      <div class="hscroll mort-program-rail" style="margin-top:12px">
+        <button class="card mort-card mort-approved" data-go="buy-mortgage-approval">
+          <span class="h50 mc-t">Базовая программа<span class="arrow-dot sm"><img src="${A("arrow-right-white.svg")}" alt=""></span></span>
+          <span class="s20 sec">Вам доступна сумма</span><span class="h40">5 000 000 ₽</span>
+          <span class="mc-chips"><span class="badge small green">−0,4% на Авито</span><span class="badge small">Еще 4 скидки</span></span>
+          <span class="mc-row"><span><span class="s20 sec">Ставка от</span><span class="m20">16,9%</span></span><span><span class="s20 sec">Доход от</span><span class="m20">105 578 ₽</span></span></span>
+        </button>
+      </div>
+    </section>`;
+  return `<section class="col block mort">${head}
       <div class="hscroll mort-program-rail" style="margin-top:12px">
         ${[["Семейная программа", "6,0%", "42 434 ₽"], ["Военная", "6,0%", "42 434 ₽"], ["Стандартная", "14,2%", "98 120 ₽"]].map(([t, r, inc]) => `
         <button class="card mort-card" data-go="buy-mortgage-approval">

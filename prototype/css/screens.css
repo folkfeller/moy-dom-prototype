@@ -1272,3 +1272,9 @@ html::-webkit-scrollbar, .pult::-webkit-scrollbar { display: none; }
 .buy-view-all { flex: 0 0 343px; height: 270px; border-radius: 32px; background: var(--bg-default); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; scroll-snap-align: start; }
 .buy-view-all-arrow { width: 21px; height: 21px; border-radius: 50%; background: #141414; display: grid; place-items: center; }
 .buy-view-all-arrow img { width: 11px; height: 11px; }
+
+/* Ипотека одобрена: одна карточка программы */
+.mort-card.mort-approved { width: 100%; height: auto; min-height: 200px; gap: 0; }
+.mort-card .mc-chips { display: flex; gap: 6px; margin-top: 10px; }
+.mort-card .mc-chips .badge { font-size: 13px; }
+.mort-card.mort-approved .mc-row { margin-top: 16px; }
