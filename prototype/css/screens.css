@@ -826,3 +826,42 @@
 .mi-rk { font-size: 15px; line-height: 22px; margin-bottom: 10px; }
 .mi-sum { height: 52px; }
 .ins-xr { margin-left: auto; }
+
+
+.deal-success .grabber { width:39px; margin-left:-19.5px; background:#ebeae8; }
+.deal-success-confetti { position:absolute; z-index:1; inset:0 0 auto; height:268px; overflow:hidden; pointer-events:none; }
+.deal-success-confetti i {
+  --paint: linear-gradient(140deg, #a8ff7c, #33f07e);
+  position:absolute;
+  left:var(--left);
+  top:0;
+  width:var(--size);
+  height:var(--size);
+  background:var(--paint);
+  mask:url("../assets/deal-confetti-heart.svg") center / contain no-repeat;
+  animation:deal-heart 3.6s linear var(--delay) infinite both;
+}
+.deal-success-confetti i:nth-of-type(4n + 2) { --paint:linear-gradient(140deg, #7ef2c2, #4babf8); }
+.deal-success-confetti i:nth-of-type(4n + 3) { --paint:linear-gradient(140deg, #ff9c66, #ec5259); }
+.deal-success-confetti i:nth-of-type(4n + 4) { --paint:linear-gradient(140deg, #e364c7, #8d64e3); }
+.deal-confetti-still { display:none; }
+@keyframes deal-heart {
+  0% { opacity:0; transform:translate3d(var(--launch-x), var(--launch-y), 0) rotate(var(--turn)) rotateY(28deg); animation-timing-function:cubic-bezier(.17,.57,.45,1); }
+  13%, 46% { opacity:.94; }
+  34% { transform:translate3d(0, var(--peak), 0) rotate(calc(var(--turn) + var(--spin) * .46)) rotateY(-16deg); animation-timing-function:cubic-bezier(.52,.05,.83,.68); }
+  61% { transform:translate3d(calc(var(--drift) * .42), var(--fall), 0) rotate(calc(var(--turn) + var(--spin) * .68)) rotateY(4deg); animation-timing-function:cubic-bezier(.28,.2,.79,.7); }
+  85%, 100% { opacity:0; transform:translate3d(var(--drift), var(--land), 0) rotate(calc(var(--turn) + var(--spin))) rotateY(34deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deal-success-confetti i { display:none; }
+  .deal-confetti-still { display:block; position:absolute; top:-310px; left:50%; width:399px; transform:translateX(-50%); }
+  .deal-success-sell .deal-confetti-still { top:-270px; }
+}
+.deal-success-content { padding:36px 16px 22px; text-align:center; }
+.deal-success-art { position:relative; width:224px; height:143px; margin:0 auto 16px; }
+.deal-success-art img { position:absolute; top:-31px; left:9.5px; width:206px; height:206px; object-fit:contain; pointer-events:none; }
+.deal-success-content h2, .deal-success-content p { position:relative; }
+.deal-success-content p { margin-top:4px; }
+.deal-success-content p span { color:#ff4053; }
+.deal-success-actions { position:relative; z-index:2; flex:none; display:grid; gap:6px; padding:10px 16px 44px; border-radius:0; box-shadow:none; }
+.deal-success-actions .btn { width:100%; }

@@ -54,7 +54,7 @@ function load() {
   try { return { ...DEFAULT_STATE, ...JSON.parse(q || localStorage.getItem("moydom-state") || "{}"), ...(q ? {} : NO_DATA_RESET) }; }
   catch { return { ...DEFAULT_STATE }; }
 }
-function save() { try { localStorage.setItem("moydom-state", JSON.stringify(state)); } catch {} }
+function save() { if (new URLSearchParams(location.search).has("review")) return; try { localStorage.setItem("moydom-state", JSON.stringify(state)); } catch {} }
 function set(patch, rerender = true) { state = { ...state, ...patch }; save(); if (rerender) render(true); }
 
 const historyStack = [];
@@ -167,6 +167,7 @@ function render(keepScroll = false) {
   root.scrollTop = scroll;
   planStepsPosition(root, oldPlan ? planLeft : null);
   currentId = id;
+  watchSaleStep(root);
   def.mount && def.mount(root, state);
   heroZoom(root);
   // Плавный переезд белой плашки вкладок со старого места на новое
@@ -410,6 +411,11 @@ document.addEventListener("click", (e) => {
   const plScroll = pl && pl.closest(".phone") ? pl.dataset.scroll : "";
   if (pl && pl.closest(".phone")) {
     // Шаг плана выполнен при нажатии на его блок; «Перейти к следующему этапу» меняет наполнение экрана
+    if (pl.hasAttribute("data-sale-final")) {
+      const rail = pl.closest(".plan-steps");
+      rail.scrollTo({ left: rail.scrollWidth, behavior: "smooth" });
+      return;
+    }
     const [goal, si] = pl.dataset.plan.split(":");
     if (pl.hasAttribute("data-next")) { planStageMove(goal, +si, 1); return; }
     if (pl.hasAttribute("data-pending")) { /* шаг ещё не выполнен: нажатие ведёт в незавершённую часть */ }
