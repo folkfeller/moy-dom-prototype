@@ -18,6 +18,12 @@
 .sheet-body.new-address-content { padding-top: 24px; }
 
 /* ---------- Ваш план на жильё ---------- */
+.home-scroll-nav { position: absolute; inset: 0 0 auto; z-index: 25; background: var(--bg-page); color: var(--text); transform: translateY(-110%); transition: transform .24s cubic-bezier(.2,.7,.2,1); pointer-events: none; box-shadow: 0 1px 5px #0000000a; }
+.home-scroll-nav.visible { transform: translateY(0); pointer-events: auto; }
+.home-scroll-nav .nb-heading { max-width: calc(100% - 112px); text-align: center; padding-bottom: 2px; }
+.home-scroll-nav .nb-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 16px; font-weight: 400; }
+.home-scroll-nav .home-nav-action { filter: brightness(0); }
+@media (prefers-reduced-motion: reduce) { .home-scroll-nav { transition: none; } }
 .plan { padding: 0 16px 40px; }
 .plan-bar { display: flex; gap: 2px; margin-bottom: 16px; }
 .plan-bar i { flex: 1; height: 16px; background: var(--bg-badge); transition: background-color .35s ease; }

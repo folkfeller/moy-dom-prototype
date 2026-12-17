@@ -3,6 +3,39 @@
 // Шапка показывает доступные адреса и отдельный слайд для добавления.
 const HERO_ADDRESSES = ["Проспект Славы, 51", "ул. Новочеремушкинская, 17 к 3"];
 const PURCHASED_HOME_ADDRESS = "Полюстровский пр-т, 75";
+let homeNavbarObserver;
+
+// Навбар закреплён в телефоне, отдельно от прокручиваемого экрана.
+// На главной ждём ухода всего плана; на слайдах без плана — ухода хиро.
+function mountHomeNavbar(root) {
+  homeNavbarObserver?.disconnect();
+  homeNavbarObserver = null;
+  const header = root.querySelector(".hero");
+  if (!header) return;
+  const nav = document.createElement("nav");
+  nav.className = "home-scroll-nav";
+  nav.setAttribute("aria-label", "Навигация Мой дом");
+  nav.setAttribute("aria-hidden", "true");
+  nav.inert = true;
+  root.parentElement.append(nav);
+  const boundary = root.querySelector(".plan") || header;
+  const update = () => {
+    if (!root.isConnected) return;
+    const address = heroAddressSlides(state)[Number(header.dataset.addressPage)] || "";
+    const patch = address
+      ? { addrEdit:false, addingNewAddress:false, addressFromHome:false, heroAddressToEdit:address }
+      : { addrEdit:false, addingNewAddress:true, addressFromHome:false, heroAddressToEdit:"" };
+    const right = `<button class="nb-right" data-go="add-address" data-set='${JSON.stringify(patch).replaceAll("'", "&#39;")}' aria-label="${address ? "Изменить адрес" : "Добавить адрес"}"><img class="icon home-nav-action" src="${A(address ? "photo-edit-outline.svg" : "home-nav-add.svg")}" alt=""></button>`;
+    nav.innerHTML = `${UI.statusBar()}${UI.navBar({ title:"Мой дом", subtitle:quizFieldValue(address), backTo:header.querySelector(".nb-left")?.dataset.go || "back", right })}`;
+    const visible = boundary.getBoundingClientRect().bottom <= root.getBoundingClientRect().top;
+    nav.classList.toggle("visible", visible);
+    nav.inert = !visible;
+    nav.setAttribute("aria-hidden", String(!visible));
+  };
+  homeNavbarObserver = new IntersectionObserver(update, { root, threshold:0 });
+  homeNavbarObserver.observe(boundary);
+  update();
+}
 
 function heroAddressSlides(s) {
   const primary = s.sold || s.hasAddress === false ? [""]
