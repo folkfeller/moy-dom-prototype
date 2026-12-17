@@ -65,6 +65,11 @@ function buyListing(s, listing) {
   </article>`;
 }
 
+// «Смотреть все» в конце ленты (макет 9865:98255): ведёт в выдачу — новостройки или вторичка по выбранному чипсу
+function viewAllCard(category) {
+  return `<button class="buy-view-all" data-go="${category === "new" ? "serp-new" : "serp-sec"}"><span class="buy-view-all-arrow"><img src="${A("arrow-right-white.svg")}" alt=""></span><span class="m20">Смотреть все</span></button>`;
+}
+
 function buyOpps(s) {
   const category = buyCategory(s);
   const favorites = s.buyOppFilter === "favorites";
@@ -91,7 +96,7 @@ function buyOpps(s) {
         <button class="chip" data-buy-quiz="ob-district">${district} <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
       ` : BUY_CATEGORIES.map(([id, label]) => `<button class="chip ${!favorites && category === id ? "on" : ""}" data-buy-category="${id}">${label}</button>`).join("")}
     </div>
-    ${items.length ? UI.feed(`<div class="hscroll compensate buy-listings">${items.map(item => buyListing(s, item)).join("")}</div>`, { wide: true }) : `
+    ${items.length ? UI.feed(`<div class="hscroll compensate buy-listings">${items.map(item => buyListing(s, item)).join("")}${viewAllCard(category)}</div>`, { wide: true }) : `
       <div class="feed-msg"><p class="h40">${favorites ? "В избранном пока пусто" : "Нет подходящих объявлений"}</p><p class="m20">${favorites ? "Отметьте жильё, которое хотите посмотреть." : "Попробуйте изменить район или цену."}</p>
         ${favorites ? '<button class="btn m" data-buy-favorites>Вернуться к рекомендациям</button>' : '<button class="btn m" data-buy-quiz="ob-filters">Изменить фильтры</button>'}</div>`}
   </section>`;
