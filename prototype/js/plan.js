@@ -110,11 +110,29 @@ function scheduleBuyerFound() {
   }, 3000);
 }
 
+// Шаг «Агент проводит сделку» (под присмотром Комфортной сделки): через 5 секунд после показа
+// открывается шторка успешной продажи; после её закрытия главная показывает выбор «сберегать / купить»
+let dealSuccessTimer = null;
+function dealStepShown() {
+  return currentId === "home" && state.tab === "sell" && state.sellStatus === "ks" && !state.sold
+    && !state.sheet && activePlanStep("sell") === 7;
+}
+function scheduleDealSuccess() {
+  if (!dealStepShown()) { clearTimeout(dealSuccessTimer); dealSuccessTimer = null; return; }
+  if (dealSuccessTimer) return;
+  dealSuccessTimer = setTimeout(() => {
+    dealSuccessTimer = null;
+    if (!dealStepShown()) return;
+    markDealSuccessful("sell");
+    render();
+  }, 5000);
+}
+
 function mountPlan(root) {
   const plan = root.querySelector("[data-plan-goal]");
   if (!plan) return;
   const goal = plan.dataset.planGoal;
-  setTimeout(scheduleBuyerFound, 0); // currentId выставляется после mount
+  setTimeout(() => { scheduleBuyerFound(); scheduleDealSuccess(); }, 0); // currentId выставляется после mount
   const rail = plan.querySelector(".plan-steps");
   const content = root.querySelector(".plan-content");
   const cards = [...rail.children];
