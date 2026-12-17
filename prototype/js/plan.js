@@ -347,9 +347,7 @@ function reviewViewing() {
 }
 
 function buyHome(s) {
-  const finance = activePlanStep("buy", s) < 8;
-  const plan = planBlock("buy", s);
-  return `${finance ? plan.replace('class="plan"', 'class="plan plan-tight"') : plan}${finance ? homeBlock("buy-finance", buyFinance()) : ""}<div class="plan-content">${buyPlanContent(s)}</div>`;
+  return `${planBlock("buy", s)}<div class="plan-content">${buyPlanContent(s)}</div>`;
 }
 
 function buyPlanContent(s) {
@@ -359,7 +357,8 @@ function buyPlanContent(s) {
   const ks = s.buyStatus === "ks";
   const enough = s.buyFunding === "enough" || !s.buyFunding && s.planDone.includes(planDoneKey("buy", 6));
   const object = ks ? comfortStatus("buy") : s.buyStatus === "book" ? buyBooked(s, enough) : "";
-  return `${browsing && active === 4 ? reviewViewing() : ""}
+  return `${browsing && s.quizDone ? homeBlock("buy-finance", buyFinance(s)) : ""}
+    ${browsing && active === 4 ? reviewViewing() : ""}
     ${browsing && hasBuyChecks(s) ? homeBlock("buy-checks", buyChecks(s)) : ""}
     ${browsing ? `${homeBlock("buy-opportunities", buyOpps(s))}${buyPhoto(s)}` : ""}
     ${deal ? `${object}${homeBlock("buy-deal", dealChecklist(ks))}${!ks ? homeBlock("buy-help", sellTip(s, "buy")) : ""}` : ""}
