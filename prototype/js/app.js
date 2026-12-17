@@ -145,7 +145,7 @@ function go(id, { back = false, resetScroll = false } = {}) {
   }
   // Вход в «Мой дом»: в первый раз всегда онбординг, потом — главная
   // Запоминаем точку входа, с которой пришли в «Мой дом»: «Назад» на главной ведёт обратно на неё
-  if (id === "my-dom" && SCREENS[currentId]?.group === "Точки входа") { state = { ...state, entryFrom: currentId }; save(); }
+  if (id === "my-dom" && SCREENS[currentId]?.group?.startsWith("Точки входа")) { state = { ...state, entryFrom: currentId }; save(); }
   if (id === "entry") id = state.entryFrom && SCREENS[state.entryFrom] ? state.entryFrom : "start";
   if (id === "my-dom") id = state.onboarded ? "home" : "ob-goal";
   if (back) returnPosition = recentPositions.get(viewKey(id));
@@ -324,7 +324,7 @@ function softRender() {
 }
 
 // Пульт управления: все экраны и их ключевые состояния списком в порядке сценария
-const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Комфортная сделка", "Оплата ЖКХ", "Проверка жилья", "Ипотека", "Поиск по фото", "Выдача и карточка", "Бронирование", "Ассистент", "Купить: после сделки", "Страхование жилья", "Страхование ипотеки", "Продать: новые состояния", "Примерить ремонт"];
+const GROUP_ORDER = ["Точки входа: постоянные", "Точки входа: промо", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Комфортная сделка", "Оплата ЖКХ", "Проверка жилья", "Ипотека", "Поиск по фото", "Выдача и карточка", "Бронирование", "Ассистент", "Купить: после сделки", "Страхование жилья", "Страхование ипотеки", "Продать: новые состояния", "Примерить ремонт"];
 const VARIANTS = {
   "mort-refi": [
     ["Срок 10 лет", { mortTerm: 10, sheet: "" }],
@@ -342,7 +342,6 @@ const VARIANTS = {
   "ks-form": [
     ["Форма заявки КС на продажу", { ksKbd: false, ksFor: "sell" }],
     ["Форма заявки КС на покупку", { ksKbd: false, ksFor: "buy" }],
-    ["Форма заявки КС: ввод номера", { ksKbd: true }],
   ],
   home: [
     ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "", sellStatus: "" }],
@@ -370,11 +369,14 @@ const VARIANTS = {
 };
 const COLORS = [["silver", "Silver", "#e3e4e6"], ["black", "Black", "#2b2c2f"], ["glacier", "Glacier", "#c9d6e0"], ["burgundy", "Burgundy", "#6a2a33"]];
 
+// Состояния главной в пульте разложены по целям пользователя.
+const HOME_GOAL_GROUPS = { sell: "Мой дом: продать", buy: "Мой дом: купить", own: "Мой дом: владеть" };
+
 function entries() {
   const groups = [...GROUP_ORDER.filter((g) => GROUPS.includes(g)), ...GROUPS.filter((g) => !GROUP_ORDER.includes(g))];
   const list = [];
   groups.forEach((g) => Object.entries(SCREENS).filter(([, d]) => d.group === g && !d.hidden).forEach(([id, d]) => {
-    (VARIANTS[id] || [[d.title, d.group === "Квиз покупки" ? { goal: "buy" } : null]]).forEach(([title, patch]) => list.push({ id, title, patch, group: g }));
+    (VARIANTS[id] || [[d.title, d.group === "Квиз покупки" ? { goal: "buy" } : null]]).forEach(([title, patch]) => list.push({ id, title, patch, group: id === "home" && HOME_GOAL_GROUPS[patch?.goal] || g }));
   }));
   return list;
 }
@@ -838,5 +840,6 @@ window.addEventListener("DOMContentLoaded", () => {
   });
   window.addEventListener("resize", () => { fitDevice(); scaleThumbs(); });
   applyDevice(); fitDevice();
-  render();
+  // Экран по умолчанию (адрес без #/экран) работает как «Начать с начала»
+  if (location.hash.replace(/^#\/?/, "")) render(); else { restart(); render(); }
 });

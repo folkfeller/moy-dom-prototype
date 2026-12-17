@@ -151,7 +151,9 @@ function scrollToHomeBlock(block) {
   if (!target) return;
   const viewport = screen.getBoundingClientRect();
   const scale = viewport.width / screen.offsetWidth;
-  const top = screen.scrollTop + (target.getBoundingClientRect().top - viewport.top) / scale;
+  const rect = target.getBoundingClientRect();
+  // Середина блока — посередине экрана (у границ прокрутки браузер сам ограничивает сдвиг)
+  const top = screen.scrollTop + (rect.top + rect.height / 2 - viewport.top - viewport.height / 2) / scale;
   screen.scrollTo({ top, behavior: quizScrollBehavior() });
   return true;
 }
@@ -183,6 +185,8 @@ function finishBuyerMortgage() {
   go("return-mortgage", { resetScroll:true });
 }
 
+// Шаги, которые только подскролливают к блоку на главной, считаются выполненными после клика.
+// Не трогаем шаги, которые закрываются реальным действием: сделка (sell 7, buy 8), ипотека (buy 6), бронь (buy 7).
 function followPlan(goal, i) {
   if (goal === "sell") {
     switch (i) {
@@ -190,6 +194,7 @@ function followPlan(goal, i) {
         openGoalQuiz("sell");
         break;
       case 1:
+        completePlanStep(goal, i);
         updatePlanOnHome("sell-valuation");
         break;
       case 2:
@@ -204,7 +209,7 @@ function followPlan(goal, i) {
         go("sell-publish");
         break;
       case 5:
-        if (state.sellStatus === "ks") { updatePlanOnHome("sell-ks"); break; }
+        if (state.sellStatus === "ks") { completePlanStep(goal, i); updatePlanOnHome("sell-ks"); break; }
         if (state.sellStatus === "ad") { openKsFor("sell"); break; }
         completePlanStep(goal, i);
         go("sell-messages");
@@ -223,16 +228,20 @@ function followPlan(goal, i) {
         updatePlanOnHome("buy-opportunities", { buyOppFilter: "recommendations" });
         break;
       case 2:
+        completePlanStep(goal, i);
         updatePlanOnHome("buy-mortgage");
         break;
       case 3:
+        completePlanStep(goal, i);
         updatePlanOnHome("buy-help");
         break;
       case 4:
       case 7:
+        if (i === 4) completePlanStep(goal, i);
         updatePlanOnHome("buy-opportunities", { buyOppFilter: state.buyFavorites?.length ? "favorites" : "recommendations" });
         break;
       case 5:
+        completePlanStep(goal, i);
         updatePlanOnHome(hasBuyChecks(state) ? "buy-checks" : "buy-opportunities");
         break;
       case 6:
@@ -242,9 +251,11 @@ function followPlan(goal, i) {
         updatePlanOnHome("buy-deal");
         break;
       case 9:
+        completePlanStep(goal, i);
         updatePlanOnHome("buy-move");
         break;
       case 10:
+        completePlanStep(goal, i);
         updatePlanOnHome("buy-documents");
         break;
     }

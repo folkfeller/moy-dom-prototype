@@ -63,7 +63,7 @@ function chartImg(file, h, tipW) {
 const GOALS = {
   sell: { name: "Продать", value: "~22,9 млн ₽", trend: "+8% за год" },
   buy: { name: "Купить", value: "от 18,5 млн ₽", trend: "+15% за год" },
-  own: { name: "Владеть", value: "~15 000 ₽", note: "Содержание в мес.", wide: true },
+  own: { name: "Владеть", get value() { return "~" + quizOwnTotal(); }, note: "Содержание в мес.", wide: true }, // сумма из пунктов содержания ниже
 };
 
 function goalCard(key, on) {

@@ -8,8 +8,11 @@ const MAINTENANCE = [
 const EXPENSE_COLORS = ["#02d15c", "#965eeb", "#ff4053", "#00aaff"];
 const expenseMoney = value => new Intl.NumberFormat("ru-RU").format(value) + " ₽";
 let maintenanceChartCount = 0;
+// Сумма платежей из пунктов содержания за декабрь на шаге «Выберите цель» (та же, что в центре диаграммы)
+const QUIZ_METERS = 5500; // «ЖКУ по счётчикам» за декабрь на шаге цели
+const quizOwnTotal = () => { const [, base, , tax] = MAINTENANCE[3]; return expenseMoney(base + QUIZ_METERS + tax); };
 
-function expenseRing(values, key) {
+function expenseRing(values, key, centerText = "₽") {
   const withMortgage = values[2] > 0;
   // Пропорции по образцу диаграммы. Для соседних месяцев поправка зависит от суммы.
   const baseline = [8230, 5500, 15000, 270];
@@ -37,7 +40,7 @@ function expenseRing(values, key) {
     `<path d="M${outer.join(" ")} A12 12 0 0 0 ${inner.join(" ")}" fill="none" stroke="var(--bg-page)" stroke-width="6"/><circle cx="${start[0]}" cy="${start[1]}" r="12" fill="${light[i]}"/>`).join("");
   return `<svg width="172" height="172" viewBox="0 0 172 172" aria-hidden="true">
     <defs>${gradients}</defs><circle class="month-ring-muted" cx="86" cy="86" r="72" fill="none" stroke="#f2f1f0" stroke-width="24"/>
-    <g class="month-ring-active">${arcs}${caps}<text x="86" y="95" text-anchor="middle" font-size="29" fill="#141414">₽</text></g>
+    <g class="month-ring-active">${arcs}${caps}<text x="86" y="${centerText === "₽" ? 95 : 93}" text-anchor="middle" font-size="${centerText === "₽" ? 29 : 21}" ${centerText === "₽" ? "" : ' font-weight="700"'} fill="#141414">${centerText}</text></g>
   </svg>`;
 }
 
@@ -46,7 +49,7 @@ function maintenanceChart(mortgage, quiz = false) {
   // Миниатюры в пульте находятся в том же документе и получают свои градиенты.
   const gradientKey = `maintenance-${++maintenanceChartCount}`;
   const labels = ["ЖКУ общедомовое", "ЖКУ по счётчикам", "Платёж по ипотеке под 16%", "Налог на имущество"];
-  const amounts = ([month, base, meters, tax]) => [base, quiz && month === "декабрь" ? 5500 : meters, mortgage ? 15000 : 0, tax];
+  const amounts = ([month, base, meters, tax]) => [base, quiz && month === "декабрь" ? QUIZ_METERS : meters, mortgage ? 15000 : 0, tax];
   const legend = (values) => values.map((value, i) => value ? legendRow(EXPENSE_COLORS[i], labels[i], (i===1 ? "~ " : "") + expenseMoney(value), quiz && i===3) : "").join("");
   return `<div class="maintenance ${quiz ? "maintenance-quiz" : ""}" data-maintenance="${context}">
     <div class="maintenance-heads">${MAINTENANCE.map((row, i) => `<div data-month-panel="${i}"${i===3 ? "" : " hidden"}>
@@ -54,7 +57,7 @@ function maintenanceChart(mortgage, quiz = false) {
     </div>`).join("")}</div>
     ${quiz ? `<div class="maintenance-legends">${MAINTENANCE.map((row,i)=>`<div class="legend" data-month-panel="${i}"${i===3 ? "" : " hidden"}>${legend(amounts(row))}</div>`).join("")}</div>` : ""}
     <div class="maintenance-rail" aria-label="Расходы по месяцам" tabindex="0">
-      ${MAINTENANCE.map((row,i)=>`<div class="maintenance-slide${i===3?" on":""}"${i===3?' aria-current="true"':""} aria-label="${row[0]}">${expenseRing(amounts(row), `${gradientKey}-${i}`)}</div>`).join("")}
+      ${MAINTENANCE.map((row,i)=>`<div class="maintenance-slide${i===3?" on":""}"${i===3?' aria-current="true"':""} aria-label="${row[0]}">${expenseRing(amounts(row), `${gradientKey}-${i}`, quiz ? expenseMoney(amounts(row).reduce((a, b) => a + b, 0)) : "₽")}</div>`).join("")}
     </div>
     ${quiz ? "" : `<div class="maintenance-legends">${MAINTENANCE.map((row,i)=>`<div class="legend" data-month-panel="${i}"${i===3 ? "" : " hidden"}>${legend(amounts(row))}</div>`).join("")}</div>`}
   </div>`;
