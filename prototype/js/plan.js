@@ -319,8 +319,14 @@ function homeBlock(name, content) {
   return `<div data-home-block="${name}">${content}</div>`;
 }
 
-function homeActions(goal) {
-  return goal === "own" ? "" : '<div class="col home-actions"><button class="btn" type="button" data-next-step>К следующему шагу</button></div>';
+function homeActions(goal, s = state) {
+  if (goal === "own") return "";
+  // Шагов дальше нет: кнопка ведёт к следующей цели (продать → купить → владеть)
+  if (activePlanStep(goal, s) >= PLANS[goal].length - 1) {
+    const next = goal === "sell" ? "buy" : "own";
+    return `<div class="col home-actions"><button class="btn" type="button" data-next-goal="${next}">К следующей цели</button></div>`;
+  }
+  return '<div class="col home-actions"><button class="btn" type="button" data-next-step>К следующему шагу</button></div>';
 }
 function aviAction(goal) {
   const kind = { sell:"seller", buy:"buyer", own:"owner" }[goal];
@@ -359,7 +365,7 @@ function buyPlanContent(s) {
     ${deal || browsing && (s.quizDone || active === 2 || active === 6) ? homeBlock("buy-mortgage", buyMortgage(enough)) : ""}
     ${browsing || deal && !ks ? homeBlock("buy-help", sellTip(s, "buy")) : ""}
     ${browsing ? UI.journal("Понять, что*подходит") : homeBlock("buy-move", movingHelp(s))}
-    ${homeActions("buy")}`;
+    ${homeActions("buy", s)}`;
 }
 
 function ownHome(s) {
