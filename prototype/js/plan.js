@@ -371,7 +371,7 @@ function buyPlanContent(s) {
 function ownHome(s) {
   return `${brigadeStatus(s, "own")}${s.hasAddress === false ? ownAddressPrompt() : ownZhku(s)}${ownGoods(s)}
     ${ownCases(s)}${s.hasAddress === false ? "" : ownNearby(s)}${ownRepair()}
-    ${UI.journal("Удобно устроиться")}${s.hasAddress === false ? ownAddressPrompt(true) : ownAbout(s) + ownNeighbors()}`;
+    ${UI.journal("Удобно устроиться")}${s.hasAddress === false ? ownAddressPrompt(true) : ownAbout(s)}`;
 }
 
 function dealPrompt(goal, visible) {
