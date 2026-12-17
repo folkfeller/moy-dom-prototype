@@ -60,6 +60,15 @@ screen("zhkh-pay", {
     '<button class="btn primary" data-go="zhkh-method">Выбрать способ оплаты</button>',
     { nav:"Оплатить ЖКХ", className:"utility-form-page" }),
   mount(root) {
+    // Первый вход: поля уже заполнены по адресу пользователя, об этом сообщаем уведомлением
+    if (!state.utilityData && !state.utilityScan) {
+      set({ utilityScan:true, utilityData:UTILITY_SCAN, utilityPrefilled:true });
+      return;
+    }
+    if (state.utilityPrefilled) {
+      set({ utilityPrefilled:false }, false);
+      toast("Заполнили данные на основе вашего адреса");
+    }
     root.addEventListener("input", event => {
       const { utility } = event.target.dataset;
       if (!utility) return;
