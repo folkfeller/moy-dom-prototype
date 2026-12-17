@@ -840,5 +840,6 @@ window.addEventListener("DOMContentLoaded", () => {
   });
   window.addEventListener("resize", () => { fitDevice(); scaleThumbs(); });
   applyDevice(); fitDevice();
-  render();
+  // Экран по умолчанию (адрес без #/экран) работает как «Начать с начала»
+  if (location.hash.replace(/^#\/?/, "")) render(); else { restart(); render(); }
 });
