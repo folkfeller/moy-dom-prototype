@@ -1,187 +1,196 @@
-const BK = "Бронирование";
-const BOOK_TIME = [["Июнь", 0, 30], ["Июль", 2, 31]];
-const BOOK_SELECTED = [10, 30];
-const BOOK_TOTAL = "100 500 ₽";
-const BOOK_PAYMENT = "100 000 ₽";
-const BOOK_INFO = '<img src="assets/book-info.svg" width="20" height="20" alt="">';
+// «Бронирование» (секция «Бронирование, целевой») и «Ассистент» (секция «AI ассистент») из макета.
+// Экраны — растровые экспорты в 2x с кликабельными зонами. Длинные экраны прокручиваются между
+// закреплённой шапкой и закреплённой нижней панелью (отдельными кусками макета).
 
-function bookingDate(value) {
-  return value <= 30 ? [value, "июня", "06"] : [value - 30, "июля", "07"];
-}
-function bookingDays(s) {
-  const [start, end] = s.bookingDays || BOOK_SELECTED;
-  const [first, month] = bookingDate(start);
-  if (!end || start === end) return `${first} ${month}`;
-  const [last, lastMonth] = bookingDate(end);
-  const from = month === lastMonth ? first : `${first} ${month}`;
-  return `${from} — ${last} ${lastMonth}, ${quizCountLabel(end - start,{one:"день",few:"дня",many:"дней"})}`;
-}
-function bookingEnd(s) {
-  const [start, end] = s.bookingDays || BOOK_SELECTED;
-  const [day, ,month] = bookingDate(end || start);
-  return `${String(day).padStart(2,"0")}.${month}`;
-}
-function bookingCalendar(s) {
-  const [start, end] = s.bookingDays || BOOK_SELECTED;
-  return `<div class="calendar-grid calendar-week">${["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(day=>`<span>${day}</span>`).join("")}</div>` +
-    BOOK_TIME.map(([month, offset, days], index) => `<section class="live-calendar">
-      <h2 class="h50">${month} 2026</h2><div class="calendar-grid">
-      ${"<i></i>".repeat(offset)}
-      ${Array.from({ length: days }, (_, i) => {
-        const day = i + 1, value = day + (index ? 30 : 0), column = (offset + i) % 7;
-        const selected = value === start || value >= start && value <= end;
-        const left = value === start || column === 0 || day === 1;
-        const right = !end || value === end || column === 6 || day === days;
-        const cls = [column >= 5 ? "weekend" : "", selected ? "on" : "", selected&&left ? "first" : "", selected&&right ? "last" : ""].join(" ");
-        return `<button data-book-day="${value}" class="${cls}" aria-label="${day} ${bookingDate(value)[1]}" aria-pressed="${selected}">${day}</button>`;
-      }).join("")}</div></section>`).join("");
-}
+const BK_BACK = [8, 50, 44, 40];
+const hot = (x, y, w, h, go, label) => `<button class="entry-hot" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px" data-go="${go}" aria-label="${label}"></button>`;
+const zones = (zs) => zs.map(([x, y, w, h, go, label]) => hot(x, y, w, h, go, label)).join("");
 
-function bookingFooter(s, action) {
-  return `<div class="book-footer"><div><b class="h40">${BOOK_TOTAL}</b><p class="s20">${bookingDays(s)}</p></div>${action}</div>`;
-}
-function bookingHint(title) {
-  const steps = ["Выбираете дату.","Ждёте подтверждения застройщика.","Оплачиваете залог до нужной даты.","Снимаем объявление в выдаче.",
-    "Если принимаете решение о покупке, сумма пойдёт в счёт стоимости квартиры за вычетом комиссии 0,5% от залога.",
-    "Если квартира не понравилась, сумма возвращается за вычетом комиссии 0,5% от залога."];
-  return `<details class="book-hint"><summary><b class="h50">${title}</b>${BOOK_INFO}</summary><ol class="m20">${steps.map(step=>`<li>${step}</li>`).join("")}</ol></details>`;
-}
-
-screen("bk-card", { title:"Карточка новостройки", group:BK, html:s=>listingDetail(s, true, "offer") });
-screen("bk-period", { title:"Выбрать период", group:BK, html:s=>livePage("Выбрать период",
-  `<div class="book-period">${bookingHint("Как это работает?")}${bookingCalendar(s)}</div>`,
-  bookingFooter(s,`<button class="btn violet" data-go="bk-confirm"${(s.bookingDays||BOOK_SELECTED).length===2?"":" disabled"}>К подтверждению</button>`)) });
-screen("bk-confirm", { title:"Подтверждение брони", group:BK, html:s=>livePage("Подтверждение брони",
-  `<div class="book-confirm">
-  ${bookingHint("Оплата после подтверждения")}
-  ${bookingObject()}
-  <section class="col book-section"><h2 class="h25">Даты</h2><button class="btn book-dates" data-go="bk-period">${bookingDays(s)}<img src="${A("chevron-down-ios.svg")}" alt=""></button></section>
-  <form id="booking-contacts" class="live-options book-section"><h2 class="h25">Ваши контакты</h2><p class="m20 book-contact-sub">Застройщик позвонит для подтверждения</p>
-  ${[["Имя","text","Александр"],["Телефон","tel","+7 999 999–99–99"],["Почта","email","mail@mail.com"]].map(([label,type,demo])=>`<label class="input"><input aria-label="${label}" autocomplete="off" type="${type}" placeholder="${label}" value="${demo}" required><button class="ico" data-clear type="button" aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button></label>`).join("")}</form>
-  <section class="col book-section"><h2 class="h25">Гарантии для вас</h2><div class="book-guarantees">
-  ${[["Защита оплаты","Безопасная демо-оплата брони","book-safe.png"],["Возврат денег","Условия возврата зависят от срока отмены","book-return.png"],["Выделенная поддержка","Поддержка поможет по вопросам бронирования","book-support.png"]].map(([title,desc,icon])=>`<details class="card"><summary><img src="${A(icon)}" alt=""><span>${title}</span></summary><p class="s20">${desc}</p></details>`).join("")}</div></section>
-  <details class="book-policy"><summary>Политика конфиденциальности</summary><p>Контакты в этом прототипе используются только для демонстрации формы.</p></details></div>`,
-  bookingFooter(s,'<button class="btn violet" form="booking-contacts" type="submit">Отправить заявку</button>')),
-  mount(root) { root.querySelector("form").addEventListener("submit", event => { event.preventDefault(); go("bk-sent"); }); } });
-screen("bk-sent", { title:"Заявка отправлена", group:BK, html:s=>listingDetail(s, true, "sent"),
-  mount(root) { setTimeout(()=>{if(root.isConnected && currentId==="bk-sent") go("~bk-ok");},2400); } });
-screen("bk-ok", { title:"Заявка подтверждена", group:BK, html:s=>listingDetail(s, true, "confirmed") });
-
-const BOOK_METHODS = [
-  ["sbp","СБП","Оплата в приложении вашего банка","book-sbp.svg"],
-  ["sber","Сбербанк","Если пользуетесь приложением банка","bank-sber.png"],
-  ["tbank","Т-Банк","Если пользуетесь приложением банка","bank-tbank.png"],
-  ["card","Новая карта","Visa, Mastercard, МИР","add.svg"],
-];
-screen("bk-pay", { title:"Оплата брони", group:BK, html:s=>livePage("", `
-  <h1 class="h25">Оплата брони ${BOOK_PAYMENT}</h1>
-  <div class="book-methods">${BOOK_METHODS.map(([id,label,sub,icon])=>{
-    const checked=(s.bookingMethod||"sbp")===id;
-    return `<button class="book-method" data-set='{"bookingMethod":"${id}"}' aria-pressed="${checked}"><span class="book-method-icon"><img src="${A(icon)}" alt=""></span><span>${label} ${id==="sbp"?'<span class="badge compact discount">Удобно</span>':""}<small class="s20 sec">${sub}</small></span><img src="${A(checked?"check-on.svg":"check-off.svg")}" alt=""></button>`;
-  }).join("")}</div>
-  <div class="s20 sec"><p>Интернет-платежи на Авито защищены сертификатом SSL и протоколом 3D Secure.</p><details class="book-policy"><summary>Политика конфиденциальности</summary><p>Демонстрационная оплата бронирования.</p></details>
-  <p>Бронирование №2780840795735037301</p></div>`,
-  `<button class="btn primary" data-go="bk-booked">Перейти к оплате ${BOOK_PAYMENT}</button>`,
-  {nav:"Оплата брони",left:UI.closeBtn(false,"bk-ok"),noStatus:true}) });
-screen("bk-booked", { title:"Забронировано", group:BK, html:s=>listingDetail(s, true, "booked") });
-screen("bk-main", { title:"Недвижимость: моя бронь", group:BK, html:s=>livePage("Недвижимость",`
-  <label class="input"><input placeholder="Москва, район, метро" aria-label="Где искать"></label><div class="chips">
-  ${["Купить","Снять","Посуточно"].map((item,i)=>`<button class="chip ${(s.bookingSearch||0)===i?"on":""}" data-set='{"bookingSearch":${i}}'>${item}</button>`).join("")}</div>
-  <button class="btn primary" data-go="serp-new">Показать объявления</button>
-  <h2 class="h25">Моя бронь</h2>${bookingObject("bk-booked")}<p class="m20 sec">Бронь до ${bookingDays(s).split(" — ").at(-1).split(",")[0]}</p>`) });
-
-function bookingObject(to="bk-card") {
-  return `<button class="live-object" data-go="${to}"><img src="${A("book-gallery-1.jpg")}" alt=""><span><b>3-к. квартира, 95,8 м², 18/18 эт.</b><span>ЖК Метрополия, Setle Group</span><span class="sec">Полюстровский пр-т, 75</span></span></button>`;
-}
-
-document.addEventListener("click", event => {
-  const day = event.target.closest(".phone [data-book-day]");
-  if (!day) return;
-  const value = Number(day.dataset.bookDay), [start, end] = state.bookingDays || BOOK_SELECTED;
-  set({ bookingDays: end || !start ? [value] : [Math.min(start, value), Math.max(start,value)] });
-});
-
-const AI = "Ассистент";
-const AI_PROMPTS = {
-  seller: ["Оценить жильё","Как продать быстрее","О Комфортной сделке","Документы","Выложи объявление за меня"],
-  buyer: ["Сравни избранные","Оцени ремонт","Найди похожее по фото","Рассчитай ипотеку"],
-  owner: ["Разобраться с ЖКХ","Снизить ставку по ипотеке","Подобрать страховку","Примерить ремонт"],
-};
-const AI_OWNER_REPLIES = [
-  ["В «Моём доме» можно посмотреть начисления и оплатить ЖКХ.", "Перейти к оплате ЖКХ", "zhkh-pay"],
-  ["Добавьте условия текущей ипотеки, чтобы посмотреть варианты снижения ставки.", "Посмотреть условия ипотеки", "mort-add"],
-  ["Можно сравнить страховые и выбрать тариф с подходящим покрытием.", "Посмотреть страховые", "ins-pick"],
-  ["Добавьте фото комнаты, чтобы посмотреть, как будет выглядеть ремонт.", "Примерить ремонт", "rr-gallery"],
-];
-function escapeMarkup(value) {
-  return String(value).replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]);
-}
-function assistantChat(s, kind, opened) {
-  const messages = s.aiMessages?.[kind] || [];
-  const prompt = AI_PROMPTS[kind];
-  const rows = kind === "seller" ? [[0,1],[2,3],[4]] : kind === "owner" ? [[0],[1],[2,3]] : [[0,1],[2],[3]];
-  const answer = kind === "buyer"
-    ? "Сравнил варианты по цене, площади, ремонту и инфраструктуре. По этим параметрам выделяется квартира на Южном шоссе, 55, корпус 4."
-    : "Подготовил черновик объявления с описанием квартиры. Его можно проверить перед публикацией.";
-  const link = kind === "buyer" ? "card-sec" : "sell-publish";
-  const nav = `<span class="ai-nav"><img src="${A("avi-gpt.svg")}" alt=""><span><b>Ави</b><small>ИИ-ассистент</small></span></span>`;
-  const right = `<button class="nb-right" data-set='{"sheet":"aiHelp"}' aria-label="Настройки"><img src="${A("ai-settings.svg")}" alt=""></button>`;
-  return livePage("", opened ? `<div class="ai-thread">
-    ${(messages.length ? messages : [prompt.at(kind === "seller" ? -1 : 0)]).map(message => {
-      const ownerReply = AI_OWNER_REPLIES[prompt.indexOf(message)];
-      const [text, action, route] = kind === "owner" ? ownerReply || ["Могу помочь с расходами на жильё, страховкой или ремонтом."] :
-        [answer, kind === "buyer" ? "Посмотреть вариант" : "Открыть черновик", link];
-      return `<p class="ai-user">${escapeMarkup(message)}</p>
-        <div class="ai-reply"><article class="card live-panel"><b>Ави</b><p>${text}</p></article>${route ? `<button class="btn" data-go="${route}">${action}</button>` : ""}</div>`;
-    }).join("")}</div>`
-    : `<div class="ai-intro"><img class="ai-hero-logo" src="${A("ai-hero.svg")}" alt=""><h1>Привет, Иван.<br>Чем помочь?</h1>
-    <div class="ai-prompts">${rows.map(row=>`<div class="chips">${row.map(i=>`<button class="chip" data-ai-prompt="${i}">${prompt[i]}</button>`).join("")}</div>`).join("")}</div></div>`,
-    `<form class="ai-input">
-      <label class="ai-tool" aria-label="Прикрепить файл"><img src="${A("ai-add.svg")}" alt=""><input type="file" accept="image/*" tabindex="-1"></label>
-      <label class="input"><input type="text" aria-label="Сообщение" placeholder="Спросите о чём угодно" required maxlength="600"></label>
-      <label class="ai-tool" aria-label="Добавить фото"><img src="${A("ai-camera.svg")}" alt=""><input type="file" accept="image/*" capture="environment" tabindex="-1"></label>
-      <button class="ai-tool ai-mic" type="button" aria-label="Голосовой ввод" data-toast="Введите сообщение или добавьте фото"><img src="${A("ai-microphone.svg")}" alt=""></button>
-      <button class="ai-tool ai-send" type="submit" aria-label="Отправить" hidden><img src="${A("arrow-right-white.svg")}" alt=""></button>
-    </form>`,
-    { nav, right, back:"return-assistant", className:"ai-page" });
-}
-SHEETS.aiHelp = () => `<div class="bs-dim" data-set='{"sheet":""}'></div><section class="bs fit" role="dialog" aria-label="Настройки Ави"><i class="grabber"></i>
-  <button class="bs-close" data-set='{"sheet":""}' aria-label="Закрыть"><img src="${A("close.svg")}" alt=""></button>
-  <div class="bs-scroll"><h2 class="h25">Ави</h2><p class="m20">ИИ-ассистент помогает разобраться с покупкой, продажей и ремонтом.</p></div>
-  <div class="bs-foot"><button class="btn primary" data-set='{"sheet":""}'>Понятно</button></div></section>`;
-function sendAssistantPrompt(kind, text) {
-  const messages = state.aiMessages?.[kind] || [];
-  set({ aiMessages: { ...state.aiMessages, [kind]: [...messages,text] } }, currentId.endsWith("-chat"));
-  if (!currentId.endsWith("-chat")) go(`~ai-${kind}-chat`);
-  else document.querySelector(".phone .ai-thread article:last-child")?.scrollIntoView({ block:"end" });
-}
-for (const kind of ["seller","buyer","owner"]) {
-  const title = { seller:"Ассистент: продавец", buyer:"Ассистент: покупатель", owner:"Ассистент: владелец" }[kind];
-  for (const opened of [false,true]) screen(`ai-${kind}${opened?"-chat":""}`,{
-    title: opened ? title + " · чат" : title, group:AI, html:s=>assistantChat(s,kind,opened),
-    mount(root) {
-      root.querySelectorAll("[data-ai-prompt]").forEach(button => button.addEventListener("click", () => sendAssistantPrompt(kind, AI_PROMPTS[kind][button.dataset.aiPrompt])));
-      const form = root.querySelector(".ai-input") || document.querySelector(".phone .ai-input");
-      if (!form) return;
-      const field = form.querySelector('input[type="text"]');
-      const mic = form.querySelector(".ai-mic");
-      const send = form.querySelector(".ai-send");
-      field.addEventListener("input", () => {
-        send.hidden = !field.value.trim();
-        mic.hidden = !send.hidden;
-      });
-      form.querySelectorAll('input[type="file"]').forEach(input=>input.addEventListener("change",()=>{
-        if (input.files.length) {
-          field.value = "Посмотри фото";
-          field.dispatchEvent(new Event("input",{bubbles:true}));
-          field.focus();
-        }
-      }));
-      form.addEventListener("submit", event => {
-        event.preventDefault();
-        const value = field.value.trim();
-        if (value) sendAssistantPrompt(kind,value);
-      });
-    },
+// Статичный экран 375×812
+function bkStatic(id, title, group, img, zs) {
+  screen(id, {
+    title, group, noInd: true,
+    html: () => `<div class="entry" style="height:812px"><img class="entry-img" src="${A(img)}" alt="${title}">${zones(zs)}</div>`,
   });
 }
+
+// Экран с прокруткой: шапка (topH) и нижняя панель (botH) закреплены, середина листается.
+// Зоны шапки/середины/панели задаются в координатах своего куска.
+function bkScroll(id, title, group, name, topH, botH, { top = [], mid = [], bot = [] }) {
+  const piece = (k) => A(`${name}-${k}.jpg`);
+  screen(id, {
+    title, group, noInd: true,
+    html: () => `<div class="entry bk-scr" style="height:812px">
+      ${topH ? `<div class="bk-top" style="height:${topH}px"><img src="${piece("t")}" alt="">${zones(top)}</div>` : ""}
+      <div class="bk-mid" style="top:${topH}px;bottom:${botH}px"><div class="bk-inner"><img src="${piece("m")}" alt="${title}">${zones(mid)}</div></div>
+      ${botH ? `<div class="bk-bot" style="height:${botH}px"><img src="${piece("b")}" alt="">${zones(bot)}</div>` : ""}
+    </div>`,
+  });
+}
+
+const BK = "Бронирование";
+// Карточка новостройки и её состояния брони (15101:*): одна вёрстка, меняется блок под названием.
+// Фото и иконки — экспорт из Figma (ND Item 15101:152398).
+const bkItem = (id, title, mid) => screen(id, {
+  title, group: BK, noInd: true,
+  html: (s) => `<div class="bki">
+    <div class="bki-top">${UI.statusBar()}${UI.navBar({ right: `<span class="bki-act"><img class="bki-dots" src="${A("bk3/item-more.svg")}" alt="" width="4" height="18"><img src="${A("bk3/item-share.svg")}" alt="" width="24" height="24"><img src="${A("bk3/item-heart.svg")}" alt="" width="24" height="24"></span>` })}</div>
+    <div class="bki-body">
+      <img class="bki-ph" src="${A("bk3/item-photo.jpg")}" alt="Фото ЖК">
+      <div class="bki-pr"><b>22&nbsp;500&nbsp;000&nbsp;₽</b><span class="bki-ch"><img src="${A("bk3/item-chart.svg")}" alt="" width="20" height="20"></span></div>
+      <div class="bki-sub">219&nbsp;341&nbsp;₽ за м²</div>
+      <h1 class="bki-t">3-к. квартира, 95,8 м², 18/18 эт.</h1>
+      ${mid(s)}
+      <div class="bki-info">
+        ${[["Лесная", "16–20 мин."], ["Выборгская", "21–30 мин."], ["Площадь Мужества", "от 31 мин."]].map(([n, t]) => `<div class="bki-m"><i></i>${n} <span><img src="${A("bk3/item-walk.svg")}" alt="" width="12" height="16">${t}</span></div>`).join("")}
+        <div>Санкт-Петербург, Полюстровский пр-т, 75</div>
+        <a class="bki-map">Показать на карте</a>
+      </div>
+    </div>
+  </div>`,
+});
+const bkCall = `<div class="bki-two"><button class="btn gray" data-toast="Звонок застройщику">Позвонить</button><button class="btn gray" data-toast="Чат с застройщиком">Написать</button></div>`;
+const bkBan = (h, t, extra = "", go = "") => `<div class="bki-ban" ${go ? `data-go="${go}"` : ""}><b class="h50">${h}</b><p>${t}</p>${extra}</div>`;
+bkItem("bk-card", "Карточка новостройки", () => `<button class="btn violet bki-main" data-go="bk-period">Забронировать</button>${bkCall}`);
+bkItem("bk-sent", "Заявка отправлена", () => `${bkBan("Заявка отправлена", "Ждёт подтверждения, иначе отменится через 9:24&nbsp;ч. После подтверждения сможете внести оплату — вам придёт уведомление.", "", "bk-ok")}${bkCall}`);
+bkItem("bk-ok", "Заявка подтверждена", () => `${bkBan("Заявка подтверждена", "Ждёт вашей оплаты, иначе отменится через 9:24&nbsp;ч. Оплачивая, вы соглашаетесь с <u>условиями сервиса</u>.", `<button class="btn primary dark" data-go="bk-pay">Оплатить 100&nbsp;000&nbsp;₽</button>`)}${bkCall}`);
+bkItem("bk-booked", "Забронировано", () => `${bkBan("Забронировано", "Объявление скрыто для всех до 30.05, но будет видно только вам")}<button class="btn gray bki-main" data-go="bk-card">Отменить</button>`);
+// Период брони: дни считаем от 1 июня 2026 (1–30 — июнь, 31–61 — июль); по умолчанию 10–30 июня, как в макете
+const BK_MON = [["Июнь", 30, 0], ["Июль", 31, 2]]; // название, дней, сдвиг первой даты от понедельника
+const BK_PRICE = 5025;
+const bkRange = (s) => {
+  const r = s.bkRange || { a: 10, b: 30 };
+  const d = (n) => (n <= 30 ? [n, "июня"] : [n - 30, "июля"]);
+  const [da, ma] = d(r.a);
+  const days = r.b ? r.b - r.a : 0;
+  const label = !r.b ? `С ${da} ${ma}, выберите дату выезда` : ma === d(r.b)[1] ? `${da} — ${d(r.b)[0]} ${ma}, ${days} ${bkDays(days)}` : `${da} ${ma} — ${d(r.b)[0]} ${d(r.b)[1]}, ${days} ${bkDays(days)}`;
+  const price = r.b ? (days * BK_PRICE).toLocaleString("ru-RU").replace(/\s/g, "\u00a0") + "\u00a0₽" : "—";
+  return { ...r, label, price, ok: !!r.b };
+};
+const bkDays = (n) => (n % 10 === 1 && n % 100 !== 11 ? "день" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "дня" : "дней");
+// «Выбрать период» (15101:152972) — вёрстка кодом: два нажатия — начало и конец периода
+screen("bk-period", {
+  title: "Выбрать период", group: BK, noInd: true,
+  html: (s) => {
+    const r = bkRange(s);
+    let off = 0;
+    const months = BK_MON.map(([name, n, shift], mi) => {
+      const start = mi === 0 ? 0 : 30;
+      const cells = Array(shift).fill('<i class="bkd-e"></i>');
+      for (let d = 1; d <= n; d++) {
+        const g = start + d, wk = (shift + d - 1) % 7 >= 5;
+        const inR = r.b ? g >= r.a && g <= r.b : g === r.a;
+        const edge = g === r.a || g === r.b;
+        const patch = r.b || g <= r.a ? { bkRange: { a: g, b: 0 } } : { bkRange: { a: r.a, b: g } };
+        cells.push(`<button class="bkd ${wk ? "we" : ""} ${inR ? "in" : ""} ${edge ? "edge" : ""} ${(shift + d - 1) % 7 === 0 || g === r.a || d === 1 ? "l" : ""} ${(shift + d - 1) % 7 === 6 || g === r.b || d === n || !r.b ? "r" : ""}" data-set='${JSON.stringify(patch)}'>${d}</button>`);
+      }
+      return `<section class="bk-mon"><h2 class="h25">${name} <span class="m20">2026</span></h2><div class="bk-grid">${cells.join("")}</div></section>`;
+    }).join("");
+    return `<div class="bkc bkpd">
+      <div class="bkc-top">${UI.statusBar()}${UI.navBar({ title: "Выбрать период" })}</div>
+      <div class="bkc-body">
+        <div class="bkc-info"><b class="h50">Как это работает?</b><img src="${A("bk3/info.svg")}" alt="" width="20" height="20"></div>
+        <div class="bk-wd">${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((w, i) => `<span class="${i > 4 ? "we" : ""}">${w}</span>`).join("")}</div>
+        ${months}
+      </div>
+      <div class="bkc-bar"><div><b class="h40">${r.price}</b><span class="m20">${r.label}</span></div><button class="btn violet" ${r.ok ? 'data-go="bk-confirm"' : "disabled"}>К подтверждению</button></div>
+    </div>`;
+  },
+});
+// «Подтверждение брони» (15101:152701) — вёрстка кодом; поля редактируемые, даты — из выбора периода
+screen("bk-confirm", {
+  title: "Подтверждение брони", group: BK, noInd: true,
+  html: (s) => {
+    const f = s.bkForm || { name: "Александр", phone: "+7 999 999–99–99", mail: "mail@mail.com" };
+    const fld = (k, ph, type) => `<label class="input bkc-in"><input type="${type}" value="${f[k]}" placeholder="${ph}"><span></span><img class="ico" src="${A("input-close.svg")}" alt="Очистить" data-bk-clear="${k}"></label>`;
+    const gar = [["bk3/g1.png", "Защита оплаты", false], ["bk3/g2.png", "Возврат денег", false], ["bk3/g3.png", "Выделенная поддержка", true]];
+    return `<div class="bkc">
+      <div class="bkc-top">${UI.statusBar()}${UI.navBar({ title: "Подтверждение брони" })}</div>
+      <div class="bkc-body">
+        <div class="bkc-info"><b class="h50">Оплата после подтверждения</b><img src="${A("bk3/info.svg")}" alt="" width="20" height="20"></div>
+        <div class="bkc-obj">
+          <span class="bkc-th"><img src="${A("bk3/thumb-a.png")}" alt=""><img src="${A("bk3/thumb-b.png")}" alt=""></span>
+          <span><b class="h50">3-к. квартира, 95,8 м², 18/18 эт.</b><span class="s20">ЖК Метрополия, Setle Group</span><span class="s20">Полюстровский пр-т, 75</span></span>
+        </div>
+        <h2 class="h25">Даты</h2>
+        <button class="select" data-go="bk-period"><span>${bkRange(s).label}</span><img src="${A("bk3/chev.svg")}" alt="" width="12" height="20"></button>
+        <h2 class="h25" style="margin-top:28px">Ваши контакты</h2>
+        <p class="m20" style="margin-top:-8px">Застройщик позвонит для подтверждения</p>
+        ${fld("name", "Имя", "text")}${fld("phone", "Телефон", "tel")}${fld("mail", "Почта", "email")}
+        <h2 class="h25" style="margin-top:28px">Гарантии для вас</h2>
+        <div class="bkc-gar">${gar.map(([img, tt, wide]) => `<div class="bkc-g ${wide ? "wide" : ""}"><img class="gi" src="${A(img)}" alt=""><img class="gh" src="${A("bk3/help.svg")}" alt=""><span class="m20">${tt}</span></div>`).join("")}</div>
+        <a class="bkc-pp s20">Политика конфиденциальности</a>
+      </div>
+      <div class="bkc-bar"><div><b class="h40">${bkRange(s).price}</b><span class="m20">${bkRange(s).label}</span></div><button class="btn violet" data-go="bk-sent">Отправить заявку</button></div>
+    </div>`;
+  },
+});
+// «Оплата брони» (15101:153100) — вёрстка кодом. В макете кадр — вставленная картинка,
+// поэтому логотипы способов оплаты вырезаны из неё (экспорта отдельных иконок нет).
+const PAY = [
+  ["sbp", "СБП", "Оплата в приложении вашего банка", true],
+  ["sber", "Сбербанк", "Если пользуетесь приложением банка"],
+  ["tbank", "Т-Банк", "Если пользуетесь приложением банка"],
+  ["card", "Новая карта", "Visa, Mastercard, МИР"],
+];
+screen("bk-pay", {
+  title: "Оплата брони", group: BK, noInd: true,
+  html: (s) => {
+    const sel = Number.isInteger(s.bkPay) ? s.bkPay : 0;
+    return `<div class="bkp">
+      <div class="bkp-top">${UI.statusBar()}${UI.navBar({ title: "Оплата брони", left: UI.closeBtn(false, "bk-ok") })}</div>
+      <div class="bkp-body">
+        <h1 class="h25 bkp-h">Оплата брони 100&nbsp;000&nbsp;₽</h1>
+        <div class="bkp-list">${PAY.map(([k, t, d, hint], i) => `<button class="bkp-row" data-set='{"bkPay":${i}}'>
+          <img class="bkp-ic" src="${A("bk3/pay-" + k + ".png")}" alt="">
+          <span class="bkp-tx"><span class="m20">${t}${hint ? ` <b class="bkp-hint">удобно</b>` : ""}</span><span class="s20 sec">${d}</span></span>
+          <i class="bkp-radio ${i === sel ? "on" : ""}"></i></button>`).join("")}</div>
+        <p class="s20 sec bkp-note">Интернет-платежи на Авито защищены сертификатом SSL и протоколом 3D Secure. <u>Политика конфиденциальности</u></p>
+        <p class="s20 sec bkp-note">Бронирование №2780840795735037301</p>
+      </div>
+      <div class="bkp-bar"><button class="btn primary dark" data-go="bk-booked">Перейти к оплате&nbsp; 100&nbsp;000&nbsp;₽</button></div>
+    </div>`;
+  },
+});
+bkScroll("bk-main", "Недвижимость: моя бронь", BK, "bk/b8", 0, 80, {
+  mid: [[10, 604, 355, 92, "bk-booked", "Моя бронь"], [8, 50, 44, 40, "back", "Назад"]]});
+
+const AI = "Ассистент";
+// «Ассистент» (15134:*) — вёрстка кодом. Логотип, иконки, фото квартир вырезаны из растровых кадров макета.
+const aiHead = () => `<div class="ai-top">${UI.statusBar()}<div class="ai-hd"><button class="nb-left" data-go="back" aria-label="Назад"><img class="icon inv-icon" src="${A("arrow-back.svg")}" alt=""></button><img class="ai-ls" src="${A("ai/logo-s.png")}" alt="" width="40" height="40"><span><b class="h50">Ассистент</b><span class="m20">Новый чат</span></span><img class="ai-gear" src="${A("ai/gear.svg")}" alt="" width="20" height="20"></div></div>`;
+const aiInput = () => `<div class="ai-bar"><img src="${A("ai/plus.svg")}" alt="" width="18" height="18"><span class="ai-in">Спросите о чём угодно</span><img src="${A("ai/cam.svg")}" alt="" width="24" height="19"><img src="${A("ai/mic.svg")}" alt="" width="18" height="21"></div>`;
+const aiWelcome = (id, title, chips) => screen(id, {
+  title, group: AI, noInd: true,
+  html: () => `<div class="ai">${aiHead()}
+    <div class="ai-body ai-hi"><img src="${A("ai/logo-l.svg")}" alt="" width="124" height="107"><h1 class="h25">Привет, Иван.<br>Чем помочь?</h1>
+      <div class="ai-chips">${chips.map(([t, go]) => `<button class="ai-chip" ${go ? `data-go="${go}"` : `data-toast="Ответ ассистента — в следующих версиях"`}>${t}</button>`).join("")}</div></div>
+    ${aiInput()}</div>`,
+});
+aiWelcome("ai-seller", "Ассистент: продавец", ["Оценить жильё", "Как продать быстрее", "О Комфортной сделке", "Документы", ["Выложи объявление за меня", "ai-seller-chat"]].map((c) => (Array.isArray(c) ? c : [c, ""])));
+aiWelcome("ai-buyer", "Ассистент: покупатель", [["Сравни избранные", "ai-buyer-chat"], "Оцени ремонт", "Найди похожее по фото", "Рассчитай ипотеку"].map((c) => (Array.isArray(c) ? c : [c, ""])));
+const aiMine = () => `<div class="ai-me"><span class="ai-t"><i class="ai-ck">✓✓</i> 12:45</span><div class="ai-bub me">Выложи объявление за меня по цене 22&nbsp;млн. По фото и расположению сделай продающее описание. Дай посмотреть результат в черновике перед публикацией.</div></div>`;
+const aiBot = (txt) => `<div class="ai-bot"><span class="ai-av"><img src="${A("ai/logo-l.svg")}" alt="" width="24" height="19"></span><div class="ai-bub bot"><b class="h50">Ави GPT</b>${txt}</div><span class="ai-t">12:48</span></div>`;
+const aiChat = (id, title, body) => screen(id, {
+  title, group: AI, noInd: true,
+  html: () => `<div class="ai">${aiHead()}<div class="ai-body ai-chat">${aiMine()}${body}</div>${aiInput()}</div>`,
+});
+aiChat("ai-seller-chat", "Ассистент: чат продавца", `<div class="ai-th">${[1, 2, 3, 4, 5].map((n) => `<span><img src="${A("ai/th" + n + ".jpg")}" alt=""><i class="ai-x"><img src="${A("close.svg")}" alt="" width="12" height="12"></i></span>`).join("")}</div>
+  ${aiBot("<p>Готово. Черновик объявления 3‑к. квартиры, 96,3&nbsp;м², на 4 этаже с продающим описанием и вашими фотографиями подготовлено.</p>")}
+  <div class="ai-draft"><img src="${A("ai/room.jpg")}" alt="Фото квартиры"><b class="h25">22&nbsp;000&nbsp;000&nbsp;₽</b><span>3-к. квартира, 96,3&nbsp;м², 4/6 эт.</span><span class="sec"><i class="ai-dot"></i>Домодедовская</span></div>`);
+aiChat("ai-buyer-chat", "Ассистент: чат покупателя", `${aiBot("<p>Сравнил ваши избранные объявления.</p><p>С точки зрения:<br>— доступности инфраструктуры,<br>— года постройки,<br>— площади,<br>— качества ремонта и цены</p><p>…лучшим кандидатом считаю вариант 4-к. квартира, 85,3&nbsp;м², 9&nbsp;/&nbsp;16 эт. по адресу Южное шоссе 55, к&nbsp;4</p>")}
+  <div class="ai-cards">${[["c1", "14 530 000 ₽", "3-к. квартира, 85,3 м², 9 / 16 эт.", "Проспект Славы", "#8f00a8"], ["c2", "14 530 000 ₽", "4-к. квартира, 82,6 м², 4 / 6 эт.", "Красногвардей…", "#f21c1c"]].map(([im, pr, t, m, col]) => `<div class="ai-card"><span class="ai-ph"><img src="${A("ai/" + im + ".jpg")}" alt="">${im === "c1" ? '<b class="ai-best">Лучший вариант</b>' : ""}</span><b class="h40">${pr.replace(/ /g, "&nbsp;")}</b><span>${t}</span><span class="sec"><i class="ai-dot" style="background:${col}"></i>${m}</span></div>`).join("")}</div>`);
+
+// «Подтверждение брони»: крестик очищает поле
+document.addEventListener("click", (e) => {
+  const c = e.target.closest("[data-bk-clear]");
+  if (!c) return;
+  const inp = c.closest(".input")?.querySelector("input");
+  if (inp) { inp.value = ""; inp.focus(); }
+});
+
+// «Выбрать период»: после выбора дня сохраняем положение прокрутки календаря
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".bkd")) return;
+  const y = e.target.closest(".bkc-body").scrollTop;
+  setTimeout(() => { const b = document.querySelector(".phone .bkpd .bkc-body"); if (b) b.scrollTop = y; });
+}, true);
