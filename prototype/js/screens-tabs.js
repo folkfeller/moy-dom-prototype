@@ -183,7 +183,9 @@ function buyCheckRecords(s) {
   return { ...preview, ...s.buyCheckRecords };
 }
 function hasBuyChecks(s) {
-  return Object.values(buyCheckRecords(s)).some(record => listingCheckStatus(record) !== "none");
+  // «Мои проверки» появляются, когда есть проверенные объявления или что-то добавлено в избранное
+  return Object.values(buyCheckRecords(s)).some(record => listingCheckStatus(record) !== "none")
+    || (s.buyFavorites || []).some(id => BUY_LISTINGS.some(item => item.id === id));
 }
 
 function buyChecks(s = {}) {
@@ -204,7 +206,7 @@ function buyChecks(s = {}) {
       ${showFilters ? `<div class="chips scroll" style="margin-top:12px">${chips.map(([k, n]) => `<button class="chip ${filter === k ? "on" : ""}" aria-pressed="${filter === k}" data-set='{"chkFilter":"${k}"}'>${n}</button>`).join("")}</div>` : ""}
       <div class="hscroll compensate lst-scroll chk-lst" style="margin-top:12px">
         ${items.map(item => listingCard({ ...item, params:item.params.replace("квартира, ", "квартира,\n"),
-          badge: { ok:"Проверено", wait:"Проверяется" }[item.st], badgeCls:item.st === "wait" ? "blue" : "green",
+          badge: { ok:"Проверено", wait:"Проверяется", none:"Не проверено" }[item.st], badgeCls: { ok:"green", wait:"blue", none:"" }[item.st],
           fav:s.buyFavorites?.includes(item.id), checkId:item.id })).join("") || `<p class="m20 sec">Здесь пока ничего нет</p>`}
       </div>
     </section>`;
