@@ -151,7 +151,9 @@ function scrollToHomeBlock(block) {
   if (!target) return;
   const viewport = screen.getBoundingClientRect();
   const scale = viewport.width / screen.offsetWidth;
-  const top = screen.scrollTop + (target.getBoundingClientRect().top - viewport.top) / scale;
+  const rect = target.getBoundingClientRect();
+  // Середина блока — посередине экрана (у границ прокрутки браузер сам ограничивает сдвиг)
+  const top = screen.scrollTop + (rect.top + rect.height / 2 - viewport.top - viewport.height / 2) / scale;
   screen.scrollTo({ top, behavior: quizScrollBehavior() });
   return true;
 }
