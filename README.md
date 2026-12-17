@@ -13,6 +13,14 @@
 | `AGENTS.md` | Правила для AI-агентов (Claude Code, Codex), работающих с репозиторием |
 | `CLAUDE.md` | Подключает `AGENTS.md` для Claude Code |
 
+## Публичный прототип
+
+После первичного включения GitHub Pages публикует содержимое `prototype/` после изменений этой папки в `main`. Остальные файлы репозитория в публикацию не входят. Процесс: [Публикация прототипа](https://github.com/folkfeller/moy-dom-prototype/actions/workflows/pages.yml).
+
+Для первого запуска владелец или администратор должен открыть [Settings → Pages](https://github.com/folkfeller/moy-dom-prototype/settings/pages) и выбрать **Build and deployment → Source → GitHub Actions**. Затем запустить **Actions → Публикация прототипа → Run workflow → main**. Для приватного репозитория требуется тариф GitHub с поддержкой Pages.
+
+После успешной публикации адрес: `https://folkfeller.github.io/moy-dom-prototype/`. Актуальный URL также отображается в результате процесса публикации. До успешного запуска этот адрес может возвращать 404.
+
 ## Как работаем
 
 1. `main` — всегда актуальная согласованная версия. Напрямую в `main` не пушим.
