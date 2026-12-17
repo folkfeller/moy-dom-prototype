@@ -281,7 +281,10 @@ const adPlural = new Intl.PluralRules("ru");
 
 function adStatus(s, compact = false) {
   const index = s.adMetric || 0;
-  const [name, forms, values] = AD_STATS[index];
+  const [name, forms, base] = AD_STATS[index];
+  // После покупки услуги продвижения («Поднять просмотры») просмотры, контакты и избранное растут в 3 раза;
+  // высота столбиков остаётся прежней (график масштабируется по максимуму), растут подписи
+  const values = base.map((count) => count * (s.promotionActive?.length ? 3 : 1));
   const selected = s.adDay ?? AD_DAYS.length - 1;
   const dayLabel = (i) => {
     const count = values[i];
@@ -291,7 +294,7 @@ function adStatus(s, compact = false) {
     ${compact ? "" : `<div class="chips">${AD_STATS.map(([label], i) => `<button class="chip ${index === i ? "on" : ""}" data-set='{"adMetric":${i}}' aria-pressed="${index === i}">${label}</button>`).join("")}</div>
     <div class="ad-chart-heading"><div class="h40">${dayLabel(selected)}</div>
       ${index === 0 && values[selected] <= 2 ? '<p class="m20 ad-warning">Ваше объявление не видят</p>' : ''}</div>
-    <div class="ad-chart" role="group" aria-label="${name}">${AD_DAYS.map((day, i) => `<button data-set='{"adDay":${i}}' aria-label="${dayLabel(i)}" aria-pressed="${selected === i}"><i style="height:${values[i] * 8}px"></i><span>${day}</span></button>`).join("")}</div>
+    <div class="ad-chart" role="group" aria-label="${name}">${AD_DAYS.map((day, i) => `<button data-set='{"adDay":${i}}' aria-label="${dayLabel(i)}" aria-pressed="${selected === i}"><i style="height:${base[i] * 8}px"></i><span>${day}</span></button>`).join("")}</div>
     ${promotionAvailable(s) ? '<button class="btn primary" data-set=\'{"promotionDraft":[]}\' data-go="sell-visible">Поднять просмотры</button>' : ""}
     <button class="btn" data-go="ks-form">Доверить сделку профессионалу</button>`}
   </section>`;
