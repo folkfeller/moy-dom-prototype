@@ -356,7 +356,7 @@ function buyPlanContent(s) {
     ${browsing ? `${homeBlock("buy-opportunities", buyOpps(s))}${buyPhoto(s)}` : ""}
     ${deal ? `${object}${homeBlock("buy-deal", dealChecklist(ks))}` : ""}
     ${!browsing ? homeBlock("buy-documents", transactionDocuments(s)) : ""}
-    ${deal || browsing && (s.quizDone || active === 2 || active === 6) ? homeBlock("buy-mortgage", buyMortgage(deal && enough)) : ""}
+    ${deal || browsing && (s.quizDone || active === 2 || active === 6) ? homeBlock("buy-mortgage", buyMortgage(enough)) : ""}
     ${browsing || deal && !ks ? homeBlock("buy-help", sellTip(s, "buy")) : ""}
     ${browsing ? UI.journal("Понять, что*подходит") : homeBlock("buy-move", movingHelp(s))}
     ${homeActions("buy")}`;
