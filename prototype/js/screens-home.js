@@ -1,25 +1,42 @@
 // Главная «Мой дом» после онбординга: вкладки Продать / Купить / Владеть.
 
-// Адреса в шапке: две страницы с адресами и третья — добавление нового (свайп по шапке или точки)
+// Шапка показывает доступные адреса и отдельный слайд для добавления.
 const HERO_ADDRESSES = ["Проспект Славы, 51", "ул. Новочеремушкинская, 17 к 3"];
+const PURCHASED_HOME_ADDRESS = "Полюстровский пр-т, 75";
 
-function hero({ tab = "sell", geo = HERO_ADDRESSES[0], segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0, swipe = false } = {}) {
-  // Точки переключают адрес; с экрана добавления адреса возвращают на главную
-  const dotAct = (n) => swipe === true ? `data-set='{"addrPage":${n}}'` : swipe === "addnew" ? `data-set='{"addrPage":${n}}' data-go="home"` : "";
-  const seg = segments ? `<div class="segments" role="tablist" data-i="${["sell", "buy", "own"].indexOf(tab)}"><i class="seg-ind" style="--i:${["sell", "buy", "own"].indexOf(tab)}"></i>
-      ${[["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([k, t]) =>
-        `<button class="${tab === k ? "on" : ""}" data-set='{"tab":"${k}"}'>${t}</button>`).join("")}
-    </div>` : "";
-  return `<header class="hero${swipe === true ? " swipeable" : swipe === "addnew" ? " addnew" : ""}">
-    <img class="hero-img ${img.replace(/\..*/, "")}" src="${A(state.night ? img.replace(".jpg", "-night.jpg") : img)}" alt="">
+function heroAddressSlides(s) {
+  const primary = s.sold || s.hasAddress === false ? [""]
+    : s.ownedAddress ? [s.ownedAddress] : HERO_ADDRESSES;
+  return [...new Set([...primary, ...(s.addedAddresses || [])])];
+}
+
+function hero({ tab = "sell", geo = "Укажите адрес", segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0, addresses = HERO_ADDRESSES, addSlide = false, backTo = "entry", includeSell = true, afterSale = false, night = state.night, season = state.heroSeason } = {}) {
+  const last = addresses.length;
+  const page = addSlide ? last : Math.max(0, Math.min(last - 1, dot));
+  const subtitle = (address, index) => {
+    const text = quizFieldValue((tab === "buy" && index === 0 ? geo : address) || geo);
+    const hidden = index === page ? "" : ' aria-hidden="true"';
+    if (!editGeo || addSlide) return `<div class="geo"${hidden}>${text}</div>`;
+    const patch = JSON.stringify({ addrEdit:false, addressFromHome:!address, heroAddressToEdit:address });
+    return `<button class="geo" data-set='${patch.replaceAll("'", "&#39;")}' data-go="add-address" aria-label="${address ? "Изменить адрес" : "Указать адрес"}" tabindex="${index === page ? 0 : -1}"${hidden}>${text}<img src="${A("edit.svg")}" alt="" draggable="false"></button>`;
+  };
+  const tabs = afterSale ? [["sell", "Сберегать"], ["buy", "Купить"]]
+    : [...(includeSell ? [["sell", "Продать"]] : []), ["buy", "Купить"], ["own", "Владеть"]];
+  const seg = segments ? UI.glassSegments(tabs.map(([key,title]) => [key, title, `data-set='{"tab":"${key}"}'`]), tab) : "";
+  const poster = A(night ? img.replace(".jpg", "-night.jpg") : img);
+  const video = img === "hero-window.jpg" ? A(`hero-${season === "winter" ? "winter" : "summer"}-${night ? "night" : "day"}.mp4`) : "";
+  return `<header class="hero ${addSlide ? "addnew" : "swipeable"}" data-address-page="${page}" data-address-last="${last}">
+    ${video ? `<video class="hero-img hero-window" data-hero-video="${video}" poster="${poster}" muted loop playsinline preload="none" aria-hidden="true"></video>` : `<img class="hero-img ${img.replace(/\..*/, "")}" src="${poster}" alt="">`}
     <div class="hero-shade"></div>
     ${UI.statusBar(true)}
-    ${UI.navBar({ inverse: true, backTo: "entry" })}
+    ${UI.navBar({ inverse: true, backTo })}
     <div class="hero-body">
       <img class="hero-title" src="${A("title-moy-dom.svg")}" alt="Мой дом">
-      ${(editGeo && swipe === true) || swipe === "addnew" ? `<div class="geo-viewport"><div class="geo-track" style="transform:translateX(${-dot * 100}%)">${HERO_ADDRESSES.map((a) => `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(a)} <img src="${A("edit.svg")}" alt="" draggable="false"></button>`).join("")}<div class="geo">Добавить новый</div></div></div>`
-        : editGeo ? `<button class="geo" data-set='{"addrEdit":false}' data-go="add-address" aria-label="Изменить адрес">${nb(geo)} <img src="${A("edit.svg")}" alt=""></button>` : `<div class="geo">${nb(geo)}</div>`}
-      <div class="dots"><i class="${dot === 0 ? "on" : ""}" ${dotAct(0)}></i><i class="${dot === 1 ? "on" : ""}" ${dotAct(1)}></i><button class="${dot === 2 ? "on" : ""}" data-go="new-address" aria-label="Добавить адрес"><img src="${A(dot === 2 ? "page-plus-on.svg" : "page-plus.svg")}" alt=""></button></div>
+      <div class="geo-viewport"><div class="geo-track" style="transform:translateX(${-page * 100}%)">${addresses.map(subtitle).join("")}<div class="geo"${addSlide ? "" : ' aria-hidden="true"'}>Добавьте новый адрес</div></div></div>
+      <div class="dots" role="group" aria-label="Слайды шапки">
+        ${addresses.map((address, index) => `<button class="dot-page" type="button" data-hero-page="${index}" aria-label="${quizFieldValue(address || "Мой дом")}"${index === page ? ' aria-current="true"' : ""}></button>`).join("")}
+        <button class="dot-add" type="button" data-hero-page="${last}" aria-label="Слайд добавления адреса"${addSlide ? ' aria-current="true"' : ""}><img src="${A(addSlide ? "page-plus-on.svg" : "page-plus.svg")}" alt=""></button>
+      </div>
       ${seg}${cta}
     </div>
   </header>`;
@@ -88,16 +105,16 @@ function imv(s) {
       <div class="imv-price"><div class="h20">Укажите площадь</div><div class="m20" style="margin-top:2px">${nb("Без неё не*сможем рассчитать оценку")}</div></div>
       <div style="margin-top:20px">${imvCards(s, s.acc === "high" ? "limited" : s.acc)}</div>
     </section>`;
-  const modes = ["Быстрее", "По рынку", "Дороже"];
-  const knob = ["calc(50% - 120px)", "50%", "calc(50% + 120px)"][s.priceMode];
-  const knobIco = ["imv/knob-fast.png", "drag-dots.svg", "imv/knob-high.png"][s.priceMode];
+  const modes = IMV_MODES;
+  const knob = IMV_STOPS[s.priceMode] + "%";
+  const knobIco = IMV_ICONS[s.priceMode];
   return `<section class="imv">
-    <div class="imv-price"><div class="h20">${nb(g.prices[s.priceMode])}</div>
-      <div class="imv-dur m20">${g.verb} за <span class="${s.priceMode === 2 ? "warn" : "ok"}">${g.days[s.priceMode]}</span><img src="${A("question-outline.svg")}" alt=""></div></div>
-    <div class="imv-modes m20">${modes.map((m, i) => `<button class="${i === s.priceMode ? "on" : ""}" data-set='{"priceMode":${i}}'>${m}</button>`).join("")}</div>
-    <div class="imv-scale mode-${s.priceMode}">
+    <div class="imv-price"><div class="h20" data-imv-amount>${nb(g.prices[s.priceMode])}</div>
+      <div class="imv-dur m20">${g.verb} за <span data-imv-duration class="${s.priceMode === 2 ? "warn" : "ok"}">${g.days[s.priceMode]}</span><img src="${A("question-outline.svg")}" alt=""></div></div>
+    <div class="imv-modes m20">${modes.map((m, i) => `<button class="${i === s.priceMode ? "on" : ""}" aria-pressed="${i === s.priceMode}" data-price-mode="${i}">${m}</button>`).join("")}</div>
+    <div class="imv-scale mode-${s.priceMode}" role="slider" tabindex="0" aria-label="Режим оценки" aria-valuemin="0" aria-valuemax="2" aria-valuenow="${s.priceMode}" aria-valuetext="${modes[s.priceMode]}">
       <img class="bar" src="${A("imv-bar.svg")}" alt="">
-      <i class="div" style="left:calc(50% - 121px)"></i><i class="div" style="left:calc(50% + 0.5px)"></i><i class="div" style="left:calc(50% + 118px)"></i>
+      ${IMV_STOPS.map(position => `<i class="div" style="left:${position}%"></i>`).join("")}
       <span class="knob" style="left:${knob}"><img class="${s.priceMode === 1 ? "" : "flat"}" src="${A(knobIco)}" alt=""></span>
     </div>
     ${imvCards(s, s.acc)}
@@ -163,16 +180,17 @@ SHEETS.accuracy = (s) => {
         </div>`;
       }).join("")}</div>
     </div>
-    <div class="bs-foot"><button class="btn primary" data-toast="Оценка эксперта — в разработке">Получить оценку эксперта</button></div>
+    <div class="bs-foot"><button class="btn primary" data-set='{"ksFor":"sell","ksOnboarding":false}' data-go="ks-form">Получить оценку эксперта</button></div>
   </section>`;
 };
 
 // «Продать выгоднее» — два состояния: Комфортная сделка / Самостоятельно
 function sellBetter(s) {
-  const ks = s.sellMode === "ks";
+  const status = s.sellStatus;
+  const active = s.tab === "sell" && activePlanStep("sell", s);
+  const ks = !status && (s.sellContentMode || (active === 2 ? "sam" : "ks")) === "ks";
   const tiles = ks ? `
       <div class="card pv-big">
-        <img class="pv-glow" src="${A("pv-glow1.svg")}" style="left:-88px;top:81px;width:353px;height:400px;transform:rotate(180deg) scaleY(-1)" alt="">
         <p class="m20">Быстро и по рыночной цене</p>
         <p class="s20 sec">Еженедельно следим за актуальными ценами</p>
         <img src="${A("pv-house.png")}" style="position:absolute;right:-41px;bottom:-37px;width:167px;height:167px;z-index:1" alt="">
@@ -183,7 +201,7 @@ function sellBetter(s) {
         <div class="card pv-small"><p class="m20">Безопасно</p><p class="s20 sec">Весь путь — с${" "}проверенным агентом</p>
           <img src="${A("pv-shield.png")}" style="position:absolute;right:-24px;bottom:-28px;width:102px;height:102px" alt=""></div>
         <div class="card pv-small"><p class="m20">Прозрачно</p><p class="s20 sec">Без предоплаты и${" "}скрытых комиссий</p>
-          <img src="${A("pv-ruble.png")}" style="position:absolute;right:-2px;bottom:-28px;width:102px;height:102px" alt=""></div>
+          <img src="${A("pv-ruble.png")}" style="position:absolute;right:-24px;bottom:-28px;width:102px;height:102px" alt=""></div>
       </div>` : `
       <div class="card pv-big" data-go="rr-gallery" style="cursor:pointer">
         <p class="m20">Освежите ремонт</p>
@@ -196,15 +214,15 @@ function sellBetter(s) {
         <div class="card pv-small"><p class="m20">${nb("Покажите, что вы*собственник")}</p><p class="s20 sec">${nb("До*+55% к*контактам")}</p>
           <img src="${A("pv-owner.png")}" style="position:absolute;right:0;bottom:0;width:76px;height:76px" alt=""></div>
       </div>`;
-  return `<section class="pv">
-    <div class="pv-head"><span class="h25">Найти покупателя</span><img src="${A("k-logo.png")}" alt=""></div>
-    <div class="chips">
-      <button class="chip ${ks ? "on" : ""}" data-set='{"sellMode":"ks"}'>Быстро и легко</button>
-      <button class="chip ${ks ? "" : "on"}" data-set='{"sellMode":"sam"}'>Самостоятельно</button>
+  return `<section class="pv${status ? " pv-published" : ""}">
+    <div class="pv-head"><span class="h25">${status ? "Быстрее найти покупателя" : "Найти покупателя"}</span>${status ? "" : `<img src="${A("k-logo.png")}" alt="">`}</div>
+    ${status ? "" : `<div class="chips">
+      <button class="chip ${ks ? "on" : ""}" data-sell-content="ks">Быстро и легко</button>
+      <button class="chip ${ks ? "" : "on"}" data-sell-content="sam">Самостоятельно</button>
     </div>
     <div class="pv-sub h40">${ks ? "За 2—3 месяца" : "За 6—12 месяцев"}</div>
-    <div class="pv-grid">${tiles}</div>
-    <button class="btn primary pv-cta" ${ks ? `data-go="ks-form"` : `data-toast="Подача объявления — экран в разработке"`}>${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>
+    `}<div class="pv-grid">${tiles}</div>
+    ${status ? "" : `<button class="btn primary pv-cta" ${ks ? `data-go="ks-form"` : `data-go="sell-publish"`}>${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>`}
   </section>`;
 }
 
@@ -217,6 +235,7 @@ function repairForSale() {
       <div class="shade"></div><i class="split"></i>
       <span class="btn"><img src="${A("add.svg")}" style="width:16px;height:16px" alt="">Добавить фото</span>
     </div>
+    ${repairPayment()}
     <div style="margin-top:12px">
       ${UI.listItem({ title: "Добавить больше растений", sub: "788 объявлений", imgs: ["st-a.jpg", "st-b.jpg", "st-c.jpg"], go: "" })}
       ${UI.listItem({ title: "Уютное освещение", sub: "788 объявлений", imgs: ["st-a.jpg", "st-b.jpg", "st-e.jpg"] })}
@@ -225,41 +244,151 @@ function repairForSale() {
   </section>`;
 }
 
-function sellTip() {
-  return `<div class="card tip">
-      <p class="m20">С Комфортной сделкой всё проще и быстрее за 2-3 месяца</p>
-      <button class="btn s primary" data-set='{"sellMode":"ks"}' data-toast="Выбрана Комфортная сделка">Упростить продажу</button>
+function sellTip(s, goal = "sell") {
+  const hasQuiz = goal === "buy" && s.quizDone;
+  return `<section class="card tip">
+      <h2 class="h40">${hasQuiz ? "За 2–3 месяца без проблем" : "Помощь от плана до сделки"}</h2>
+      <p class="m20">${hasQuiz ? "С Комфортной сделкой всё проще и быстрее" : "С Комфортной сделкой<br>всё проще и быстрее"}</p>
+      <button class="btn white m" data-set='${JSON.stringify({ ksFor: goal, ksOnboarding: false })}' data-go="ks-form">Упростить сделку</button>
       <img class="pic" src="${A("k-logo.png")}" alt="">
-    </div>`;
+    </section>`;
+}
+function saleObject(go = "card-sec") {
+  return `<button class="sales-object" data-go="${go}"><img src="${A("buy-viewing.png")}" alt=""><span><b class="h40">24 500 000 ₽ <span class="arrow-dot"><img src="${A("sale-arrow.svg")}" alt=""></span></b><span class="m20">4-к. квартира, 406,3 м², 4/6 эт.</span></span></button>`;
 }
 
-// Статус продажи из макета «Продать»: активное объявление / под присмотром Комфортной сделки
-function sellStatusBlock(s) {
-  if (s.sellStatus === "ad") return `<section class="block" style="position:relative;padding:0"><img src="${A("ns/st-ad.jpg")}" style="display:block;width:375px;height:510px" alt="Моё объявление">
-      <button class="entry-hot" style="left:16px;top:405px;width:343px;height:52px;border-radius:18px;animation:none" data-toast="Поднять просмотры — в разработке" aria-label="Поднять просмотры"></button>
-      <button class="entry-hot" style="left:16px;top:463px;width:343px;height:52px;border-radius:18px;animation:none" data-go="ks-form" aria-label="Доверить сделку профессионалу"></button></section>`.replace("510px","510px");
-  if (s.sellStatus === "ks") return `<section class="block" style="position:relative;padding:0"><img src="${A("ns/st-ks.jpg")}" style="display:block;width:375px;height:340px" alt="Под присмотром Комфортной сделки">
-      <button class="entry-hot" style="left:16px;top:278px;width:343px;height:52px;border-radius:18px;animation:none" data-toast="Кабинет Комфортной сделки — в разработке" aria-label="В кабинет"></button></section>`;
-  return "";
+function comfortStatus(goal = "sell") {
+  const tiles = [
+    ["Константин", "ks-agent-composite.png", "", "Ваш агент", "sell-messages"],
+    ["Статистика продвижения", "ks-stat.png", "ks-stat-overlay.png", "", "sell-analytics"],
+    ["Аналитика рынка", "ks-market.png", "", "", "sell-analytics"],
+    ["Чат сделки", "ks-chat.png", "ks-chat-overlay.png", "", "sell-messages"],
+  ];
+  return `<section class="col block comfort-status"><h2 class="h25">Под присмотром Комфортной сделки</h2>
+    ${saleObject(goal === "buy" ? "bk-card" : "card-sec")}
+    <div class="comfort-services">${tiles.map(([title,img,overlay,sub,go])=>`<button data-go="${go}"><span class="comfort-icon${sub ? " comfort-agent" : ""}"><img src="${A(img)}" alt="">${overlay ? `<img src="${A(overlay)}" alt="">` : ""}</span><span>${title}</span>${sub ? `<span class="sec">${sub}</span>` : ""}</button>`).join("")}</div></section>`;
+}
+const AD_DAYS = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"];
+const AD_STATS = [
+  ["Просмотры", ["просмотр", "просмотра", "просмотров"], [12, 8, 9, 4, 5, 4, 2]],
+  ["Контакты", ["контакт", "контакта", "контактов"], [5, 1, 2, 1, 4, 2, 1]],
+  ["В избранном", ["добавление", "добавления", "добавлений"], [8, 5, 6, 3, 7, 3, 3]],
+];
+const adPlural = new Intl.PluralRules("ru");
+
+function adStatus(s, compact = false) {
+  const index = s.adMetric || 0;
+  const [name, forms, values] = AD_STATS[index];
+  const selected = s.adDay ?? AD_DAYS.length - 1;
+  const dayLabel = (i) => {
+    const count = values[i];
+    return `${count} ${forms[["one", "few", "many"].indexOf(adPlural.select(count))]}, ${7 + i} декабря`;
+  };
+  return `<section class="col block ad-status"><h2 class="h25">Моё объявление</h2>${saleObject()}
+    ${compact ? "" : `<div class="chips">${AD_STATS.map(([label], i) => `<button class="chip ${index === i ? "on" : ""}" data-set='{"adMetric":${i}}' aria-pressed="${index === i}">${label}</button>`).join("")}</div>
+    <div class="ad-chart-heading"><div class="h40">${dayLabel(selected)}</div>
+      ${index === 0 && values[selected] <= 2 ? '<p class="m20 ad-warning">Ваше объявление не видят</p>' : ''}</div>
+    <div class="ad-chart" role="group" aria-label="${name}">${AD_DAYS.map((day, i) => `<button data-set='{"adDay":${i}}' aria-label="${dayLabel(i)}" aria-pressed="${selected === i}"><i style="height:${values[i] * 8}px"></i><span>${day}</span></button>`).join("")}</div>
+    ${promotionAvailable(s) ? '<button class="btn primary" data-set=\'{"promotionDraft":[]}\' data-go="sell-visible">Поднять просмотры</button>' : ""}
+    <button class="btn" data-go="ks-form">Доверить сделку профессионалу</button>`}
+  </section>`;
 }
 
-function sellBeforeSale(s) { return planScreen("sell", s); }
+function sellBeforeSale(s) {
+  return `${planBlock("sell", s)}<div class="plan-content">${sellPlanContent(s)}</div>`;
+}
+
+function sellPlanContent(s) {
+  const active = activePlanStep("sell", s);
+  const ks = s.sellStatus === "ks";
+  const deal = active === 7;
+  const listing = active === 1 || !s.sellStatus ? homeBlock("sell-valuation", imv(s))
+    : ks ? homeBlock("sell-ks", comfortStatus()) : homeBlock("sell-ad", adStatus(s, deal));
+  return `${listing}
+    ${deal ? homeBlock("sell-checklist", dealChecklist(ks)) : ""}
+    ${deal ? "" : `${homeBlock("find-buyer", sellBetter(s))}${repairForSale()}${UI.journal("Как удачно продать")}`}
+    ${ks && deal ? "" : sellTip(s)}
+    ${deal ? `${transactionDocuments(s)}${tempHousing()}` : brigadeStatus(s, "sell")}
+    ${homeActions("sell")}`;
+}
 
 screen("home", {
   title: "Мой дом — главная",
   group: "Мой дом",
   html: (s) => {
-    let body = "";
-    if (s.tab === "sell") body = s.sold ? sellAfterSale(s) : sellBeforeSale(s);
-    if (s.tab === "buy") body = planScreen("buy", s);
-    if (s.tab === "own") body = planScreen("own", s);
-    const before = s.tab === "sell" && !s.sold;
-    const page = s.addrPage === 1 ? 1 : 0;
-    const geo = s.tab === "buy" ? "Ваш план на жильё" : HERO_ADDRESSES[page];
-    return `${hero({ tab: s.tab, img: "hero-window.jpg", geo, editGeo: s.tab !== "buy", dot: page, swipe: true })}<main class="sheet-body">${body}</main>${UI.homeIndicator()}`;
+    const tab = s.sold && s.tab === "own" ? "sell" : s.tab;
+    const afterSale = !!s.sold;
+    const saving = afterSale && tab === "sell";
+    const body = tab === "sell" ? (saving ? sellAfterSale(s) : sellBeforeSale(s))
+      : tab === "buy" ? buyHome(s) : ownHome(s);
+    const hasAddress = s.hasAddress !== false;
+    const geo = saving ? "Сберегаете или покупаете новое жильё?" : tab === "buy" ? "Ваш план на жильё" : "Укажите адрес";
+    const includeSell = tab === "sell" || s.showSell || s.goal === "sell" || (tab === "own" && hasAddress && s.goal === "own");
+    return `${hero({ tab, geo, editGeo: !afterSale && tab !== "buy", dot: s.addrPage, addresses:heroAddressSlides(s), includeSell, afterSale, night: s.night, season: s.heroSeason })}<main class="sheet-body${saving ? " after-sale" : ""}">${body}</main>${aviAction(tab)}${UI.homeIndicator()}`;
   },
+});
+
+document.addEventListener("click", (event) => {
+  const mode = event.target.closest(".phone [data-sell-content]")?.dataset.sellContent;
+  if (!mode) return;
+  if (mode === "ks" && finishedStep("sell", 2)) completePlanStep("sell", 3);
+  set({ sellContentMode: mode });
 });
 
 // Заглушки — переопределяются в следующих файлах
 function sellAfterSale() { return `<div class="col block">Контент после продажи</div>`; }
 
+
+const IMV_MODES = ["Быстрее", "По рынку", "Дороже"];
+const IMV_STOPS = [15.15, 50, 84.85];
+const IMV_ICONS = ["imv/knob-fast.png", "drag-dots.svg", "imv/knob-high.png"];
+
+function mountPriceScale(track) {
+  const section = track.closest(".imv");
+  const amount = section.querySelector("[data-imv-amount]");
+  const duration = section.querySelector("[data-imv-duration]");
+  const knob = track.querySelector(".knob");
+  const icon = knob.querySelector("img");
+  const choices = [...section.querySelectorAll("[data-price-mode]")];
+  const appraisal = IMV_GOALS[state.imvGoal] || IMV_GOALS.sell;
+  let mode = state.priceMode;
+  let pointer = null;
+  function show(next, position = IMV_STOPS[next]) {
+    mode = next;
+    knob.style.left = position + "%";
+    icon.src = A(IMV_ICONS[next]);
+    icon.classList.toggle("flat", next !== 1);
+    amount.textContent = nb(appraisal.prices[next]);
+    duration.textContent = appraisal.days[next];
+    duration.className = next === 2 ? "warn" : "ok";
+    track.classList.remove("mode-0", "mode-1", "mode-2");
+    track.classList.add("mode-" + next);
+    track.setAttribute("aria-valuenow", next);
+    track.setAttribute("aria-valuetext", IMV_MODES[next]);
+    choices.forEach((choice,i) => { choice.classList.toggle("on", i===next); choice.setAttribute("aria-pressed", i===next); });
+  }
+  function move(event) {
+    const { left, width } = track.getBoundingClientRect();
+    const position = (event.clientX - left) * 100 / width;
+    show(position < 33.33 ? 0 : position > 66.67 ? 2 : 1, Math.max(IMV_STOPS[0],Math.min(IMV_STOPS[2], position)));
+  }
+  function commit(value) { show(value); set({ priceMode: value }, false); }
+  track.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    pointer = event.pointerId;
+    track.setPointerCapture(pointer);
+    track.classList.add("is-dragging"); move(event);
+  });
+  track.addEventListener("pointermove", event => { if (pointer === event.pointerId) move(event); });
+  track.addEventListener("lostpointercapture", event => {
+    if (pointer !== event.pointerId) return;
+    pointer = null; track.classList.remove("is-dragging"); commit(mode);
+  });
+  track.addEventListener("keydown", event => {
+    const delta = { ArrowLeft:-1, ArrowDown:-1, ArrowRight:1, ArrowUp:1 }[event.key];
+    if (!delta && !["Home","End"].includes(event.key)) return;
+    event.preventDefault(); event.stopPropagation();
+    commit(event.key === "Home" ? 0 : event.key === "End" ? 2 : Math.max(0,Math.min(2,mode+delta)));
+  });
+  choices.forEach((choice,i) => choice.addEventListener("click", () => commit(i)));
+}
