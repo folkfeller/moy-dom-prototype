@@ -201,6 +201,35 @@ function mountSheetGesture(panel, close) {
   grip.addEventListener("pointercancel", () => { start = undefined; });
 }
 
+// Переход с экрана на экран: новый выезжает справа, прежний плавно уходит влево; при «назад» — наоборот
+const navStack = [];
+function slideScreens(phone, root, old, oldTop, id) {
+  let dir = 1;
+  if (!navStack.length) navStack.push(id);
+  else if (currentId !== id) {
+    if (navStack[navStack.length - 2] === id) { navStack.pop(); dir = -1; } else navStack.push(id);
+    if (navStack.length > 50) navStack.shift();
+  }
+  if (!currentId || currentId === id || !old || root.dataset.quizMotion) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  old.className = "screen-leaving" + (old.classList.contains("dark") ? " dark" : "");
+  old.inert = true;
+  if (dir > 0) phone.insertBefore(old, root); else root.after(old);
+  old.scrollTop = oldTop;
+  const options = { duration: 360, easing: "cubic-bezier(.32,.72,0,1)", fill: "both" };
+  const pinned = phone.querySelector(":scope > .floating.pinned");
+  const enter = [{ transform: `translateX(${dir * 100}%)` }, { transform: "none" }];
+  const shift = [{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 28}%)`, opacity: .6 }];
+  if (dir > 0) {
+    root.animate(enter, options);
+    pinned?.animate(enter, options);
+    old.animate(shift, options).finished.then(() => old.remove()).catch(() => old.remove());
+  } else {
+    root.animate([{ transform: `translateX(${-28}%)`, opacity: .6 }, { transform: "none", opacity: 1 }], options);
+    old.animate([{ transform: "none" }, { transform: "translateX(100%)" }], options).finished.then(() => old.remove()).catch(() => old.remove());
+  }
+}
+
 function render(keepScroll = false) {
   const id = (location.hash.replace(/^#\/?/, "") || (state.onboarded ? "home" : "ob-goal")).split("?")[0];
   const quizGoal = id === "ob-sell-terms" ? "sell"
@@ -225,6 +254,7 @@ function render(keepScroll = false) {
     : keepScroll && id === currentId && renderedView === view ? readScrollPosition(old) : null;
   returnPosition = null;
   const oldSeg = old ? old.querySelector(".segments") : null, segFrom = oldSeg && id === currentId ? oldSeg.dataset.i : null;
+  const leavingTop = old ? old.scrollTop : 0;
   phone.querySelectorAll(".screen").forEach((n) => n.remove());
   const root = document.createElement("div");
   root.className = "screen" + (def.dark ? " dark" : "");
@@ -251,6 +281,7 @@ function render(keepScroll = false) {
     };
     pad(); requestAnimationFrame(pad);
   }
+  slideScreens(phone, root, old, leavingTop, id);
   if (SHEETS[state.sheet]) {
     const wrap = document.createElement("div");
     wrap.className = "bs-wrap";

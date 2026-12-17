@@ -251,3 +251,8 @@ body { background: #e9e7e4; }
 .sheet { width: 100%; background: #fff; border-radius: 28px 28px 0 0; padding: 8px 16px 34px; transform: translateY(40px); transition: transform .25s; max-height: 92%; overflow: auto; }
 .sheet-wrap.show .sheet { transform: none; }
 .sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: #d9d9d9; margin: 0 auto 16px; }
+
+/* Прежний экран на время перехода: уезжает влево (или вправо при «назад») */
+.screen-leaving { position: absolute; inset: 0; overflow: hidden; background: var(--bg-page); pointer-events: none; }
+.screen-leaving.dark { background: #000; color: #fff; }
+.screen-leaving .home-ind { display: none; }
