@@ -1259,3 +1259,8 @@ html::-webkit-scrollbar, .pult::-webkit-scrollbar { display: none; }
 .chk-lst .lst-price .fav img { display: block; width: 20px; height: 20px; }
 .ai-reply { display: grid; gap: 6px; }
 .photo-grid .photo-cover b { line-height: 1.18; }
+
+/* Шторка «Высокая точность»: график «Сравнить цену с районом» (макет 14927:196609) */
+.acc-chart { margin-top: 0; }
+.acc-chip { position: absolute; left: 16px; top: 24px; height: 36px; padding: 0 12px 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 18px; background: #fff; box-shadow: 0 2px 15px rgba(0,0,0,.08), 0 4px 20px rgba(0,0,0,.05); white-space: nowrap; }
+.acc-chip img { width: 20px; height: 20px; }
