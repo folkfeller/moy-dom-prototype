@@ -190,8 +190,7 @@ SHEETS.accuracy = (s) => {
 // «Продать выгоднее» — два состояния: Комфортная сделка / Самостоятельно
 function sellBetter(s) {
   const status = s.sellStatus;
-  const active = s.tab === "sell" && activePlanStep("sell", s);
-  const ks = !status && (s.sellContentMode || (active === 2 ? "sam" : "ks")) === "ks";
+  const ks = !status && (s.sellContentMode || "ks") === "ks";
   const tiles = ks ? `
       <div class="card pv-big">
         <p class="m20">Быстро и по рыночной цене</p>
