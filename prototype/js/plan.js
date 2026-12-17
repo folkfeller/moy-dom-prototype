@@ -25,6 +25,9 @@ const PLANS = {
   ],
 };
 
+// Положение ленты шагов перед кликом: после перерисовки плавно переезжаем на новый шаг
+let planRailMemory = null;
+
 function planDoneKey(goal, i) { return `${goal}:0:${i}`; }
 function finishedStep(goal, i, s = state) {
   if (i === 0) return goal === "sell" ? s.sellQuizDone ?? (s.obPassed.includes("ob-sell-terms") && !s.quizResume?.sell) : s.quizDone;
@@ -102,6 +105,9 @@ function mountPlan(root) {
   let index = Math.max(0, cards.findIndex(card => card.hasAttribute("aria-current")));
   let settled;
   rail.scrollLeft = offset(index);
+  const memory = planRailMemory;
+  planRailMemory = null;
+  const target = index;
 
   function reflect(next) {
     if (next === index) return;
@@ -131,6 +137,18 @@ function mountPlan(root) {
     clearTimeout(settled);
     settled = setTimeout(applyContent, 100);
   }, { passive: true });
+  // Шаг переключился сам после клика (экран перерисовался): показываем прежний шаг и плавно переезжаем на новый
+  if (memory && memory.goal === goal && memory.index !== target && memory.index < cards.length && Date.now() - memory.t < 1500 && quizScrollBehavior() !== "instant") {
+    rail.style.scrollSnapType = "none";
+    rail.scrollLeft = memory.left;
+    index = target; reflect(memory.index);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!rail.isConnected) return;
+      rail.scrollTo({ left: offset(target), behavior: "smooth" });
+      const restore = () => { rail.style.scrollSnapType = ""; };
+      if ("onscrollend" in rail) rail.addEventListener("scrollend", restore, { once: true }); else setTimeout(restore, 700);
+    }));
+  }
   const move = next => rail.scrollTo({ left: offset(Math.max(0,Math.min(cards.length-1,next))), behavior: quizScrollBehavior() });
   bindQuizDrag(rail, (start,end) => {
     const stride = offset(1);

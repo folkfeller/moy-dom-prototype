@@ -567,6 +567,8 @@ document.addEventListener("click", (e) => {
   const plan = e.target.closest(".phone [data-plan]");
   if (plan) {
     const [goal, index] = plan.dataset.plan.split(":");
+    const planRail = plan.closest(".plan-steps");
+    if (planRail) planRailMemory = { goal, index: [...planRail.children].findIndex(card => card.hasAttribute("aria-current")), left: planRail.scrollLeft, t: Date.now() };
     set({ planCursor: { ...state.planCursor, [goal]: Number(index) } }, false);
     if (plan.matches("a")) {
       if (!plan.hasAttribute("aria-current")) requestAnimationFrame(() => render(true));

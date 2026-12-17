@@ -20,7 +20,7 @@
 /* ---------- Ваш план на жильё ---------- */
 .plan { padding: 0 16px 40px; }
 .plan-bar { display: flex; gap: 2px; margin-bottom: 16px; }
-.plan-bar i { flex: 1; height: 16px; background: var(--bg-badge); }
+.plan-bar i { flex: 1; height: 16px; background: var(--bg-badge); transition: background-color .35s ease; }
 .plan-bar i:first-child { border-radius: 16px 0 0 16px; }
 .plan-bar i:last-child { border-radius: 0 16px 16px 0; }
 .plan-bar i.done { background: var(--border-success); }
