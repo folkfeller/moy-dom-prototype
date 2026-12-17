@@ -213,7 +213,7 @@ function followPlan(goal, i) {
         break;
       case 1:
         completePlanStep(goal, i);
-        updatePlanOnHome("sell-valuation");
+        set({ sheet: "accuracy" }); // шаг «Оцените жильё и рынок» открывает шторку точности, чипс в «Найти покупателя» не меняется
         break;
       case 2:
         completePlanStep(goal, i);
