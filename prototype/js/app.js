@@ -370,11 +370,14 @@ const VARIANTS = {
 };
 const COLORS = [["silver", "Silver", "#e3e4e6"], ["black", "Black", "#2b2c2f"], ["glacier", "Glacier", "#c9d6e0"], ["burgundy", "Burgundy", "#6a2a33"]];
 
+// Состояния главной в пульте разложены по целям пользователя.
+const HOME_GOAL_GROUPS = { sell: "Мой дом: продать", buy: "Мой дом: купить", own: "Мой дом: владеть" };
+
 function entries() {
   const groups = [...GROUP_ORDER.filter((g) => GROUPS.includes(g)), ...GROUPS.filter((g) => !GROUP_ORDER.includes(g))];
   const list = [];
   groups.forEach((g) => Object.entries(SCREENS).filter(([, d]) => d.group === g && !d.hidden).forEach(([id, d]) => {
-    (VARIANTS[id] || [[d.title, d.group === "Квиз покупки" ? { goal: "buy" } : null]]).forEach(([title, patch]) => list.push({ id, title, patch, group: g }));
+    (VARIANTS[id] || [[d.title, d.group === "Квиз покупки" ? { goal: "buy" } : null]]).forEach(([title, patch]) => list.push({ id, title, patch, group: id === "home" && HOME_GOAL_GROUPS[patch?.goal] || g }));
   }));
   return list;
 }
