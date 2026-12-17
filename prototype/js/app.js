@@ -145,7 +145,7 @@ function go(id, { back = false, resetScroll = false } = {}) {
   }
   // Вход в «Мой дом»: в первый раз всегда онбординг, потом — главная
   // Запоминаем точку входа, с которой пришли в «Мой дом»: «Назад» на главной ведёт обратно на неё
-  if (id === "my-dom" && SCREENS[currentId]?.group === "Точки входа") { state = { ...state, entryFrom: currentId }; save(); }
+  if (id === "my-dom" && SCREENS[currentId]?.group?.startsWith("Точки входа")) { state = { ...state, entryFrom: currentId }; save(); }
   if (id === "entry") id = state.entryFrom && SCREENS[state.entryFrom] ? state.entryFrom : "start";
   if (id === "my-dom") id = state.onboarded ? "home" : "ob-goal";
   if (back) returnPosition = recentPositions.get(viewKey(id));
@@ -162,9 +162,9 @@ function revealSheet(panel, dim) {
   const animations = [];
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     animations.push(panel.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }],
-      { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" }));
+      { duration: 480, easing: "cubic-bezier(.33,.1,.2,1)", fill: "both" }));
     if (dim) animations.push(dim.animate([{ opacity: 0 }, { opacity: 1 }],
-      { duration: 200, easing: "ease-out", fill: "both" }));
+      { duration: 380, easing: "ease-out", fill: "both" }));
   }
   sheetAnimations.set(panel, animations);
 }
@@ -201,6 +201,35 @@ function mountSheetGesture(panel, close) {
   grip.addEventListener("pointercancel", () => { start = undefined; });
 }
 
+// Переход с экрана на экран: новый выезжает справа, прежний плавно уходит влево; при «назад» — наоборот
+const navStack = [];
+function slideScreens(phone, root, old, oldTop, id) {
+  let dir = 1;
+  if (!navStack.length) navStack.push(id);
+  else if (currentId !== id) {
+    if (navStack[navStack.length - 2] === id) { navStack.pop(); dir = -1; } else navStack.push(id);
+    if (navStack.length > 50) navStack.shift();
+  }
+  if (!currentId || currentId === id || !old || root.dataset.quizMotion) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  old.className = "screen-leaving" + (old.classList.contains("dark") ? " dark" : "");
+  old.inert = true;
+  if (dir > 0) phone.insertBefore(old, root); else root.after(old);
+  old.scrollTop = oldTop;
+  const options = { duration: 360, easing: "cubic-bezier(.32,.72,0,1)", fill: "both" };
+  const pinned = phone.querySelector(":scope > .floating.pinned");
+  const enter = [{ transform: `translateX(${dir * 100}%)` }, { transform: "none" }];
+  const shift = [{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 28}%)`, opacity: .6 }];
+  if (dir > 0) {
+    root.animate(enter, options);
+    pinned?.animate(enter, options);
+    old.animate(shift, options).finished.then(() => old.remove()).catch(() => old.remove());
+  } else {
+    root.animate([{ transform: `translateX(${-28}%)`, opacity: .6 }, { transform: "none", opacity: 1 }], options);
+    old.animate([{ transform: "none" }, { transform: "translateX(100%)" }], options).finished.then(() => old.remove()).catch(() => old.remove());
+  }
+}
+
 function render(keepScroll = false) {
   const id = (location.hash.replace(/^#\/?/, "") || (state.onboarded ? "home" : "ob-goal")).split("?")[0];
   const quizGoal = id === "ob-sell-terms" ? "sell"
@@ -225,6 +254,7 @@ function render(keepScroll = false) {
     : keepScroll && id === currentId && renderedView === view ? readScrollPosition(old) : null;
   returnPosition = null;
   const oldSeg = old ? old.querySelector(".segments") : null, segFrom = oldSeg && id === currentId ? oldSeg.dataset.i : null;
+  const leavingTop = old ? old.scrollTop : 0;
   phone.querySelectorAll(".screen").forEach((n) => n.remove());
   const root = document.createElement("div");
   root.className = "screen" + (def.dark ? " dark" : "");
@@ -251,6 +281,7 @@ function render(keepScroll = false) {
     };
     pad(); requestAnimationFrame(pad);
   }
+  slideScreens(phone, root, old, leavingTop, id);
   if (SHEETS[state.sheet]) {
     const wrap = document.createElement("div");
     wrap.className = "bs-wrap";
@@ -324,7 +355,7 @@ function softRender() {
 }
 
 // Пульт управления: все экраны и их ключевые состояния списком в порядке сценария
-const GROUP_ORDER = ["Точки входа", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Комфортная сделка", "Оплата ЖКХ", "Проверка жилья", "Ипотека", "Поиск по фото", "Выдача и карточка", "Бронирование", "Ассистент", "Купить: после сделки", "Страхование жилья", "Страхование ипотеки", "Продать: новые состояния", "Примерить ремонт"];
+const GROUP_ORDER = ["Точки входа: постоянные", "Точки входа: промо", "До онбординга", "Онбординг", "Квиз покупки", "Мой дом", "Комфортная сделка", "Оплата ЖКХ", "Проверка жилья", "Ипотека", "Поиск по фото", "Выдача и карточка", "Бронирование", "Ассистент", "Купить: после сделки", "Страхование жилья", "Страхование ипотеки", "Продать: новые состояния", "Примерить ремонт"];
 const VARIANTS = {
   "mort-refi": [
     ["Срок 10 лет", { mortTerm: 10, sheet: "" }],
@@ -342,7 +373,6 @@ const VARIANTS = {
   "ks-form": [
     ["Форма заявки КС на продажу", { ksKbd: false, ksFor: "sell" }],
     ["Форма заявки КС на покупку", { ksKbd: false, ksFor: "buy" }],
-    ["Форма заявки КС: ввод номера", { ksKbd: true }],
   ],
   home: [
     ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "", sellStatus: "" }],
@@ -352,6 +382,7 @@ const VARIANTS = {
     ["Главная: после продажи", { tab: "sell", sold: true, goal: "sell", onboarded: true, sheet: "" }],
     ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, quizDone: false, sheet: "", buyStatus: "", buyDealDone: false }],
     ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "", buyDealDone: false }],
+    ["Главная: купить, шаг «Сходите на просмотр»", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "", buyDealDone: false, buyViewing: true, buyViewingReview: "", buyCheckPreview: true, planCursor: { buy: 4 } }],
     ["Купить: поиск по фото, своя подборка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 1 }],
     ["Купить: поиск по фото, две подборки", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 2 }],
     ["Купить: мои проверки, проверяются", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus:"", buyDealDone:false, buyCheckPreview:true, chkFilter: "wait" }],
@@ -370,15 +401,18 @@ const VARIANTS = {
 };
 const COLORS = [["silver", "Silver", "#e3e4e6"], ["black", "Black", "#2b2c2f"], ["glacier", "Glacier", "#c9d6e0"], ["burgundy", "Burgundy", "#6a2a33"]];
 
+// Состояния главной в пульте разложены по целям пользователя.
+const HOME_GOAL_GROUPS = { sell: "Мой дом: продать", buy: "Мой дом: купить", own: "Мой дом: владеть" };
+
 function entries() {
   const groups = [...GROUP_ORDER.filter((g) => GROUPS.includes(g)), ...GROUPS.filter((g) => !GROUP_ORDER.includes(g))];
   const list = [];
   groups.forEach((g) => Object.entries(SCREENS).filter(([, d]) => d.group === g && !d.hidden).forEach(([id, d]) => {
-    (VARIANTS[id] || [[d.title, d.group === "Квиз покупки" ? { goal: "buy" } : null]]).forEach(([title, patch]) => list.push({ id, title, patch, group: g }));
+    (VARIANTS[id] || [[d.title, d.group === "Квиз покупки" ? { goal: "buy" } : null]]).forEach(([title, patch]) => list.push({ id, title, patch, group: id === "home" && HOME_GOAL_GROUPS[patch?.goal] || g }));
   }));
   return list;
 }
-const isOn = (e, id) => e.id === id && (!e.patch || Object.entries(e.patch).every(([k, v]) => state[k] === v));
+const isOn = (e, id) => e.id === id && (!e.patch || Object.entries(e.patch).every(([k, v]) => v && typeof v === "object" ? JSON.stringify(state[k]) === JSON.stringify(v) : state[k] === v));
 function activeIndex(list, id) { return list.findIndex((e) => isOn(e, id)); }
 
 function openEntry(e) {
@@ -547,6 +581,8 @@ document.addEventListener("click", (e) => {
   const ps = e.target.closest("[data-pass]");
   if (ps && ps.closest(".phone") && !state.obPassed.includes(ps.dataset.pass)) { state = { ...state, obPassed: [...state.obPassed, ps.dataset.pass] }; save(); }
   // «К следующему шагу» внизу экрана: наверх, к первой карточке плана, которую ещё не выполнили
+  const ng = e.target.closest("[data-next-goal]");
+  if (ng && ng.closest(".phone")) { set({ tab: ng.dataset.nextGoal, goal: ng.dataset.nextGoal, sheet: "" }); return; }
   const nx = e.target.closest("[data-next-step]");
   if (nx && nx.closest(".phone")) {
     const scr = document.querySelector(".phone .screen"), ps = scr && scr.querySelector(".plan-steps");
@@ -565,6 +601,8 @@ document.addEventListener("click", (e) => {
   const plan = e.target.closest(".phone [data-plan]");
   if (plan) {
     const [goal, index] = plan.dataset.plan.split(":");
+    const planRail = plan.closest(".plan-steps");
+    if (planRail) planRailMemory = { goal, index: [...planRail.children].findIndex(card => card.hasAttribute("aria-current")), left: planRail.scrollLeft, t: Date.now() };
     set({ planCursor: { ...state.planCursor, [goal]: Number(index) } }, false);
     if (plan.matches("a")) {
       if (!plan.hasAttribute("aria-current")) requestAnimationFrame(() => render(true));
@@ -838,5 +876,6 @@ window.addEventListener("DOMContentLoaded", () => {
   });
   window.addEventListener("resize", () => { fitDevice(); scaleThumbs(); });
   applyDevice(); fitDevice();
-  render();
+  // Экран по умолчанию (адрес без #/экран) работает как «Начать с начала»
+  if (location.hash.replace(/^#\/?/, "")) render(); else { restart(); render(); }
 });

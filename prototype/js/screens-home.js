@@ -46,7 +46,7 @@ function hero({ tab = "sell", geo = "Укажите адрес", segments = true
 // цель Продать / Сдать надолго / Сдать посуточно × режим Быстрее / По рынку / Дороже,
 // плюс состояния данных: загрузка, примерная цена, нет площади, нет похожих, ошибка.
 const IMV_GOALS = {
-  sell: { prices: ["19 600 000 ₽", "22 900 000 ₽", "25 500 000 ₽"], verb: "Продадите", days: ["30—60 дней", "60—90 дней", "90—120 дней"], card: "Хочу<br>продать", ico: "compare.svg", approx: "~20 000 000 ₽" },
+  sell: { prices: ["19 600 000 ₽", "22 900 000 ₽", "25 500 000 ₽"], verb: "Продадите", days: ["2—3 месяца", "6—9 месяцев", "12+ месяцев"], card: "Хочу<br>продать", ico: "compare.svg", approx: "~20 000 000 ₽" },
   ltr: { prices: ["39 000 ₽ в*месяц", "42 000 ₽ в*месяц", "45 000 ₽ в*месяц"], verb: "Сдадите", days: ["15—30 дней", "15—30 дней", "30—60 дней"], card: "Сдать<br>надолго", ico: "imv/goal-ltr.png", approx: "~40 000 ₽ в*месяц" },
   str: { prices: ["2 200 ₽ за*сутки", "2 600 ₽ за*сутки", "3 200 ₽ за*сутки"], verb: "Сдадите", days: ["2—5 дней", "5—7 дней", "12—14 дней"], card: "Сдать<br>посуточно", ico: "imv/goal-str.png", approx: "~3 500 ₽ в*сутки" },
 };
@@ -165,6 +165,9 @@ SHEETS.accuracy = (s) => {
     <div class="bs-scroll">
       <header class="acc-head">${head}</header>
       <div class="chips scroll acc-filters">${ACC_FILTERS(missing).map((t) => `<button class="chip" data-set='{"addrEdit":true}' data-go="add-address">${t}<img class="dd" src="${A("acc/expand.svg")}" alt=""></button>`).join("")}</div>
+      <div class="h40 acc-h">Сравнить цену с районом</div>
+      <div class="legend">${legendRow("#02d15c", "Мой дом", "+12 % за год")}${legendRow("#965eeb", "Фрунзенский р-н", "+10 % за год")}</div>
+      <div class="chart-wrap acc-chart"><img class="chart-img" src="${A("chart-acc.png")}" width="375" height="264" alt="График цены"><span class="acc-chip m20"><img src="${A("sparkle.svg")}" alt="">Ваша цена по рынку</span></div>
       <div class="h40 acc-h">Сравнили с ${few ? 2 : 579} похожими</div>
       <div class="acc-snips">${snips.map(([img, price, title]) => `<button class="acc-snip" data-toast="Объявление — в разработке">
           <img src="${A("acc/" + img)}" alt="">
@@ -187,8 +190,7 @@ SHEETS.accuracy = (s) => {
 // «Продать выгоднее» — два состояния: Комфортная сделка / Самостоятельно
 function sellBetter(s) {
   const status = s.sellStatus;
-  const active = s.tab === "sell" && activePlanStep("sell", s);
-  const ks = !status && (s.sellContentMode || (active === 2 ? "sam" : "ks")) === "ks";
+  const ks = !status && (s.sellContentMode || "ks") === "ks";
   const tiles = ks ? `
       <div class="card pv-big">
         <p class="m20">Быстро и по рыночной цене</p>
@@ -222,7 +224,8 @@ function sellBetter(s) {
     </div>
     <div class="pv-sub h40">${ks ? "За 2—3 месяца" : "За 6—12 месяцев"}</div>
     `}<div class="pv-grid">${tiles}</div>
-    ${status ? "" : `<button class="btn primary pv-cta" ${ks ? `data-go="ks-form"` : `data-go="sell-publish"`}>${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>`}
+    ${status ? "" : `<button class="btn primary pv-cta" ${ks ? `data-go="ks-form"` : `data-go="sell-publish"`}>${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>
+    ${ks ? "" : `<button class="btn pv-ai" data-go="ai-seller"><img src="${A("avi-gpt.svg")}" alt="">Опубликовать с ИИ</button>`}`}
   </section>`;
 }
 
@@ -278,7 +281,10 @@ const adPlural = new Intl.PluralRules("ru");
 
 function adStatus(s, compact = false) {
   const index = s.adMetric || 0;
-  const [name, forms, values] = AD_STATS[index];
+  const [name, forms, base] = AD_STATS[index];
+  // После покупки услуги продвижения («Поднять просмотры») просмотры, контакты и избранное растут в 3 раза;
+  // высота столбиков остаётся прежней (график масштабируется по максимуму), растут подписи
+  const values = base.map((count) => count * (s.promotionActive?.length ? 3 : 1));
   const selected = s.adDay ?? AD_DAYS.length - 1;
   const dayLabel = (i) => {
     const count = values[i];
@@ -288,7 +294,7 @@ function adStatus(s, compact = false) {
     ${compact ? "" : `<div class="chips">${AD_STATS.map(([label], i) => `<button class="chip ${index === i ? "on" : ""}" data-set='{"adMetric":${i}}' aria-pressed="${index === i}">${label}</button>`).join("")}</div>
     <div class="ad-chart-heading"><div class="h40">${dayLabel(selected)}</div>
       ${index === 0 && values[selected] <= 2 ? '<p class="m20 ad-warning">Ваше объявление не видят</p>' : ''}</div>
-    <div class="ad-chart" role="group" aria-label="${name}">${AD_DAYS.map((day, i) => `<button data-set='{"adDay":${i}}' aria-label="${dayLabel(i)}" aria-pressed="${selected === i}"><i style="height:${values[i] * 8}px"></i><span>${day}</span></button>`).join("")}</div>
+    <div class="ad-chart" role="group" aria-label="${name}">${AD_DAYS.map((day, i) => `<button data-set='{"adDay":${i}}' aria-label="${dayLabel(i)}" aria-pressed="${selected === i}"><i style="height:${base[i] * 8}px"></i><span>${day}</span></button>`).join("")}</div>
     ${promotionAvailable(s) ? '<button class="btn primary" data-set=\'{"promotionDraft":[]}\' data-go="sell-visible">Поднять просмотры</button>' : ""}
     <button class="btn" data-go="ks-form">Доверить сделку профессионалу</button>`}
   </section>`;
@@ -309,7 +315,7 @@ function sellPlanContent(s) {
     ${deal ? "" : `${homeBlock("find-buyer", sellBetter(s))}${repairForSale()}${UI.journal("Как удачно продать")}`}
     ${ks && deal ? "" : sellTip(s)}
     ${deal ? `${transactionDocuments(s)}${tempHousing()}` : brigadeStatus(s, "sell")}
-    ${homeActions("sell")}`;
+    ${homeActions("sell", s)}`;
 }
 
 screen("home", {

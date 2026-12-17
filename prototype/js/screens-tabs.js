@@ -65,6 +65,11 @@ function buyListing(s, listing) {
   </article>`;
 }
 
+// «Смотреть все» в конце ленты (макет 9865:98255): ведёт в выдачу — новостройки или вторичка по выбранному чипсу
+function viewAllCard(category) {
+  return `<button class="buy-view-all" data-go="${category === "new" ? "serp-new" : "serp-sec"}"><span class="buy-view-all-arrow"><img src="${A("arrow-right-white.svg")}" alt=""></span><span class="m20">Смотреть все</span></button>`;
+}
+
 function buyOpps(s) {
   const category = buyCategory(s);
   const favorites = s.buyOppFilter === "favorites";
@@ -91,7 +96,7 @@ function buyOpps(s) {
         <button class="chip" data-buy-quiz="ob-district">${district} <img class="dd" src="${A("chevron-down-ios.svg")}" alt=""></button>
       ` : BUY_CATEGORIES.map(([id, label]) => `<button class="chip ${!favorites && category === id ? "on" : ""}" data-buy-category="${id}">${label}</button>`).join("")}
     </div>
-    ${items.length ? UI.feed(`<div class="hscroll compensate buy-listings">${items.map(item => buyListing(s, item)).join("")}</div>`, { wide: true }) : `
+    ${items.length ? UI.feed(`<div class="hscroll compensate buy-listings">${items.map(item => buyListing(s, item)).join("")}${viewAllCard(category)}</div>`, { wide: true }) : `
       <div class="feed-msg"><p class="h40">${favorites ? "В избранном пока пусто" : "Нет подходящих объявлений"}</p><p class="m20">${favorites ? "Отметьте жильё, которое хотите посмотреть." : "Попробуйте изменить район или цену."}</p>
         ${favorites ? '<button class="btn m" data-buy-favorites>Вернуться к рекомендациям</button>' : '<button class="btn m" data-buy-quiz="ob-filters">Изменить фильтры</button>'}</div>`}
   </section>`;
@@ -138,9 +143,19 @@ document.addEventListener("keydown", event => {
 });
 
 function buyMortgage(approved = false) {
-  return `<section class="col block mort">
-      <div class="h25">${nb(approved ? "Ипотека под 16% одобрена от*30*256*₽ в*месяц" : "Доступная вам ипотека от*30*256*₽ в*месяц")}</div>
-      <div class="mort-sub m20">12 предложений от банков<img src="${A("banks.png")}" alt=""></div>
+  const head = `<div class="h25">${nb(approved ? "Ипотека под 16% одобрена от*30*256*₽ в*месяц" : "Доступная вам ипотека от*30*256*₽ в*месяц")}</div>
+      <div class="mort-sub m20">12 предложений от банков<img src="${A("banks.png")}" alt=""></div>`;
+  if (approved) return `<section class="col block mort">${head}
+      <div class="hscroll mort-program-rail" style="margin-top:12px">
+        <button class="card mort-card mort-approved" data-go="buy-mortgage-approval">
+          <span class="h50 mc-t">Базовая программа<span class="arrow-dot sm"><img src="${A("arrow-right-white.svg")}" alt=""></span></span>
+          <span class="s20 sec">Вам доступна сумма</span><span class="h40">5 000 000 ₽</span>
+          <span class="mc-chips"><span class="badge small green">−0,4% на Авито</span><span class="badge small">Еще 4 скидки</span></span>
+          <span class="mc-row"><span><span class="s20 sec">Ставка от</span><span class="m20">16,9%</span></span><span><span class="s20 sec">Доход от</span><span class="m20">105 578 ₽</span></span></span>
+        </button>
+      </div>
+    </section>`;
+  return `<section class="col block mort">${head}
       <div class="hscroll mort-program-rail" style="margin-top:12px">
         ${[["Семейная программа", "6,0%", "42 434 ₽"], ["Военная", "6,0%", "42 434 ₽"], ["Стандартная", "14,2%", "98 120 ₽"]].map(([t, r, inc]) => `
         <button class="card mort-card" data-go="buy-mortgage-approval">
@@ -183,7 +198,9 @@ function buyCheckRecords(s) {
   return { ...preview, ...s.buyCheckRecords };
 }
 function hasBuyChecks(s) {
-  return Object.values(buyCheckRecords(s)).some(record => listingCheckStatus(record) !== "none");
+  // «Мои проверки» появляются, когда есть проверенные объявления или что-то добавлено в избранное
+  return Object.values(buyCheckRecords(s)).some(record => listingCheckStatus(record) !== "none")
+    || (s.buyFavorites || []).some(id => BUY_LISTINGS.some(item => item.id === id));
 }
 
 function buyChecks(s = {}) {
@@ -204,7 +221,7 @@ function buyChecks(s = {}) {
       ${showFilters ? `<div class="chips scroll" style="margin-top:12px">${chips.map(([k, n]) => `<button class="chip ${filter === k ? "on" : ""}" aria-pressed="${filter === k}" data-set='{"chkFilter":"${k}"}'>${n}</button>`).join("")}</div>` : ""}
       <div class="hscroll compensate lst-scroll chk-lst" style="margin-top:12px">
         ${items.map(item => listingCard({ ...item, params:item.params.replace("квартира, ", "квартира,\n"),
-          badge: { ok:"Проверено", wait:"Проверяется" }[item.st], badgeCls:item.st === "wait" ? "blue" : "green",
+          badge: { ok:"Проверено", wait:"Проверяется", none:"Не проверено" }[item.st], badgeCls: { ok:"green", wait:"blue", none:"" }[item.st],
           fav:s.buyFavorites?.includes(item.id), checkId:item.id })).join("") || `<p class="m20 sec">Здесь пока ничего нет</p>`}
       </div>
     </section>`;
@@ -432,4 +449,17 @@ function sellAfterSale(s) {
     ${tempHousing(true)}
     ${movingHelp(s)}
     ${transactionDocuments(s)}`;
+}
+
+// «Ваши финансовые возможности» под планом на «Купить» (Figma 15373:122012): сумма, шкала, предодобренная ипотека
+function buyFinance() {
+  return `<section class="col block buy-finance">
+    <div class="fin-head"><b class="h25">23 890 000 ₽</b><p class="m20">Ваши финансовые возможности</p></div>
+    <div class="fin-bar" aria-hidden="true"><i></i><i></i></div>
+    <div class="legend">${legendRow("#00c95c", "Сумма от продажи жилья", "22,9 млн ₽")}${legendRow("#965eeb", "Накопления", "500 тыс. ₽")}</div>
+    <div class="fin-mortgage"><img class="fin-banks" src="${A("fin-banks.png")}" alt="Альфа-Банк, ВТБ, МКБ">
+      <button class="card fin-mortgage-card" data-go="buy-mortgage-approval">
+        <b class="h25">~5 000 000 ₽</b><span class="m20">Вам предодобрена ипотека</span><span class="s20 sec">от 12 000 ₽ в месяц</span></button></div>
+    <button class="btn" data-toast="Расчёт — экран в разработке">Подробнее, как посчитали</button>
+  </section>`;
 }

@@ -20,7 +20,7 @@
 /* ---------- Ваш план на жильё ---------- */
 .plan { padding: 0 16px 40px; }
 .plan-bar { display: flex; gap: 2px; margin-bottom: 16px; }
-.plan-bar i { flex: 1; height: 16px; background: var(--bg-badge); }
+.plan-bar i { flex: 1; height: 16px; background: var(--bg-badge); transition: background-color .35s ease; }
 .plan-bar i:first-child { border-radius: 16px 0 0 16px; }
 .plan-bar i:last-child { border-radius: 0 16px 16px 0; }
 .plan-bar i.done { background: var(--border-success); }
@@ -427,6 +427,12 @@ a.plan-card { color: inherit; text-decoration: none; }
 .suggest button { display: block; width: 100%; text-align: left; padding: 10px 16px 12px; font-size: 15px; line-height: 20px; }
 .suggest button:hover { background: var(--bg-default); }
 
+/* Точки входа: растровый экран макета + кликабельная зона */
+.entry { position: relative; width: 375px; background: #fff; }
+.entry-img { width: 375px; height: 100%; object-fit: cover; object-position: 0 0; }
+.entry-hot { position: absolute; border-radius: 18px; box-shadow: 0 0 0 2px rgba(0,170,255,0); animation: hot 2.4s ease-out 0.4s 2; }
+.entry-hot:hover { box-shadow: 0 0 0 2px rgba(0,170,255,.7); }
+@keyframes hot { 0% { box-shadow: 0 0 0 0 rgba(0,170,255,.65); } 70% { box-shadow: 0 0 0 10px rgba(0,170,255,0); } 100% { box-shadow: 0 0 0 0 rgba(0,170,255,0); } }
 .phone.no-ind .phone-ind { display: none; }
 
 /* ---------- Шторка поверх экрана (bottom sheet) ---------- */
@@ -1253,3 +1259,35 @@ html::-webkit-scrollbar, .pult::-webkit-scrollbar { display: none; }
 .chk-lst .lst-price .fav img { display: block; width: 20px; height: 20px; }
 .ai-reply { display: grid; gap: 6px; }
 .photo-grid .photo-cover b { line-height: 1.18; }
+
+/* Шторка «Высокая точность»: график «Сравнить цену с районом» (макет 14927:196609) */
+.acc-chart { margin-top: 0; }
+.acc-chip { position: absolute; left: 16px; top: 24px; height: 36px; padding: 0 12px 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 18px; background: #fff; box-shadow: 0 2px 15px rgba(0,0,0,.08), 0 4px 20px rgba(0,0,0,.05); white-space: nowrap; }
+.acc-chip img { width: 20px; height: 20px; }
+
+/* «Опубликовать с ИИ» под основной кнопкой блока «Найти покупателя»: серая кнопка, ведёт в чат с Ави */
+.pv-ai { margin-top: 8px; }
+
+/* «Смотреть все» в конце ленты «Ваши возможности» (макет 9865:98255) */
+.buy-view-all { flex: 0 0 343px; height: 270px; border-radius: 32px; background: var(--bg-default); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; scroll-snap-align: start; }
+.buy-view-all-arrow { width: 21px; height: 21px; border-radius: 50%; background: #141414; display: grid; place-items: center; }
+.buy-view-all-arrow img { width: 11px; height: 11px; }
+
+/* Ипотека одобрена: одна карточка программы */
+.mort-card.mort-approved { width: 100%; height: auto; min-height: 200px; gap: 0; }
+.mort-card .mc-chips { display: flex; gap: 6px; margin-top: 10px; }
+.mort-card .mc-chips .badge { font-size: 13px; }
+.mort-card.mort-approved .mc-row { margin-top: 16px; }
+
+/* Ваши финансовые возможности (Купить) */
+.plan.plan-tight { padding-bottom: 20px; }
+.buy-finance { margin-top: 0; }
+.buy-finance .fin-head { text-align: center; }
+.buy-finance .fin-head p { margin: 0; }
+.fin-bar { display: flex; gap: 3px; height: 40px; margin: 20px 0 20px; border-radius: 24px; overflow: hidden; background: var(--bg-default); }
+.fin-bar i:first-child { width: 27.4%; background: linear-gradient(90deg,#ba96ee,#9554ec); }
+.fin-bar i:last-child { flex: 1; background: linear-gradient(90deg,#00c957,#81e5a9); }
+.fin-mortgage { position: relative; margin-top: 44px; }
+.fin-mortgage .fin-banks { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); width: 109px; height: 44px; z-index: 1; pointer-events: none; }
+.fin-mortgage-card { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 40px 16px 16px; text-align: center; border-radius: 24px; }
+.buy-finance > .btn { margin-top: 12px; }

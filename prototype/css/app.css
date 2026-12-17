@@ -216,7 +216,7 @@ body { background: #f2f1f0; }
 .chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
 .chips.scroll::-webkit-scrollbar { display: none; }
 
-.badge { display: inline-flex; align-items: center; padding: 3px 8px 5px; border-radius: 48px; font-size: 13px; line-height: 16px; background: #fff; white-space: nowrap; }
+.badge { transition: background-color .3s ease, color .3s ease; display: inline-flex; align-items: center; padding: 3px 8px 5px; border-radius: 48px; font-size: 13px; line-height: 16px; background: #fff; white-space: nowrap; }
 .badge.medium { padding: 3px 10px 5px 9px; border-radius: 10px; font-size: 15px; line-height: 20px; }
 .badge.small { border-radius: 8px; }
 .badge.compact { padding: 2px 6px 3px; font-size: 11px; line-height: 14px; }
@@ -251,3 +251,8 @@ body { background: #f2f1f0; }
 .sheet { width: 100%; background: #fff; border-radius: 28px 28px 0 0; padding: 8px 16px 34px; transform: translateY(40px); transition: transform .25s; max-height: 92%; overflow: auto; }
 .sheet-wrap.show .sheet { transform: none; }
 .sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: #d9d9d9; margin: 0 auto 16px; }
+
+/* Прежний экран на время перехода: уезжает влево (или вправо при «назад») */
+.screen-leaving { position: absolute; inset: 0; overflow: hidden; background: var(--bg-page); pointer-events: none; }
+.screen-leaving.dark { background: #000; color: #fff; }
+.screen-leaving .home-ind { display: none; }

@@ -25,6 +25,9 @@ const PLANS = {
   ],
 };
 
+// Положение ленты шагов перед кликом: после перерисовки плавно переезжаем на новый шаг
+let planRailMemory = null;
+
 function planDoneKey(goal, i) { return `${goal}:0:${i}`; }
 function finishedStep(goal, i, s = state) {
   if (i === 0) return goal === "sell" ? s.sellQuizDone ?? (s.obPassed.includes("ob-sell-terms") && !s.quizResume?.sell) : s.quizDone;
@@ -50,9 +53,7 @@ function activePlanStep(goal, s = state) {
 }
 
 function visiblePlan(goal, s) {
-  const deal = activePlanStep(goal, s) === PLANS.sell.length - 1;
   return PLANS[goal].flatMap(([title, description], id) => {
-    if (goal === "sell" && s.sellStatus && !deal && id === 4) return [];
     if (goal === "sell" && id === 5 && s.sellStatus === "ks") return [[id, "Поиск покупателя", "Комфортная сделка продвигает\nобъявление, чтобы ускорить сделку."]];
     if (goal === "sell" && id === 5 && s.sellStatus === "ad") return [[id, "Долго не продаётся?", "Профессионал из Комфортной\nсделки знает, почему*— спросите."]];
     if (((goal === "sell" && id === 7 && s.sellStatus === "ks") || (goal === "buy" && id === 8 && s.buyStatus === "ks"))) {
@@ -87,6 +88,43 @@ function planBlock(goal, s) {
   return `<section class="plan" aria-label="Ваш план на жильё" data-plan-goal="${goal}"><div class="plan-bar" role="progressbar" aria-label="Шаг плана" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${position + 1}">${bar}</div><div class="plan-steps">${cards}</div>${showDeal ? dealPrompt(goal, steps[position][0] === dealIndex) : ""}</section>`;
 }
 
+// Автопереходы плана под присмотром Комфортной сделки. Следим за показом шага независимо от того,
+// как пользователь на него попал (клик, свайп, «К следующему шагу»), и считаем 10 секунд с момента показа.
+//  — «Поиск покупателя»: уведомление «Покупатель найден» и переход к следующему шагу;
+//  — «Агент проводит сделку»: шторка успешной продажи, после её закрытия — экран «Сберегать / Купить».
+const AUTO_STEP_DELAY = 10000;
+function buyerSearchShown() {
+  return currentId === "home" && state.tab === "sell" && state.sellStatus === "ks"
+    && activePlanStep("sell") === 5 && !state.planDone.includes(planDoneKey("sell", 5));
+}
+function dealStepShown() {
+  return currentId === "home" && state.tab === "sell" && state.sellStatus === "ks" && !state.sold
+    && !state.sheet && activePlanStep("sell") === 7;
+}
+function foundBuyer() {
+  const rail = document.querySelector(".phone .plan-steps");
+  if (rail) planRailMemory = { goal: "sell", index: [...rail.children].findIndex(card => card.hasAttribute("aria-current")), left: rail.scrollLeft, t: Date.now() };
+  toast("Покупатель найден");
+  completePlanStep("sell", 5);
+  render(true);
+}
+function dealSuccess() {
+  markDealSuccessful("sell");
+  render();
+}
+const autoSteps = [
+  { shown: buyerSearchShown, run: foundBuyer, since: 0 },
+  { shown: dealStepShown, run: dealSuccess, since: 0 },
+];
+setInterval(() => {
+  const now = Date.now();
+  for (const step of autoSteps) {
+    if (!step.shown()) { step.since = 0; continue; }
+    if (!step.since) step.since = now;
+    else if (now - step.since >= AUTO_STEP_DELAY) { step.since = 0; step.run(); }
+  }
+}, 500);
+
 function mountPlan(root) {
   const plan = root.querySelector("[data-plan-goal]");
   if (!plan) return;
@@ -102,6 +140,9 @@ function mountPlan(root) {
   let index = Math.max(0, cards.findIndex(card => card.hasAttribute("aria-current")));
   let settled;
   rail.scrollLeft = offset(index);
+  const memory = planRailMemory;
+  planRailMemory = null;
+  const target = index;
 
   function reflect(next) {
     if (next === index) return;
@@ -131,6 +172,18 @@ function mountPlan(root) {
     clearTimeout(settled);
     settled = setTimeout(applyContent, 100);
   }, { passive: true });
+  // Шаг переключился сам после клика (экран перерисовался): показываем прежний шаг и плавно переезжаем на новый
+  if (memory && memory.goal === goal && memory.index !== target && memory.index < cards.length && Date.now() - memory.t < 1500 && quizScrollBehavior() !== "instant") {
+    rail.style.scrollSnapType = "none";
+    rail.scrollLeft = memory.left;
+    index = target; reflect(memory.index);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!rail.isConnected) return;
+      rail.scrollTo({ left: offset(target), behavior: "smooth" });
+      const restore = () => { rail.style.scrollSnapType = ""; };
+      if ("onscrollend" in rail) rail.addEventListener("scrollend", restore, { once: true }); else setTimeout(restore, 700);
+    }));
+  }
   const move = next => rail.scrollTo({ left: offset(Math.max(0,Math.min(cards.length-1,next))), behavior: quizScrollBehavior() });
   bindQuizDrag(rail, (start,end) => {
     const stride = offset(1);
@@ -151,7 +204,9 @@ function scrollToHomeBlock(block) {
   if (!target) return;
   const viewport = screen.getBoundingClientRect();
   const scale = viewport.width / screen.offsetWidth;
-  const top = screen.scrollTop + (target.getBoundingClientRect().top - viewport.top) / scale;
+  const rect = target.getBoundingClientRect();
+  // Середина блока — посередине экрана (у границ прокрутки браузер сам ограничивает сдвиг)
+  const top = screen.scrollTop + (rect.top + rect.height / 2 - viewport.top - viewport.height / 2) / scale;
   screen.scrollTo({ top, behavior: quizScrollBehavior() });
   return true;
 }
@@ -183,6 +238,8 @@ function finishBuyerMortgage() {
   go("return-mortgage", { resetScroll:true });
 }
 
+// Шаги, которые только подскролливают к блоку на главной, считаются выполненными после клика.
+// Не трогаем шаги, которые закрываются реальным действием: сделка (sell 7, buy 8), ипотека (buy 6), бронь (buy 7).
 function followPlan(goal, i) {
   if (goal === "sell") {
     switch (i) {
@@ -190,7 +247,8 @@ function followPlan(goal, i) {
         openGoalQuiz("sell");
         break;
       case 1:
-        updatePlanOnHome("sell-valuation");
+        completePlanStep(goal, i);
+        set({ sheet: "accuracy" }); // шаг «Оцените жильё и рынок» открывает шторку точности, чипс в «Найти покупателя» не меняется
         break;
       case 2:
         completePlanStep(goal, i);
@@ -204,7 +262,7 @@ function followPlan(goal, i) {
         go("sell-publish");
         break;
       case 5:
-        if (state.sellStatus === "ks") { updatePlanOnHome("sell-ks"); break; }
+        if (state.sellStatus === "ks") { completePlanStep(goal, i); updatePlanOnHome("sell-ks"); break; }
         if (state.sellStatus === "ad") { openKsFor("sell"); break; }
         completePlanStep(goal, i);
         go("sell-messages");
@@ -223,16 +281,20 @@ function followPlan(goal, i) {
         updatePlanOnHome("buy-opportunities", { buyOppFilter: "recommendations" });
         break;
       case 2:
+        completePlanStep(goal, i);
         updatePlanOnHome("buy-mortgage");
         break;
       case 3:
+        completePlanStep(goal, i);
         updatePlanOnHome("buy-help");
         break;
       case 4:
       case 7:
+        if (i === 4) completePlanStep(goal, i);
         updatePlanOnHome("buy-opportunities", { buyOppFilter: state.buyFavorites?.length ? "favorites" : "recommendations" });
         break;
       case 5:
+        completePlanStep(goal, i);
         updatePlanOnHome(hasBuyChecks(state) ? "buy-checks" : "buy-opportunities");
         break;
       case 6:
@@ -242,9 +304,11 @@ function followPlan(goal, i) {
         updatePlanOnHome("buy-deal");
         break;
       case 9:
+        completePlanStep(goal, i);
         updatePlanOnHome("buy-move");
         break;
       case 10:
+        completePlanStep(goal, i);
         updatePlanOnHome("buy-documents");
         break;
     }
@@ -255,8 +319,14 @@ function homeBlock(name, content) {
   return `<div data-home-block="${name}">${content}</div>`;
 }
 
-function homeActions(goal) {
-  return goal === "own" ? "" : '<div class="col home-actions"><button class="btn" type="button" data-next-step>К следующему шагу</button></div>';
+function homeActions(goal, s = state) {
+  if (goal === "own") return "";
+  // Шагов дальше нет: кнопка ведёт к следующей цели (продать → купить → владеть)
+  if (activePlanStep(goal, s) >= PLANS[goal].length - 1) {
+    const next = goal === "sell" ? "buy" : "own";
+    return `<div class="col home-actions"><button class="btn" type="button" data-next-goal="${next}">К следующей цели</button></div>`;
+  }
+  return '<div class="col home-actions"><button class="btn" type="button" data-next-step>К следующему шагу</button></div>';
 }
 function aviAction(goal) {
   const kind = { sell:"seller", buy:"buyer", own:"owner" }[goal];
@@ -277,7 +347,9 @@ function reviewViewing() {
 }
 
 function buyHome(s) {
-  return `${planBlock("buy", s)}<div class="plan-content">${buyPlanContent(s)}</div>`;
+  const finance = activePlanStep("buy", s) < 8;
+  const plan = planBlock("buy", s);
+  return `${finance ? plan.replace('class="plan"', 'class="plan plan-tight"') : plan}${finance ? homeBlock("buy-finance", buyFinance()) : ""}<div class="plan-content">${buyPlanContent(s)}</div>`;
 }
 
 function buyPlanContent(s) {
@@ -292,16 +364,16 @@ function buyPlanContent(s) {
     ${browsing ? `${homeBlock("buy-opportunities", buyOpps(s))}${buyPhoto(s)}` : ""}
     ${deal ? `${object}${homeBlock("buy-deal", dealChecklist(ks))}${!ks ? homeBlock("buy-help", sellTip(s, "buy")) : ""}` : ""}
     ${!browsing ? homeBlock("buy-documents", transactionDocuments(s)) : ""}
-    ${deal || browsing && (s.quizDone || active === 2 || active === 6) ? homeBlock("buy-mortgage", buyMortgage(deal && enough)) : ""}
+    ${deal || browsing && (s.quizDone || active === 2 || active === 6) ? homeBlock("buy-mortgage", buyMortgage(enough)) : ""}
     ${browsing ? homeBlock("buy-help", sellTip(s, "buy")) : ""}
     ${browsing ? UI.journal("Понять, что*подходит") : homeBlock("buy-move", movingHelp(s))}
-    ${homeActions("buy")}`;
+    ${homeActions("buy", s)}`;
 }
 
 function ownHome(s) {
-  return `${brigadeStatus(s, "own")}${s.hasAddress === false ? ownAddressPrompt() : ownZhku(s)}
-    ${ownCases(s)}${ownRepair()}${s.hasAddress === false ? ownAddressPrompt(true) : ownAbout(s) + ownNearby(s)}
-    ${UI.journal("Удобно устроиться")}${ownGoods(s)}${s.hasAddress === false ? "" : ownNeighbors()}`;
+  return `${brigadeStatus(s, "own")}${s.hasAddress === false ? ownAddressPrompt() : ownZhku(s)}${ownCases(s)}
+    ${ownGoods(s)}${s.hasAddress === false ? "" : ownNearby(s)}${ownRepair()}
+    ${UI.journal("Удобно устроиться")}${s.hasAddress === false ? ownAddressPrompt(true) : ownAbout(s)}`;
 }
 
 function dealPrompt(goal, visible) {
@@ -551,3 +623,37 @@ document.addEventListener("click", (event) => {
     updatePlanOnHome(action.dataset.viewingReview === "good" ? "buy-opportunities" : "", { buyViewingReview: action.dataset.viewingReview });
   }
 });
+
+
+// Внешние ссылки (шаг «Снимитесь с регистрации», ссылки на карте) открываются внутри телефона
+// на экране с верхней панелью и кнопкой «Закрыть», а не в новой вкладке.
+const WEB_PAGES = {
+  "www.gosuslugi.ru": ["Снятие с регистрации", "Подайте заявление на снятие с регистрационного учёта по месту жительства. Это нужно сделать перед продажей жилья."],
+};
+screen("web-view", {
+  title: "Внешняя ссылка",
+  group: "Прочее",
+  html: s => {
+    let host = "";
+    try { host = new URL(s.webUrl || "https://www.gosuslugi.ru/600124/").hostname; } catch (e) { host = "сайт"; }
+    const [title, text] = WEB_PAGES[host] || ["Внешняя страница", "Здесь открылась бы страница сайта. В прототипе она не загружается."];
+    return `<div class="ob web-view">
+      <div class="ob-top">${UI.statusBar()}${UI.navBar({ title: host.replace(/^www\./, ""), left: UI.closeBtn(false, "back") })}</div>
+      <div class="ob-body plan-route"><h1 class="h25">${title}</h1><p class="m20">${text}</p>
+        <div class="card plan-route-card"><b>${host}</b><p>Внешний сайт</p></div></div>
+    </div>`;
+  },
+});
+document.addEventListener("click", event => {
+  const link = event.target.closest(".phone a[href^='http']");
+  if (!link) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const plan = link.dataset.plan;
+  if (plan) {
+    const [goal, index] = plan.split(":");
+    set({ planCursor: { ...state.planCursor, [goal]: Number(index) } }, false);
+  }
+  set({ webUrl: link.href }, false);
+  go("web-view");
+}, true);

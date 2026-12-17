@@ -122,7 +122,9 @@ function checkScreen(id,title,kind,phase,hasNumber = true) {
           <div class="check-stack">${available.map(service=>checkService(service,selected.includes(service[0]))).join("")}</div></section>
           <section class="check-section"><h2 class="h40">Выбрать ${technical||phase?"оценщика":"юриста"}</h2>
             <p class="m20">Можно выбрать нескольких и дождаться ответа с финальной ценой</p>${checkExperts(experts,waiting>0)}</section>` : ""}`,
-        `<button class="btn primary" data-check-send ${!selected.length||!experts.length?"disabled":""}>Отправить запрос на проверку</button>`,
+        !available.length && !waiting
+          ? `<button class="btn primary" data-go="bk-period">Забронировать</button>`
+          : `<button class="btn primary" data-check-send ${!selected.length||!experts.length?"disabled":""}>Отправить запрос на проверку</button>`,
         { right, back:"return-check", className:"check-page" });
     },
     mount(root) {
@@ -188,3 +190,18 @@ checkScreen("chk-ur-proverena","Юридическая: часть услуг п
 checkScreen("chk-teh-vybor","Техническая: выбрать услугу","technical",0);
 checkScreen("chk-teh-na-proverke","Техническая: часть услуг на проверке","technical",1);
 checkScreen("chk-teh-proverena","Техническая: часть услуг проверена","technical",2);
+
+// Экран «часть услуг на проверке»: через 10 секунд после показа проверка завершается,
+// открывается состояние с пройденной проверкой (как после «Посмотреть результат»)
+const CHECK_WAIT_SCREENS = { "chk-ur-na-proverke": "legal", "chk-teh-na-proverke": "technical" };
+let checkWaitId = "", checkWaitSince = 0;
+setInterval(() => {
+  const kind = CHECK_WAIT_SCREENS[currentId];
+  if (!kind) { checkWaitId = ""; checkWaitSince = 0; return; }
+  if (checkWaitId !== currentId) { checkWaitId = currentId; checkWaitSince = Date.now(); return; }
+  if (Date.now() - checkWaitSince < 10000) return;
+  checkWaitId = ""; checkWaitSince = 0;
+  const rows = checkRows(state, kind, 1);
+  saveCheckRows(kind, Object.fromEntries(Object.entries(rows).map(([key, item]) => [key, item.phase === 1 ? { ...item, phase: 2 } : item])));
+  go("~" + CHECK_ROUTES[kind][2]);
+}, 500);
