@@ -162,9 +162,9 @@ function revealSheet(panel, dim) {
   const animations = [];
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     animations.push(panel.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }],
-      { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" }));
+      { duration: 480, easing: "cubic-bezier(.33,.1,.2,1)", fill: "both" }));
     if (dim) animations.push(dim.animate([{ opacity: 0 }, { opacity: 1 }],
-      { duration: 200, easing: "ease-out", fill: "both" }));
+      { duration: 380, easing: "ease-out", fill: "both" }));
   }
   sheetAnimations.set(panel, animations);
 }
