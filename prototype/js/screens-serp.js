@@ -31,22 +31,23 @@ function listingDetail(s, primary, booking = "") {
     <button class="btn" data-check-listing="${booking === "booked" ? "booking" : "1"}">Проверить жильё</button>
     <button class="btn" data-go="mort-preapproval">Рассчитать ипотеку</button>`, "", { right, back:"return-booking", className:"listing-detail" });
 }
-function listingResults(s, primary) {
-  const target = primary ? "card-new" : "card-sec";
-  const prices = primary ? ["20 850 000 ₽","23 500 000 ₽","25 500 000 ₽"] : ["12 500 000 ₽","14 530 000 ₽","16 200 000 ₽"];
-  const order = s.serpSort ? [2,1,0] : [0,1,2];
-  return livePage("", `<label class="input"><input aria-label="Район, метро или адрес" placeholder="Москва, район, метро, адрес"></label>
-    <div class="chips scroll live-rail">${[["Фильтры","ob-filters"],[primary ? "Новостройка" : "Вторичка",primary ? "serp-sec" : "serp-new"],["Количество комнат","ob-filters"],["Цена","ob-filters"],["Общая площадь","ob-filters"]].map(([label,go])=>`<button class="chip" data-go="${go}">${label}</button>`).join("")}</div>
-    <div class="chips scroll live-rail"><button class="chip" data-set='{"serpSort":${!s.serpSort}}'>${s.serpSort?"Сначала дороже":"Сортировка"}</button>
-    <button class="chip${s.serpAlerts?" on":""}" data-set='{"serpAlerts":${!s.serpAlerts}}'>Уведомлять о новых</button></div>
-    ${primary?'<h2 class="h25">Каталог новостроек</h2><h3 class="h40">Квартиры</h3>':""}
-    ${order.map(i=>`<article class="col live-listing"><button data-go="${target}"><img src="${A(listingPhotos[i])}" alt="Фото квартиры" draggable="false"></button><b class="h40">${prices[i]}</b><p>${primary ? ["ЖК «Малина Парк»","ЖК «Метрополия»","ЖК «Хамовники 12»"][i] : ["2-к. квартира, 52 м², 5/9 эт.","4-к. квартира, 406,3 м², 4/6 эт.","4-к. квартира, 146 м², 4/24 эт."][i]}</p>
-      <div class="live-split"><button class="btn m" data-go="${target}">Подробнее</button><button class="btn m" data-go="ai-buyer-chat">Написать</button></div></article>`).join("")}`, "", { nav:"Поиск на Авито" });
+// Экраны раздела «Выдача и карточка» (секция «Что показываем в айтеме», 15288:177384) — растровые экспорты макета 2x
+// с кликабельными зонами, чтобы совпадать с макетом. «Забронировать» ведёт в сценарий бронирования.
+const NS_BACK = [8, 50, 44, 40, "back", "Назад"];
+const nsHot = ([x, y, w, h, go, label, set]) => `<button class="entry-hot" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px" data-go="${go}"${set ? ` data-set='${JSON.stringify(set)}'` : ""} aria-label="${label}"></button>`;
+
+// Экран высотой 812 или выше: при высоте больше 812 листается
+function nsScreen(id, title, group, img, h, zs) {
+  screen(id, {
+    title, group, noInd: true,
+    html: () => `<div class="entry" style="height:812px;overflow-y:${h > 812 ? "auto" : "hidden"};scrollbar-width:none">
+      <div style="position:relative;height:${h}px"><img src="${A("ns/" + img + ".jpg")}" style="display:block;width:375px;height:${h}px" alt="${title}">${zs.map(nsHot).join("")}</div></div>`,
+  });
 }
-for (const [kind,label,primary] of [["new","новостройки",true],["sec","вторичка",false]]) {
-  screen(`serp-${kind}`,{ title:`Выдача: ${label}`, group:SR, html:s=>listingResults(s,primary) });
-  screen(`card-${kind}`,{ title:`Карточка: ${label}`, group:SR, html:s=>listingDetail(s,primary) });
-}
+nsScreen("serp-new", "Выдача: новостройки", SR, "sr-sn", 2365, [NS_BACK, [16, 600, 343, 320, "card-new", "ЖК «Малина Парк»"]]);
+nsScreen("card-new", "Карточка: новостройка", SR, "sr-cn", 3181, [NS_BACK, [16, 535, 343, 52, "bk-period", "Забронировать"]]);
+nsScreen("serp-sec", "Выдача: вторичка", SR, "sr-sv", 2365, [NS_BACK, [0, 540, 375, 350, "card-sec", "2-к. квартира, 12 500 000 ₽"]]);
+nsScreen("card-sec", "Карточка: вторичка", SR, "sr-cv", 2839, [NS_BACK, [16, 570, 343, 52, "bk-period", "Забронировать"]]);
 document.addEventListener("click", event => {
   const fav = event.target.closest(".phone [data-detail-favorite]");
   if (fav) {
