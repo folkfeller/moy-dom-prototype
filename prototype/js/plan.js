@@ -1,370 +1,130 @@
-// Карточки двух планов и их действия по макету 14939:304737.
-const PLANS = {
+// «Ваш план на жильё»: этапы и шаги по каждой цели (таблица из Holst, строки с красной заливкой не берём).
+// Этап — жирный текст в таблице, шаг — обычный текст или с подчёркиванием (шаг из CJM).
+// Наполнение экрана меняется при переходе к следующему этапу и состоит из блоков шагов этапа.
+// Перед следующим этапом стоит шаг «Перейти к следующему этапу» — иначе экран менялся бы
+// сразу после выполнения последнего шага. Шаг считается выполненным при нажатии на его блок.
+// Порядок блоков на экране = порядок шагов: чтобы поменять порядок блоков, переставьте шаги.
+// Звёздочка в текстах = неразрывный пробел.
+
+// Баннер-заглушка для блока шага, которого пока нет среди готовых экранов
+function stub(title, text, extra = "") {
+  return `<section class="col block"><button class="card stub" ${extra || `data-toast="${nb(title)} — экран в разработке"`}>
+    <span class="badge">Заглушка</span>
+    <span class="h50">${nb(title)}</span>
+    <span class="m20 sec">${nb(text)}</span>
+  </button></section>`;
+}
+
+// Не пройденные шаги онбординга (1—3 из потока выбранной цели)
+function obPending(s) {
+  return obFlow(s).slice(0, 3).filter((id) => !(s.obPassed || []).includes(id));
+}
+
+const PLAN = {
+  // Макет 14939:304737 («Ваш план на жильё»): один сквозной список шагов, без этапов
   sell: [
-    ["Укажите условия продажи", "Способ продажи, адрес\nи*справедливую цену"],
-    ["Оцените жильё и рынок", "Сравните цены на*похожее жильё\nи*оцените свою квартиру."],
-    ["Подготовьте квартиру", "Уберите лишнее и*подготовьте\nквартиру к*съёмке и*показам."],
-    ["Рассмотрите помощь", "От плана до сделки*— с*Комфортной\nсделкой всё проще и*быстрее."],
-    ["Разместите объявление", "Добавьте фото, укажите цену\nи*расскажите о*квартире."],
-    ["У вас +3 сообщения", "Вовремя реагируйте на*вопросы\nи*назначайте просмотры."],
-    ["Снимитесь с регистрации", "Чтобы новые владельцы быстрее\nмогли перейти к*сделке и*заехать."],
-    ["Оформите сделку", "Согласуйте условия продажи,\nдокументы и*подпишите договор."],
+    { name: "Продать", steps: [
+      { t: "Укажите условия продажи", d: "Способ продажи, адрес и*справедливую цену.", ob: true, b: () => "" },
+      { t: "Оцените жильё и рынок", d: "Сравните цены на*похожее жильё и*оцените свою квартиру.", b: (s) => imv(s) },
+      { t: "Подготовьте квартиру", d: "Уберите лишнее и*подготовьте квартиру к*съёмке и*показам.", go: "rr-gallery", b: () => repairForSale() },
+      { t: "Рассмотрите помощь", d: "От плана до сделки — с*Комфортной сделкой всё проще и*быстрее.", b: (s) => s.sellStatus === "ks" ? "" : `${sellBetter(s)}${s.sellStatus ? "" : sellTip()}` },
+      { t: "Разместите объявление", d: "Добавьте фото, укажите цену и*расскажите о*квартире.", b: (s) => sellStatusBlock(s) || stub("Объявление", "Фото, цена и*описание квартиры в*одном месте") },
+      { t: "У вас +3 сообщения", d: "Вовремя реагируйте на*вопросы и*назначайте просмотры.", b: () => stub("Сообщения покупателей", "Вопросы по*объявлению и*запись на*просмотры") },
+      { t: "Снимитесь с регистрации", d: "Чтобы новые владельцы быстрее могли перейти к*сделке и*заехать.", b: () => stub("Выписка из квартиры", "Что нужно сделать и*в*какие сроки") },
+      { t: "Оформите сделку", d: "Согласуйте условия продажи, документы и*подпишите договор.", go: "sell-deal", b: (s) => s.sellStatus === "ks" ? "" : `${stub("Документы для сделки", "Чек-лист перед сделкой", `data-go="sell-deal"`)}${UI.journal("Как удачно продать")}` },
+    ] },
   ],
   buy: [
-    ["О каком жилье мечтаете?", "Ответьте на*несколько вопросов*—\nподберём самое подходящее вам."],
-    ["Посмотрите рекомендации", "Сравните варианты и*выберите,\nкакие посмотреть вживую."],
-    ["Оцените ипотечный лимит", "Через Авито за*15*минут узнаете,\nсколько денег банк может дать."],
-    ["Рассмотрите помощь", "От плана до сделки*— с*Комфортной\nсделкой всё проще и*быстрее."],
-    ["Сходите на просмотр", "Вживую впечатление о*доме и*районе\nзначимо влияет на*решение."],
-    ["Проверьте жильё", "Оцените юридические риски\nи*техническое состояние."],
-    ["Получите одобрение ипотеки", "Отправьте заявку нескольким банкам\nи*получите подтверждение."],
-    ["Забронируйте жильё", "Понравилось*— зафиксируйте\nдо*нужного срока, чтобы не*потерять."],
-    ["Оформите сделку", "Согласуйте условия продажи,\nдокументы и*подпишите договор."],
-    ["Подготовьте переезд", "Собрали для*вас лучшие сервисы\nпод*ваше новоселье."],
-    ["Верните себе до 520 000 ₽", "Скачайте нужные документы\nи*подайте на*вычет в*следующем году."],
+    { name: "Купить", steps: [
+      { t: "О каком жилье мечтаете?", d: "Ответьте на*несколько вопросов — подберём самое подходящее вам.", go: "ob-buy-terms", b: (s) => buyPhoto(s) },
+      { t: "Посмотрите рекомендации", d: "Сравните варианты и*выберите, какие посмотреть вживую.", b: (s) => `${buyChecks(s)}${buyOpps(s)}` },
+      { t: "Оцените свой ипотечный лимит", d: "Через Авито за*15*минут узнаете, сколько денег банк может дать.", b: (s) => s.buyStatus === "book" ? buyBooked() : buyBudget() },
+      { t: "Рассмотрите помощь", d: "От плана до сделки — с*Комфортной сделкой всё проще и*быстрее.", go: "ks-form", b: () => stub("Комфортная сделка", "Доверьте поиск и*сделку проверенному агенту", `data-go="ks-form"`) },
+      { t: "Сходите на просмотр", d: "Вживую впечатление о*доме и*районе значимо влияет на*решение.", b: (s) => ownNearby(s) },
+      { t: "Проверьте жильё", d: "Оцените юридические риски и*техническое состояние.", go: "chk-ur-nomer", b: () => stub("Проверка жилья", "Юридические риски и*техническое состояние", `data-go="chk-ur-nomer"`) },
+      { t: "Получите одобрение ипотеки", d: "Отправьте заявку нескольким банкам и*получите подтверждение.", b: () => buyMortgage() },
+      { t: "Забронируйте жильё", d: "Понравилось жильё — зафиксируйте до*нужного срока, чтобы не*потерять.", go: "bk-card", b: () => stub("Бронирование", "Зафиксируйте цену и*срок", `data-go="bk-card"`) },
+      { t: "Оформите сделку", d: "Согласуйте условия продажи, документы и*подпишите договор.", b: (s) => s.buyStatus === "ks" ? buyKs() : stub("Сделка с экспертом", "Эксперт сопроводит подписание договора") },
+      { t: "Подготовьте переезд", d: "Собрали для*вас лучшие сервисы под*ваше новоселье.", b: (s) => movingHelp(s) },
+      { t: "Верните себе до 520 000 ₽", d: "Скачайте нужные документы и*подайте их на*вычет в*следующем году.", go: "buy-deduct", b: () => stub("Налоговый вычет", "Документы для*вычета за*покупку", `data-go="buy-deduct"`) },
+    ] },
+  ],
+  own: [
+    { name: "Владеть", steps: [
+      { t: "Обустроиться", d: "Товары под*разные стили интерьера.", b: (s) => ownGoods(s) },
+      { t: "Улучшить жильё", d: "Примерьте ремонт и*добавьте уюта.", go: "rr-gallery", b: () => ownRepair() },
+      { t: "Организовать уборку", d: "Регулярная уборка и*домашние дела.", b: (s) => ownCases(s) },
+      { t: "Следить за районом", d: "Что*меняется рядом с*домом.", b: (s) => ownNearby(s) },
+      { t: "Новости дома и соседи", d: "Общайтесь с*соседями и*узнавайте новости.", b: () => ownNeighbors() },
+      { t: "Обратиться в УК", d: "Отслеживайте решение вопроса.", b: (s) => ownAbout(s) },
+      { t: "Коммунальные платежи", d: "Подключите и*ведите платежи в*одном месте.", b: (s) => ownZhku(s) },
+      { t: "Рефинансировать ипотеку", d: "Найдите ставку ниже текущей.", b: () => buyMortgage() },
+      { t: "Разобраться с поломкой", d: "Найдите мастера и*узнайте цену.", b: () => stub("Первая поломка", "Подберём мастера и*проверим цену работ") },
+      { t: "Кредитование", d: "Деньги под*залог жилья и*другие варианты.", b: () => stub("Кредитование", "Предложения банков под*ваше жильё") },
+    ] },
   ],
 };
 
-function planDoneKey(goal, i) { return `${goal}:0:${i}`; }
-function finishedStep(goal, i, s = state) {
-  if (i === 0) return goal === "sell" ? s.sellQuizDone ?? (s.obPassed.includes("ob-sell-terms") && !s.quizResume?.sell) : s.quizDone;
-  return i < (s.planFrom?.[goal] ?? 0) || s.planDone.includes(planDoneKey(goal, i));
-}
-function completePlanStep(goal, i, { advance = true } = {}) {
-  const key = planDoneKey(goal, i);
-  if (state.planDone.includes(key)) return;
-  const planCursor = advance ? { ...state.planCursor, [goal]: Math.min(i + 1, PLANS[goal].length - 1) } : state.planCursor;
-  set({ planDone: [...state.planDone, key], planCursor }, false);
+function planStageIndex(goal, s) {
+  const i = (s.planStage || {})[goal] || 0;
+  return Math.max(0, Math.min(i, PLAN[goal].length - 1));
 }
 
-function activePlanStep(goal, s = state) {
-  if (Number.isInteger(s.planCursor?.[goal])) {
-    const step = Math.min(PLANS[goal].length - 1, Math.max(0, s.planCursor[goal]));
-    return goal === "sell" && s.sellStatus && step === 4 ? 5 : step;
-  }
-  if (goal === "sell" && s.sellStatus) return 5;
-  if (goal === "buy" && s.buyDealDone) return 10;
-  if (goal === "buy" && s.buyStatus) return 8;
-  const first = PLANS[goal].findIndex((_, i) => !finishedStep(goal, i, s));
-  return first === -1 ? PLANS[goal].length - 1 : first;
-}
-
-function visiblePlan(goal, s) {
-  const deal = activePlanStep(goal, s) === PLANS.sell.length - 1;
-  return PLANS[goal].flatMap(([title, description], id) => {
-    if (goal === "sell" && s.sellStatus && !deal && id === 4) return [];
-    if (goal === "sell" && id === 5 && s.sellStatus === "ks") return [[id, "Поиск покупателя", "Комфортная сделка продвигает\nобъявление, чтобы ускорить сделку."]];
-    if (goal === "sell" && id === 5 && s.sellStatus === "ad") return [[id, "Долго не продаётся?", "Профессионал из Комфортной\nсделки знает, почему*— спросите."]];
-    if (((goal === "sell" && id === 7 && s.sellStatus === "ks") || (goal === "buy" && id === 8 && s.buyStatus === "ks"))) {
-      return [[id, "Агент проводит сделку", "Следите за этапами сделки\nи*общайтесь с*агентом."]];
-    }
-    return [[id, title, description]];
-  });
-}
-
+// Шкала и карточки шагов текущего этапа
 function planBlock(goal, s) {
-  const steps = visiblePlan(goal, s);
-  const position = Math.max(0, steps.findIndex(([id]) => id === activePlanStep(goal, s)));
-  const bar = steps.map((_, i) => `<i class="${i <= position ? "done" : ""}"></i>`).join("");
-  const cards = steps.map(([id, title, description], i) => {
-    const selected = i === position;
-    const visited = finishedStep(goal, id, s) && !selected;
-    const external = goal === "sell" && id === 6;
-    const tag = external ? "a" : "button";
-    const action = external ? 'href="https://www.gosuslugi.ru/600124/" target="_blank" rel="noopener noreferrer"' : 'type="button"';
-    return `<${tag} class="plan-card" ${action} data-plan="${goal}:${id}"${selected ? ' aria-current="step"' : ""}>
+  const si = planStageIndex(goal, s), stages = PLAN[goal], stage = stages[si];
+  const last = si === stages.length - 1;
+  const steps = [...stage.steps, ...(last ? [] : [{ t: "Перейти к следующему этапу", d: `Дальше — «${stages[si + 1].name}».`, next: true }])];
+  const doneKeys = new Set(s.planDone || []);
+  // Шаг онбординга закрывается сам, когда пройдены все его шаги
+  const isDone = (i) => doneKeys.has(`${goal}:${si}:${i}`) || (!!steps[i].ob && obPending(s).length === 0);
+  const firstOpen = steps.findIndex((_, i) => !isDone(i));
+  const bar = steps.map((_, i) => `<i class="${isDone(i) ? "done" : ""}"></i>`).join("");
+  const cards = steps.map((st, i) => {
+    const saleFinal = goal === "sell" && s.sellStatus === "ks" && st.go === "sell-deal";
+    const pend = st.ob ? obPending(s) : [];
+    const act = saleFinal ? "data-sale-final" : st.next ? "" : st.ob ? (pend.length ? `data-go="${pend[0]}" data-pending` : "") : `${st.go ? `data-go="${st.go}"` : ""} ${st.set ? `data-set='${JSON.stringify(st.set)}'` : ""} ${st.go || st.set ? "" : `data-scroll="${goal}:${si}:${i}"`}`;
+    const key = `${goal}:${si}:${i}`;
+    return `<button class="plan-card ${isDone(i) ? "done" : ""} ${st.next ? "next" : ""}" data-plan="${key}" ${st.next ? "data-next" : ""} ${act}>
       <img class="glow" src="${A("plan-glow.svg")}" alt="">
-      <span class="pc-body">
-        <span><span class="badge ${selected ? "dark" : ""}">${i + 1} из ${steps.length}</span></span>
-        <span class="pc-title">${nb(title)}</span>
-        <span class="pc-text m20">${nb(description)}</span>
-      </span>
-      ${visited ? '<span class="status-ico ok" aria-label="Выполнено"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7.4l3 3 6-6.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : UI.arrowDot()}
-    </${tag}>`;
+      <div class="pc-body">
+        <span><span class="badge ${i === firstOpen ? "dark" : ""}">${i + 1} из ${steps.length}</span></span>
+        <div class="pc-title">${saleFinal ? "Агент проводит сделку" : nb(st.t)}</div>
+        <div class="pc-text m20">${saleFinal ? "Следите за этапами сделки и общайтесь с агентом." : nb(st.d)}</div>
+      </div>
+      ${isDone(i) ? `<span class="status-ico ok" aria-label="Выполнено"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7.4l3 3 6-6.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : UI.arrowDot()}
+    </button>`;
   }).join("");
-  const showDeal = goal === "sell" ? !s.sold && s.sellStatus !== "ks" : !s.buyDealDone && s.buyStatus !== "ks";
-  const dealIndex = goal === "sell" ? 7 : 8;
-  return `<section class="plan" aria-label="Ваш план на жильё" data-plan-goal="${goal}"><div class="plan-bar" role="progressbar" aria-label="Шаг плана" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${position + 1}">${bar}</div><div class="plan-steps">${cards}</div>${showDeal ? dealPrompt(goal, steps[position][0] === dealIndex) : ""}</section>`;
+  return `<section class="plan"><div class="plan-bar">${bar}</div><div class="plan-steps">${cards}</div></section>`;
 }
 
-// В демо продажи КС завершаем сделку после пяти секунд на последнем шаге.
-let saleDemoTimer;
-function mountPlan(root) {
-  clearTimeout(saleDemoTimer);
-  const plan = root.querySelector("[data-plan-goal]");
-  if (!plan) return;
-  const goal = plan.dataset.planGoal;
-  const rail = plan.querySelector(".plan-steps");
-  const content = root.querySelector(".plan-content");
-  const cards = [...rail.children];
-  const bar = plan.querySelector(".plan-bar");
-  const prompt = plan.querySelector(".deal-prompt");
-  const dealIndex = goal === "sell" ? 7 : 8;
-  const getId = card => +card.dataset.plan.split(":")[1];
-  const offset = (index) => cards[index].offsetLeft - cards[0].offsetLeft;
-  let index = Math.max(0, cards.findIndex(card => card.hasAttribute("aria-current")));
-  let settled;
-  rail.scrollLeft = offset(index);
+// Экран цели: план и блоки шагов текущего этапа в порядке шагов
+function planScreen(goal, s) {
+  const si = planStageIndex(goal, s);
+  // Каждый блок обёрнут: нажатие на шаг плана подскролливает экран к его блоку
+  const blocks = PLAN[goal][si].steps.map((st, i) => { const h = st.b(s); return h ? `<div class="plan-block" data-block="${goal}:${si}:${i}">${h}</div>` : ""; }).join("");
+  return `${planBlock(goal, s)}${blocks}<div class="col" style="padding-bottom:40px"><button class="btn" data-next-step>К следующему шагу</button><button class="btn ai-btn" data-go="${goal === "buy" ? "ai-buyer" : "ai-seller"}">Обсудить с Ави GPT</button></div>`;
+}
 
-  function scheduleSaleDemo() {
-    clearTimeout(saleDemoTimer);
-    const ready = () => goal === "sell" && state.tab === "sell" &&
-      state.sellStatus === "ks" && !state.sold && !state.sheet &&
-      cards[index] && getId(cards[index]) === dealIndex;
+
+// В демо КС завершаем продажу после пяти секунд на последней карточке.
+let saleTimer;
+function watchSaleStep(root) {
+  clearTimeout(saleTimer);
+  const rail = root.querySelector(".plan-steps");
+  if (currentId !== "home" || !rail?.querySelector("[data-sale-final]")) return;
+  const ready = () => rail.isConnected && currentId === "home" && state.tab === "sell" &&
+    state.sellStatus === "ks" && !state.sold && !state.sheet &&
+    rail.scrollWidth > rail.clientWidth && rail.scrollWidth - rail.clientWidth - rail.scrollLeft <= 2;
+  function check() {
+    clearTimeout(saleTimer);
     if (!ready()) return;
-    saleDemoTimer = setTimeout(() => {
-      if (!rail.isConnected || currentId !== "home" || !ready() ||
-          activePlanStep("sell") !== dealIndex) return;
-      markDealSuccessful("sell");
-      render(true);
+    saleTimer = setTimeout(() => {
+      if (ready()) set({ sold: true, sheet: "saleSuccess" });
     }, 5000);
   }
-  scheduleSaleDemo();
-
-  function reflect(next) {
-    if (next === index) return;
-    index = next;
-    scheduleSaleDemo();
-    cards.forEach((card, j) => {
-      if (j === index) card.setAttribute("aria-current", "step"); else card.removeAttribute("aria-current");
-      card.querySelector(".badge").classList.toggle("dark", j === index);
-    });
-    [...bar.children].forEach((part, j) => part.classList.toggle("done", j <= index));
-    bar.setAttribute("aria-valuenow", index + 1);
-    if (prompt) prompt.hidden = getId(cards[index]) !== dealIndex;
-  }
-  function applyContent() {
-    if (!rail.isConnected || activePlanStep(goal) === getId(cards[index])) return;
-    set({ planCursor: { ...state.planCursor, [goal]: getId(cards[index]) } }, false);
-    const target = visiblePlan(goal, state).length;
-    if (cards.length !== target) {
-      render(true);
-      return;
-    }
-    content.innerHTML = goal === "sell" ? sellPlanContent(state) : buyPlanContent(state);
-    mountHomeInteractions(content);
-  }
-  rail.addEventListener("scroll", () => {
-    const next = cards.reduce((best, _, i) => Math.abs(offset(i) - rail.scrollLeft) < Math.abs(offset(best) - rail.scrollLeft) ? i : best, 0);
-    reflect(next);
-    clearTimeout(settled);
-    settled = setTimeout(applyContent, 100);
-  }, { passive: true });
-  const move = next => rail.scrollTo({ left: offset(Math.max(0,Math.min(cards.length-1,next))), behavior: quizScrollBehavior() });
-  bindQuizDrag(rail, (start,end) => {
-    const stride = offset(1);
-    const origin = Math.round(start / stride);
-    const distance = end-start;
-    move(Math.abs(distance) > 54 ? origin+Math.sign(distance) : origin);
-  });
-  rail.addEventListener("keydown", event => {
-    if (!["ArrowLeft","ArrowRight"].includes(event.key)) return;
-    event.preventDefault(); event.stopPropagation();
-    move(index + (event.key === "ArrowLeft" ? -1 : 1));
-  });
-}
-
-function scrollToHomeBlock(block) {
-  const screen = document.querySelector(".phone > .screen");
-  const target = screen?.querySelector(`[data-home-block="${block}"]`);
-  if (!target) return;
-  const viewport = screen.getBoundingClientRect();
-  const scale = viewport.width / screen.offsetWidth;
-  const top = screen.scrollTop + (target.getBoundingClientRect().top - viewport.top) / scale;
-  screen.scrollTo({ top, behavior: quizScrollBehavior() });
-  return true;
-}
-
-function updatePlanOnHome(block, patch = {}) {
-  set(patch);
-  if (block) requestAnimationFrame(() => scrollToHomeBlock(block));
-}
-
-function openGoalQuiz(goal) {
-  const saved = state.quizResume?.[goal] || (goal === "buy" && !state.quizDone ? state.buyQuizResume : "");
-  const flow = obFlow({ ...state, goal });
-  const next = saved === "ks-form" || flow.includes(saved)
-    ? saved : goal === "buy" || state.obPassed.includes("ob-goal") ? flow[1] : flow[0];
-  set({ goal, onboarded:true, ...(goal === "buy" && state.sold ? { sellingToo:false } : {}),
-    ...(next === "ks-form" ? { ksFor:goal, ksOnboarding:true } : {}) }, false);
-  go(next);
-}
-
-function openKsFor(goal) {
-  set({ ksFor: goal, ksOnboarding: false }, false);
-  go("ks-form");
-}
-
-function finishBuyerMortgage() {
-  const step = activePlanStep("buy");
-  completePlanStep("buy", 6, { advance:step <= 6 });
-  set({ buyFunding:"enough" }, false);
-  go("return-mortgage", { resetScroll:true });
-}
-
-function followPlan(goal, i) {
-  if (goal === "sell") {
-    switch (i) {
-      case 0:
-        openGoalQuiz("sell");
-        break;
-      case 1:
-        updatePlanOnHome("sell-valuation");
-        break;
-      case 2:
-        completePlanStep(goal, i);
-        updatePlanOnHome("find-buyer", { sellContentMode: "sam" });
-        break;
-      case 3:
-        completePlanStep(goal, i);
-        updatePlanOnHome("find-buyer", { sellContentMode: "ks" });
-        break;
-      case 4:
-        go("sell-publish");
-        break;
-      case 5:
-        if (state.sellStatus === "ks") { updatePlanOnHome("sell-ks"); break; }
-        if (state.sellStatus === "ad") { openKsFor("sell"); break; }
-        completePlanStep(goal, i);
-        go("sell-messages");
-        break;
-      case 7:
-        updatePlanOnHome("sell-checklist");
-        break;
-    }
-  } else {
-    switch (i) {
-      case 0:
-        openGoalQuiz("buy");
-        break;
-      case 1:
-        completePlanStep(goal, i);
-        updatePlanOnHome("buy-opportunities", { buyOppFilter: "recommendations" });
-        break;
-      case 2:
-        updatePlanOnHome("buy-mortgage");
-        break;
-      case 3:
-        updatePlanOnHome("buy-help");
-        break;
-      case 4:
-      case 7:
-        updatePlanOnHome("buy-opportunities", { buyOppFilter: state.buyFavorites?.length ? "favorites" : "recommendations" });
-        break;
-      case 5:
-        updatePlanOnHome(hasBuyChecks(state) ? "buy-checks" : "buy-opportunities");
-        break;
-      case 6:
-        updatePlanOnHome("buy-mortgage");
-        break;
-      case 8:
-        updatePlanOnHome("buy-deal");
-        break;
-      case 9:
-        updatePlanOnHome("buy-move");
-        break;
-      case 10:
-        updatePlanOnHome("buy-documents");
-        break;
-    }
-  }
-}
-
-function homeBlock(name, content) {
-  return `<div data-home-block="${name}">${content}</div>`;
-}
-
-function homeActions(goal) {
-  return goal === "own" ? "" : '<div class="col home-actions"><button class="btn" type="button" data-next-step>К следующему шагу</button></div>';
-}
-function aviAction(goal) {
-  const kind = { sell:"seller", buy:"buyer", own:"owner" }[goal];
-  return `<div class="floating home-avi"><button class="btn" data-go="ai-${kind}"><img src="${A("avi-gpt.svg")}" alt="">Обсудить с Ави GPT</button></div>`;
-}
-function brigadeStatus(s, goal) {
-  if (!s.brigadeRequested?.[goal]) return "";
-  return `<aside class="card brigade-status"><div><b class="h40">Ждём ответ бригады</b><p class="m20 sec">Сообщим, когда будет готова финальная цена.</p></div><img src="${A("clock.svg")}" alt=""></aside>`;
-}
-
-function reviewViewing() {
-  const review = state.buyViewingReview;
-  if (!state.buyViewing || review === "good") return "";
-  return `<div class="viewing-review col">
-    <img src="${A("buy-viewing.png")}" alt=""><div><p class="m20">${review === "bad" ? "Поможем с поиском" : "Как прошёл просмотр?"}</p><p class="s20 sec">Полюстровский пр-т, 75</p></div>
-    ${review === "bad" ? '<button class="btn white s" data-buy-ks>Обратиться в КС</button>' : '<button class="btn white s" data-viewing-review="good" aria-label="Хорошо"><img src="assets/like.svg" alt=""></button><button class="btn white s" data-viewing-review="bad" aria-label="Не очень"><img src="assets/like.svg" alt=""></button>'}
-  </div>`;
-}
-
-function buyHome(s) {
-  return `${planBlock("buy", s)}<div class="plan-content">${buyPlanContent(s)}</div>`;
-}
-
-function buyPlanContent(s) {
-  const active = activePlanStep("buy", s);
-  const browsing = active < 8;
-  const deal = active === 8;
-  const ks = s.buyStatus === "ks";
-  const enough = s.buyFunding === "enough" || !s.buyFunding && s.planDone.includes(planDoneKey("buy", 6));
-  const object = ks ? comfortStatus("buy") : s.buyStatus === "book" ? buyBooked(s, enough) : "";
-  return `${browsing && active === 4 ? reviewViewing() : ""}
-    ${browsing && hasBuyChecks(s) ? homeBlock("buy-checks", buyChecks(s)) : ""}
-    ${browsing ? `${homeBlock("buy-opportunities", buyOpps(s))}${buyPhoto(s)}` : ""}
-    ${deal ? `${object}${homeBlock("buy-deal", dealChecklist(ks))}` : ""}
-    ${!browsing ? homeBlock("buy-documents", transactionDocuments(s)) : ""}
-    ${deal || browsing && (s.quizDone || active === 2 || active === 6) ? homeBlock("buy-mortgage", buyMortgage(deal && enough)) : ""}
-    ${browsing || deal && !ks ? homeBlock("buy-help", sellTip(s, "buy")) : ""}
-    ${browsing ? UI.journal("Понять, что*подходит") : homeBlock("buy-move", movingHelp(s))}
-    ${homeActions("buy")}`;
-}
-
-function ownHome(s) {
-  return `${brigadeStatus(s, "own")}${s.hasAddress === false ? ownAddressPrompt() : ownZhku(s)}
-    ${ownCases(s)}${ownRepair()}${s.hasAddress === false ? ownAddressPrompt(true) : ownAbout(s) + ownNearby(s)}
-    ${UI.journal("Удобно устроиться")}${ownGoods(s)}${s.hasAddress === false ? "" : ownNeighbors()}`;
-}
-
-function dealPrompt(goal, visible) {
-  const checklist = goal === "sell" ? "sell-checklist" : "buy-deal";
-  return dealQuestion("Сделка состоялась<br>успешно?", `data-deal-ok="${goal}"`, `data-scroll-home="${checklist}"`, visible);
-}
-
-function dealQuestion(text, yes, no, visible = true) {
-  return `<div class="deal-prompt"${visible ? "" : " hidden"}>
-    <p class="m20">${text}</p>
-    <div><button class="btn white s" ${yes}>Да</button><button class="btn white s" ${no}>Нет</button></div>
-  </div>`;
-}
-
-function markDealSuccessful(goal) {
-  const sell = goal === "sell";
-  const step = sell ? 7 : 8;
-  const key = planDoneKey(goal, step);
-  const restart = sell && state.buyDealDone ? "buy" : !sell && state.sold ? "sell" : "";
-  const planDone = restart ? state.planDone.filter(entry => !entry.startsWith(restart + ":")) : state.planDone;
-  const reset = restart ? { [restart]: 0 } : {};
-  const nextPurchase = restart === "buy" ? { buyDealDone: false, buyStatus: "", quizDone: false, buyQuizResume: "" } : {};
-  const nextSale = restart === "sell" ? { sellStatus: "", sellQuizDone: false } : {};
-  set({
-    tab: goal,
-    ...(sell ? { sold: true, hasAddress: false, ownedAddress: "", sellingToo: false }
-      : { sold: false, buyDealDone: true, showSell: true, hasAddress: true, ownedAddress: PURCHASED_HOME_ADDRESS }),
-    ...nextPurchase,
-    ...nextSale,
-    addrPage: 0,
-    planDone: planDone.includes(key) ? planDone : [...planDone, key],
-    planCursor: { ...state.planCursor, ...reset, [goal]: sell ? step : step + 1 },
-    planFrom: { ...state.planFrom, ...reset, [goal]: Math.max(step, state.planFrom?.[goal] ?? 0) },
-    ...(restart ? { quizResume: { ...state.quizResume, [restart]: "" }, ksCabinetDeal: { ...state.ksCabinetDeal, [restart]: "" } } : {}),
-    sheet: "dealSuccess",
-  }, false);
-}
-
-function syncKsDeal() {
-  const goal = state.tab;
-  if (state[goal === "buy" ? "buyDealDone" : "sold"]) return;
-  if ((goal === "sell" || goal === "buy") && state[goal + "Status"] === "ks" && state.ksCabinetDeal?.[goal] === "completed") {
-    markDealSuccessful(goal);
-  }
+  rail.addEventListener("scroll", check, { passive: true });
+  check();
 }
 
 function dealConfetti(goal) {
@@ -389,184 +149,22 @@ function dealConfetti(goal) {
   </div>`;
 }
 
-SHEETS.dealSuccess = s => {
-  const goal = s.tab === "sell" ? "sell" : "buy";
-  const sell = goal === "sell";
-  const title = sell ? "Поздравляем с продажей!" : "Поздравляем с покупкой!";
-  const text = sell
-    ? 'Теперь вам доступна бонусная ставка<br><span>–0,6% по ипотеке</span> от Авито. Что дальше?'
-    : 'Теперь вам доступна <span>скидка 15%</span> на страховку.<br>И также можете посмотреть удобный способ переезда в новый дом.';
+SHEETS.saleSuccess = () => {
   const close = `data-set='{"sheet":""}'`;
-  const primary = sell ? `data-deal-next="buy"` : 'data-go="ins-pick"';
-  const secondary = sell ? close : 'data-deal-next="move"';
   return `<div class="bs-dim" ${close}></div>
-    <section class="bs fit deal-success deal-success-${goal}" role="dialog" aria-modal="true" aria-label="${title}">
-      ${dealConfetti(goal)}
+    <section class="bs fit deal-success deal-success-sell" role="dialog" aria-modal="true" aria-label="Поздравляем с продажей!">
+      ${dealConfetti("sell")}
       <i class="grabber"></i>
       <button class="bs-close" ${close} aria-label="Закрыть"><img src="${A("close.svg")}" alt=""></button>
       <div class="bs-scroll deal-success-content">
-        <div class="deal-success-art"><img src="${A(`deal-${goal}-illustration.png`)}" alt=""></div>
-        <h2 class="h25">${title}</h2><p class="m20">${text}</p>
+        <div class="deal-success-art"><img src="${A("deal-sell-illustration.png")}" alt=""></div>
+        <h2 class="h25">Поздравляем с продажей!</h2>
+        <p class="m20">Теперь вам доступна бонусная ставка<br><span>–0,6% по ипотеке</span> от Авито. Что дальше?</p>
       </div>
       <div class="bs-foot deal-success-actions">
-        <button class="btn primary" ${primary}>${sell ? "Присмотреть новое жильё" : "Забрать подарок"}</button>
-        <button class="btn" ${secondary}>${sell ? "Пока буду сберегать" : "Помощь с переездом"}</button>
+        <button class="btn primary" data-set='{"sheet":"","tab":"buy","goal":"buy"}'>Присмотреть новое жильё</button>
+        <button class="btn" ${close}>Пока буду сберегать</button>
       </div>
       ${UI.homeIndicator()}
     </section>`;
 };
-
-const DEAL_CHECKLIST = [
-  ["Выберите способ расчётов", "calculation", 14, "дней", 3, 3, "Согласуйте условия с другой стороной."],
-  ["Подготовьте документы", "documents", 6, "месяцев", 0, 5, "Соберите документы для сделки."],
-  ["Пройдите регистрацию сделки", "registration", 14, "дней", 0, 5, "Подайте документы на регистрацию."],
-  ["Рассчитайтесь и подпишите АПП", "transfer", 7, "дней", 0, 5, "Подпишите акт приёма-передачи."],
-  ["Передача ключей", "keys", 7, "дней", 0, 5, "Передайте ключи после подписания акта приёма-передачи."],
-];
-
-function dealChecklist(ks = false) {
-  return `<section class="col block deal-checklist"><h2 class="h25">${ks ? "Этапы Комфортной сделки" : "Чеклист перед сделкой"}</h2>
-    <div class="deal-rows">${DEAL_CHECKLIST.map(([title, icon, duration, unit, done, total, desc]) => `<details class="deal-check">
-      <summary><img class="deal-check-art" src="${A(`deal-${icon}.png`)}" alt="">
-        <span class="deal-check-meta"><span class="deal-check-title m20">${title}</span>
-          <span class="deal-check-track${done === total ? " complete" : ""}" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="deal-check-time s20 sec"><img src="${A("deal-clock.svg")}" alt="">~${duration} ${unit} · ${done} из ${total} шагов</span>
-        </span>
-        <img class="deal-check-chevron" src="${A("deal-chevron.svg")}" alt="">
-      </summary><p class="m20 sec">${desc}</p>
-    </details>`).join("")}</div></section>`;
-}
-
-const DOCUMENT_GROUPS = [
-  ["viewing", "Для показов", "Интересны покупателям"],
-  ["deal", "Для сделки", "Без них сделку не*оформят"],
-  ["templates", "Шаблоны", "Договор купли-продажи и*другие"],
-];
-const DEAL_DOCUMENTS = [
-  ["fee", "Оплата госпошлины", "buyer"],
-  ["basis", "Документ-основание", "seller"],
-  ["ownership", "Движение собственности", "seller"],
-  ["agreement", "ДКП", "both"],
-  ["passports", "Паспорта", "both"],
-  ["form9", "Справка по форме № 9", "seller"],
-  ["technical", "Технический паспорт", "seller"],
-  ["restrictions", "Отсутствие обременений", "seller"],
-];
-const DOCUMENT_SIDES = { seller: "Сторона продавца", buyer: "Сторона покупателя", both: "Обе стороны сделки" };
-
-function transactionDocuments(s, mode = "deal") {
-  const grouped = mode === "overview";
-  const docs = grouped ? DOCUMENT_GROUPS : DEAL_DOCUMENTS;
-  const filter = s.documentsFilter || "all";
-  return `<section class="col block transaction-docs"><h2 class="h25">Документы</h2>
-    ${grouped ? "" : `<div class="chips" aria-label="Чьи документы">${[["all","Все"],["seller","Продавца"],["buyer","Покупателя"]].map(([key,title]) =>
-      `<button class="chip${key === filter ? " on" : ""}" type="button" data-document-filter="${key}" aria-pressed="${key === filter}">${title}</button>`).join("")}</div>`}
-    <div class="hscroll document-rail">${docs.map(([id,title,side]) => {
-      const visible = grouped || filter === "all" || side === "both" || side === filter;
-      return `<button class="card doc-card" type="button" data-document-side="${grouped ? "" : side}" data-set='${JSON.stringify({sheet:"transactionDocument",documentId:id})}'${visible ? "" : " hidden"}>
-        <span class="m20 doc-t"><span>${nb(title)}</span><img src="${A("deal-chevron.svg")}" alt=""></span>
-        <span class="s20 sec">${nb(DOCUMENT_SIDES[side] || side)}</span></button>`;
-    }).join("")}</div></section>`;
-}
-
-SHEETS.transactionDocument = s => {
-  const [, title, side] = [...DEAL_DOCUMENTS, ...DOCUMENT_GROUPS].find(([id]) => id === s.documentId) || DEAL_DOCUMENTS[0];
-  return `<div class="bs-dim" data-set='{"sheet":""}'></div><section class="bs fit doc-detail" role="dialog" aria-label="${title}">
-    <i class="grabber"></i><button class="bs-close" data-set='{"sheet":""}' aria-label="Закрыть"><img src="${A("close.svg")}" alt=""></button>
-    <div class="bs-scroll"><h2 class="h25">${title}</h2><p class="m20 sec">${nb(DOCUMENT_SIDES[side] || side)}</p></div></section>`;
-};
-
-document.addEventListener("click", event => {
-  const chip = event.target.closest(".phone [data-document-filter]");
-  if (!chip) return;
-  const filter = chip.dataset.documentFilter;
-  const docs = chip.closest(".transaction-docs");
-  set({ documentsFilter:filter }, false);
-  docs.querySelectorAll("[data-document-filter]").forEach(button => {
-    const active = button === chip;
-    button.classList.toggle("on", active);
-    button.setAttribute("aria-pressed", active);
-  });
-  docs.querySelectorAll("[data-document-side]").forEach(card => {
-    card.hidden = filter !== "all" && !["both",filter].includes(card.dataset.documentSide);
-  });
-  docs.querySelector(".document-rail").scrollLeft = 0;
-});
-
-function buyDealActions() {
-  return `<section class="col block buy-deal-actions">
-    <div class="h25">Оформите сделку</div>
-    <p class="m20">Согласуйте условия покупки и подпишите договор</p>
-    <div class="h50">Сделка состоялась успешно?</div>
-    <div class="chips"><button class="chip" data-deal-ok="buy">Да</button><button class="chip" data-go="back">Нет</button></div>
-  </section>`;
-}
-
-function prototypePlanScreen(id, title, body, group) {
-  screen(id, {
-    title, group,
-    html: (s) => `<div class="ob">
-      <div class="ob-top">${UI.statusBar()}${UI.navBar({ title })}</div>
-      <div class="ob-body plan-route">${body(s)}</div>
-    </div>`,
-  });
-}
-
-prototypePlanScreen("sell-publish", "Разместить объявление", () => `
-  <h1 class="h25">Продать квартиру</h1>
-  <p class="m20">Проверьте адрес и цену перед публикацией.</p>
-  <div class="card plan-route-card"><b>${quizFieldValue(state.quizAddress || "Проспект Славы, 51")}</b><p>${quizFieldValue(state.salePrice || "22 800 000")} ₽</p></div>
-  <button class="btn primary" data-publish>Опубликовать объявление</button>`, "Мой дом");
-prototypePlanScreen("sell-messages", "Мессенджер", () => `
-  <h1 class="h25">Сообщения покупателей</h1>
-  ${["Когда можно посмотреть квартиру?", "Объявление ещё актуально?", "Можно записаться на просмотр?"].map(message => `<p class="card plan-route-card">${message}</p>`).join("")}`, "Мой дом");
-prototypePlanScreen("buy-deal", "Оформить сделку", s => `${buyDealActions()}${transactionDocuments(s)}`, "Мой дом");
-prototypePlanScreen("mort-preapproval", "Узнать, дадут ли ипотеку", () => `
-  <h1 class="h25">Узнайте свой ипотечный лимит</h1><p class="m20">Банк предварительно оценит, какую сумму может одобрить.</p>
-  <button class="btn primary" data-preapproved>Оценить лимит</button>`, "Ипотека");
-prototypePlanScreen("buy-mortgage-approval", "Ипотека на покупку", () => `
-  <h1 class="h25">Получите одобрение ипотеки</h1>
-  <p class="m20">Выберите программу и отправьте заявку банкам.</p>
-  <div class="card plan-route-card"><b>Семейная программа</b><p>от 6% годовых</p></div>
-  <div class="card plan-route-card"><b>Стандартная программа</b><p>от 14,2% годовых</p></div>
-  <button class="btn primary" data-mortgage-request>Отправить заявку</button>`, "Ипотека");
-
-document.addEventListener("click", (event) => {
-  const action = event.target.closest(".phone :is([data-publish], [data-deal-ok], [data-deal-next], [data-preapproved], [data-mortgage-request], [data-buy-ks], [data-viewing-review], [data-plan-complete])");
-  if (!action) return;
-  if (action.dataset.planComplete) {
-    const [goal, index] = action.dataset.planComplete.split(":");
-    completePlanStep(goal, +index);
-    if (currentId === "home") render(true); else go("~home");
-    return;
-  }
-  if (action.hasAttribute("data-publish")) {
-    completePlanStep("sell", 4);
-    set({ sellStatus: "ad" }, false);
-    go("~home");
-  } else if (action.dataset.dealOk) {
-    markDealSuccessful(action.dataset.dealOk);
-    if (currentId === "home") render();
-    else { sheetNav = true; go("~home"); }
-  } else if (action.dataset.dealNext === "buy") {
-    set({ tab: "buy", sheet: "" }, false);
-    render();
-  } else if (action.dataset.dealNext === "move") {
-    set({ sheet: "" }, false);
-    const wrap = action.closest(".bs-wrap");
-    dismissSheet(wrap.querySelector(".bs"), wrap.querySelector(".bs-dim"), () => {
-      render(true);
-      scrollToHomeBlock("buy-move");
-    });
-  } else if (action.hasAttribute("data-preapproved")) {
-    completePlanStep("buy", 2);
-    go("buy-mortgage-approval");
-  } else if (action.hasAttribute("data-mortgage-request")) {
-    finishBuyerMortgage();
-  } else if (action.hasAttribute("data-buy-ks")) {
-    openKsFor("buy");
-  } else {
-    if (action.dataset.viewingReview === "good") completePlanStep("buy", 4);
-    updatePlanOnHome(action.dataset.viewingReview === "good" ? "buy-opportunities" : "", { buyViewingReview: action.dataset.viewingReview });
-  }
-});

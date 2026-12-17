@@ -26,7 +26,7 @@ screen("rr-gallery", {
         <button class="gal-cam" data-toast="Камера недоступна в прототипе"><img src="${A("gal-camera.jpg")}" alt=""><span></span></button>
         ${tiles}
       </div>
-      ${sel >= 0 ? `<div class="floating gal-bar">
+      ${sel >= 0 ? `<div class="gal-bar">
         <img src="${A(`gal-${String(sel).padStart(2, "0")}.jpg`)}" alt=""><span class="m20">1 фото</span>
         <button class="btn s gal-done" data-set='{"rrPhase":"loading","rrCost":false}' data-go="rr-editor">Готово</button>
       </div>` : ""}
@@ -51,18 +51,17 @@ const COST_ITEMS = [
   { img: "cost-paint.jpg", price: "1 800 000 ₽", t: "Grey Millenial краска, 5 погонных метра", where: true },
 ];
 
-function costSheet(bridges = false) {
-  const close = bridges ? 'data-set=' + "'{\"sheet\":\"\"}'" : 'data-set=' + "'{\"rrCost\":false}'";
+function costSheet() {
   return `<div class="rr-sheet">
     <i class="grabber"></i>
-    <div class="rs-head"><div><div class="h25">Смета ремонта</div><div class="m20">Нашли всё это на Авито</div></div>
-      <button class="rs-close" ${close} aria-label="Закрыть"><img class="inv-icon" src="${A("close.svg")}" alt=""></button></div>
+    <div class="rs-head"><div><div class="h25">Стоимость ремонта</div><div class="m20">Нашли всё это на Авито</div></div>
+      <button class="rs-close" data-set='{"rrCost":false}' aria-label="Закрыть"><img class="inv-icon" src="${A("close.svg")}" alt=""></button></div>
     <div class="rs-list">${COST_ITEMS.map((c) => `<div class="rs-item">
         <img src="${A(c.img)}" alt="">
         <div class="t"><span class="h50">${c.price}</span><span class="s20w">${c.t}</span>${c.where ? `<span class="s20w sec2">Новочеркасская, 11-15 мин. ${ICO.walk}</span>` : ""}</div>
         <button class="cart" data-toast="Добавлено в корзину" aria-label="В корзину">${ICO.cart}</button></div>`).join("")}</div>
-    <div class="rs-total"><div class="h40">~3 839 000 ₽ за всё</div><button class="s20w" data-toast="Кредит — экран в разработке">В рассрочку <span class="ok">от 19 900 ₽</span> в месяц</button></div>
-    <div class="rs-btns"><button class="btn violet" data-toast="Товары добавлены в корзину">В корзину</button>${bridges ? "" : '<button class="btn violet" data-go="rr-brigade">Найти бригаду</button>'}</div>
+    <div class="rs-total"><div class="h40">~3 839 000 ₽ за всё</div><button class="s20w" data-toast="Кредит — экран в разработке">В кредит <span class="ok">от 19 900 ₽</span> в месяц ›</button></div>
+    <div class="rs-btns"><button class="btn violet" data-toast="Товары добавлены в корзину">В корзину</button><button class="btn violet" data-go="rr-brigade">Найти бригаду</button></div>
   </div>`;
 }
 
@@ -75,7 +74,7 @@ screen("rr-editor", {
     const pos = s.rrSplit ?? 50;
     const pill = loading
       ? `<span class="rr-pill dark"><i class="spin"></i>Расставляем мебель</span>`
-      : s.rrReadyUntil && s.rrReadyUntil <= Date.now() ? "" : `<span class="rr-pill" data-ready-pill>${ICO.check}Готово</span>`;
+      : `<span class="rr-pill">${ICO.check}Готово</span>`;
     return `<div class="rr-ed ${s.rrCost ? "with-sheet" : ""}">
       ${UI.statusBar(true)}
       ${UI.navBar({ title: "Примерить ремонт", inverse: true, right: `<button class="nb-right" data-go="back" aria-label="Удалить"><img class="inv-icon" src="${A("trash.svg")}" alt=""></button>` })}
@@ -87,20 +86,15 @@ screen("rr-editor", {
       </div>
       ${loading ? "" : rrToolbar()}
       ${s.rrCost ? costSheet() : `<div class="rr-bottom">
-        <button class="btn ${loading ? "rr-wait" : "white"}" ${loading ? "disabled" : `data-set='{"rrCost":true}'`}>${loading ? "Считаем стоимость" : "Показать смету"}</button></div>`}
+        <button class="btn ${loading ? "rr-wait" : "white"}" ${loading ? "disabled" : `data-set='{"rrCost":true}'`}>${loading ? "Считаем стоимость" : "Стоимость ремонта"}</button></div>`}
       ${UI.homeIndicator()}
     </div>`;
   },
   mount: (root, s) => {
     if (s.rrPhase === "loading") {
       clearTimeout(window.__rrT);
-      window.__rrT = setTimeout(() => { if (location.hash === "#/rr-editor") set({ rrPhase: "ready", rrReadyUntil: Date.now() + 2000 }); }, 1800);
+      window.__rrT = setTimeout(() => { if (location.hash === "#/rr-editor") set({ rrPhase: "ready" }); }, 1800);
       return;
-    }
-    const badge = root.querySelector("[data-ready-pill]");
-    if (badge) {
-      const remaining = Math.max(0, (s.rrReadyUntil ?? Date.now() + 2000) - Date.now());
-      setTimeout(() => { if (badge.isConnected) badge.classList.add("fading"); }, remaining);
     }
     const photo = root.querySelector(".rr-photo");
     const handle = root.querySelector(".rr-handle");
@@ -139,36 +133,34 @@ screen("rr-brigade", {
   group: "Примерить ремонт",
   html: (s) => {
     const sv = s.services || [];
-    const br = s.brigades ?? ["b1"];
+    const br = s.brigades && s.brigades.length ? s.brigades : ["b1"];
     const toggle = (arr, v) => JSON.stringify(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
     return `<div class="brg">
       ${UI.statusBar()}
       ${UI.navBar({ title: "Выбрать бригаду", right: `<button class="nb-right" data-go="home" aria-label="Удалить"><img src="${A("trash.svg")}" alt=""></button>` })}
-      <div class="brg-hero">
-        <img src="${A("brig-hero.png")}" alt=""><i class="shade"></i>
-        <span class="badge medium">~3 839 000 ₽ за всё</span>
-        <div class="txt"><div class="h30">Спальня<br>в 4-к квартире</div><div class="m20">Отмечайте, какие услуги требуются</div><button class="btn white m" data-set='{"sheet":"repairEstimate"}'>Показать смету</button></div>
+      <div class="brg-hero compensate">
+        <img src="${A("rr-room-after.jpg")}" alt=""><i class="shade"></i>
+        <span class="badge">~3 839 000 ₽ за всё</span>
+        <div class="txt"><div class="h30">Спальня<br>в 4-к квартире</div><div class="m20">Отмечайте, какие услуги требуются</div></div>
       </div>
       <section class="col" style="padding-top:28px">
         <div class="h40">Выбрать услугу</div>
         <div class="sel-list" style="margin-top:12px">${SERVICES.map(([k, t]) => `<button class="sel-card m20 ${sv.includes(k) ? "on" : ""}" data-set='{"services":${toggle(sv, k)}}'>
           <span>${t}</span><img src="${A(sv.includes(k) ? "check-on.svg" : "check-off.svg")}" alt=""></button>`).join("")}</div>
       </section>
-      <section class="col brg-results">
+      <section class="col" style="padding-top:28px;padding-bottom:130px">
         <div class="h40">Выбрать бригаду</div>
         <p class="m20" style="margin-top:4px">${nb("Можно выбрать нескольких и*дождаться ответа с*финальной ценой")}</p>
         <div class="hscroll" style="margin-top:12px">${BRIGADES.map((b) => {
           const on = br.includes(b.id);
           return `<div class="brg-card"><img src="${A(b.img)}" alt=""><i class="shade"></i>
-            ${b.rec ? `<span class="badge small green">Рекомендуем</span>` : ""}
-            <div class="bc-body"><span class="h50">${b.price}</span><span class="s20w"><span class="star">★</span> ${b.rate} <span class="o">(${b.n})</span></span><span class="s20w o provider-name">${b.name}</span>
+            ${b.rec ? `<span class="badge green">Рекомендуем</span>` : ""}
+            <div class="bc-body"><span class="h50">${b.price}</span><span class="s20w"><span class="star">★</span> ${b.rate} <span class="o">(${b.n})</span></span><span class="s20w o">${b.name}</span>
             <button class="btn m ${on ? "white" : "ghost"}" data-set='{"brigades":${toggle(br, b.id)}}'>${on ? `${ICO.check}Выбран` : "Выбрать"}</button></div></div>`;
         }).join("")}</div>
       </section>
-      <div class="floating"><button class="btn primary" ${br.length ? "" : "disabled"} data-set='${JSON.stringify({ brigadeRequested: { ...s.brigadeRequested, [s.tab]: true } })}' data-go="home" data-toast="Запрос отправлен бригадам">Отправить запрос</button></div>
+      <div class="floating"><button class="btn primary" data-set='{"sold":true,"tab":"sell","onboarded":true}' data-go="home" data-toast="Запрос отправлен бригадам">Отправить запрос</button></div>
       ${UI.homeIndicator()}
     </div>`;
   },
 });
-
-SHEETS.repairEstimate = () => `<div class="bs-dim" data-set='{"sheet":""}'></div><section class="bs repair-estimate" aria-label="Смета ремонта" role="dialog">${costSheet(true)}</section>`;
