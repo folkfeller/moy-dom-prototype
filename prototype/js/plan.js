@@ -87,7 +87,10 @@ function planBlock(goal, s) {
   return `<section class="plan" aria-label="Ваш план на жильё" data-plan-goal="${goal}"><div class="plan-bar" role="progressbar" aria-label="Шаг плана" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${position + 1}">${bar}</div><div class="plan-steps">${cards}</div>${showDeal ? dealPrompt(goal, steps[position][0] === dealIndex) : ""}</section>`;
 }
 
+// В демо продажи КС завершаем сделку после пяти секунд на последнем шаге.
+let saleDemoTimer;
 function mountPlan(root) {
+  clearTimeout(saleDemoTimer);
   const plan = root.querySelector("[data-plan-goal]");
   if (!plan) return;
   const goal = plan.dataset.planGoal;
@@ -103,9 +106,25 @@ function mountPlan(root) {
   let settled;
   rail.scrollLeft = offset(index);
 
+  function scheduleSaleDemo() {
+    clearTimeout(saleDemoTimer);
+    const ready = () => goal === "sell" && state.tab === "sell" &&
+      state.sellStatus === "ks" && !state.sold && !state.sheet &&
+      cards[index] && getId(cards[index]) === dealIndex;
+    if (!ready()) return;
+    saleDemoTimer = setTimeout(() => {
+      if (!rail.isConnected || currentId !== "home" || !ready() ||
+          activePlanStep("sell") !== dealIndex) return;
+      markDealSuccessful("sell");
+      render(true);
+    }, 5000);
+  }
+  scheduleSaleDemo();
+
   function reflect(next) {
     if (next === index) return;
     index = next;
+    scheduleSaleDemo();
     cards.forEach((card, j) => {
       if (j === index) card.setAttribute("aria-current", "step"); else card.removeAttribute("aria-current");
       card.querySelector(".badge").classList.toggle("dark", j === index);
