@@ -1280,7 +1280,8 @@ html::-webkit-scrollbar, .pult::-webkit-scrollbar { display: none; }
 .mort-card.mort-approved .mc-row { margin-top: 16px; }
 
 /* Ваши финансовые возможности (Купить) */
-.buy-finance { margin-top: -20px; }
+.plan.plan-tight { padding-bottom: 20px; }
+.buy-finance { margin-top: 0; }
 .buy-finance .fin-head { text-align: center; }
 .buy-finance .fin-head p { margin: 0; }
 .fin-bar { display: flex; gap: 3px; height: 40px; margin: 20px 0 20px; border-radius: 24px; overflow: hidden; background: var(--bg-default); }
