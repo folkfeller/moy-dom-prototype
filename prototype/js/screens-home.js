@@ -224,7 +224,8 @@ function sellBetter(s) {
     </div>
     <div class="pv-sub h40">${ks ? "За 2—3 месяца" : "За 6—12 месяцев"}</div>
     `}<div class="pv-grid">${tiles}</div>
-    ${status ? "" : `<button class="btn primary pv-cta" ${ks ? `data-go="ks-form"` : `data-go="sell-publish"`}>${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>`}
+    ${status ? "" : `<button class="btn primary pv-cta" ${ks ? `data-go="ks-form"` : `data-go="sell-publish"`}>${ks ? "Провести сделку с комфортом" : "Опубликовать объявление"}</button>
+    ${ks ? "" : `<button class="btn pv-ai" data-go="ai-seller"><img src="${A("avi-gpt.svg")}" alt="">Опубликовать с ИИ</button>`}`}
   </section>`;
 }
 
