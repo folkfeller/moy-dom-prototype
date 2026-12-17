@@ -27,10 +27,11 @@ const DEFAULT_STATE = {
   acc: "high",           // точность: high | limited | photo | few
   blocks: "ok",          // ленты в блоках: ok | loading | empty | error
   night: false,          // шапка «Мой дом»: день или ночь (Хиро-баннер, 8186:100120)
+  heroSeason: "summer",
   quizDone: false,       // квиз покупки (экраны 4—6) пройден: на «Купить» появляются чипсы условий
   addrEdit: false,       // экран адреса открыт из оценки (данные жилья заполнены), а не при добавлении нового
   entryFrom: "",         // точка входа, с которой пользователь пришёл в «Мой дом»
-  addrPage: 0,           // адрес в шапке «Мой дом» (0, 1; следом идёт добавление нового)
+  addrPage: 0,           // выбранный адрес в шапке «Мой дом»
   phState: 0,            // блок «Поиск по фото» на «Купить»: 0 — пусто, 1 — своя подборка, 2 — две подборки
   insured: false,        // полис страхования жилья оформлен (карточка «Страховка активна» во «Владеть»)
   mortgage: false,       // платёж по ипотеке добавлен (блок «Владеть»)
@@ -39,13 +40,13 @@ const DEFAULT_STATE = {
   mortBanks: [1, 1, 0],  // выбранные банки в «Предложения банков»
   ksKbd: false,          // форма КС: открыта клавиатура
   obPassed: [],          // пройденные шаги онбординга (id экранов)
-  planStage: { sell: 0, buy: 0, own: 0 }, // текущий этап плана по целям
-  planDone: [],          // выполненные шаги плана: "цель:этап:шаг"
+  planDone: [],          // выполненные шаги плана
   sheet: "",             // открытая шторка поверх экрана (accuracy — «Высокая точность»)
 };
 const SHEETS = {};
 
 const NO_DATA_RESET = { imvData: "ok", blocks: "ok" };
+const reviewPreview = new URLSearchParams(location.search).has("review");
 let state = load();
 function load() {
   // ?s={...} в адресе подставляет состояние (для скриншотов и ссылок на конкретный вариант)
@@ -54,97 +55,188 @@ function load() {
   try { return { ...DEFAULT_STATE, ...JSON.parse(q || localStorage.getItem("moydom-state") || "{}"), ...(q ? {} : NO_DATA_RESET) }; }
   catch { return { ...DEFAULT_STATE }; }
 }
-function save() { if (new URLSearchParams(location.search).has("review")) return; try { localStorage.setItem("moydom-state", JSON.stringify(state)); } catch {} }
+function save() { if (reviewPreview) return; try { localStorage.setItem("moydom-state", JSON.stringify(state)); } catch {} }
 function set(patch, rerender = true) { state = { ...state, ...patch }; save(); if (rerender) render(true); }
 
-const historyStack = [];
-function go(id) {
-  if (id[0] === "~") { location.replace("#/" + id.slice(1)); return; }
-  if (id === "back") { history.length > 1 ? history.back() : (location.hash = "#/start"); return; }
+const flowOrigins = {};
+const visitPositions = new Map();
+const recentPositions = new Map();
+const scrollableParts = ".hscroll, .chips.scroll, .goal-cards, .photo-cards, .district-chips, .rr-tools, .rs-list, .acc-snips, .maintenance-rail, .ins-tariffs, .live-rail, .photo-results-scroll";
+let visitNumber = 0;
+let renderedVisit;
+let renderedView;
+let returnPosition;
+let addressSlideSource;
+
+function visitId() {
+  const saved = history.state?.myHomeVisit;
+  if (saved?.hash === location.hash) return saved.id;
+  const id = `${Date.now()}-${++visitNumber}`;
+  history.replaceState({ ...history.state, myHomeVisit:{ id, hash:location.hash } }, "");
+  return id;
+}
+
+function viewKey(id) {
+  return id === "home" ? `home:${state.tab}:${!!state.sold}` : id;
+}
+
+function scrollParts(root) {
+  const occurrences = new Map();
+  return Array.from(root.querySelectorAll(scrollableParts), part => {
+    const type = part.getAttribute("aria-label") || part.className;
+    const index = occurrences.get(type) || 0;
+    occurrences.set(type, index + 1);
+    return [`${type}:${index}`, part];
+  });
+}
+
+function readScrollPosition(root = document.querySelector(".phone > .screen")) {
+  if (!root) return null;
+  const photoSheet = root.querySelector(".photo-results-sheet");
+  return {
+    view:renderedView, top:root.scrollTop,
+    parts:new Map(scrollParts(root).map(([key, part]) => [key, [part.scrollLeft, part.scrollTop]])),
+    photoResults:photoSheet && {
+      expanded:photoSheet.dataset.expanded === "true",
+      category:photoSheet.querySelector(".chip.on").dataset.photoResults,
+    },
+  };
+}
+
+function restoreScrollPosition(root, position) {
+  if (!position) return;
+  root.scrollTop = position.top;
+  for (const [key, part] of scrollParts(root)) {
+    const scroll = position.parts.get(key);
+    if (scroll) part.scrollTo({ left:scroll[0], top:scroll[1], behavior:"instant" });
+  }
+}
+function addressSlideOrigin(s = state) {
+  return addressSlideSource || (s.onboarded ? "home" : "start");
+}
+function screenFlow(id = "") {
+  if (id.startsWith("ai-")) return "assistant";
+  if (id.startsWith("chk-")) return "check";
+  if (id.startsWith("bk-") || id.startsWith("card-")) return "booking";
+  if (id.startsWith("zhkh-")) return "utilities";
+  if (["mort-preapproval", "buy-mortgage-approval", "mort-offers"].includes(id)) return "mortgage";
+}
+
+function go(id, { back = false, resetScroll = false } = {}) {
   if (!id) return;
+  const replace = id.startsWith("~");
+  if (replace) id = id.slice(1);
+  if (id.startsWith("return-")) {
+    const flow = id.slice("return-".length);
+    const origin = flowOrigins[flow];
+    delete flowOrigins[flow];
+    returnPosition = resetScroll || origin?.completed ? null : origin?.position;
+    if (!origin && flow !== "assistant") set({ tab: flow === "utilities" ? "own" : "buy", onboarded: true }, false);
+    location.replace("#/" + (origin?.id || "home"));
+    return;
+  }
+  if (id === "back") { history.length > 1 ? history.back() : (location.hash = "#/start"); return; }
+  if (id === "quiz-home") { set(quizHomeState(state), false); id = "home"; }
+  if (id === "new-address" && (currentId === "home" || currentId === "start")) addressSlideSource = currentId;
+  if (id === "add-address") set({ addingNewAddress:currentId === "new-address" }, false);
+  const flow = screenFlow(id);
+  if (flow && currentId && screenFlow(currentId) !== flow) {
+    flowOrigins[flow] = { id: currentId, position:readScrollPosition() };
+  }
   // Вход в «Мой дом»: в первый раз всегда онбординг, потом — главная
   // Запоминаем точку входа, с которой пришли в «Мой дом»: «Назад» на главной ведёт обратно на неё
   if (id === "my-dom" && SCREENS[currentId]?.group === "Точки входа") { state = { ...state, entryFrom: currentId }; save(); }
   if (id === "entry") id = state.entryFrom && SCREENS[state.entryFrom] ? state.entryFrom : "start";
   if (id === "my-dom") id = state.onboarded ? "home" : "ob-goal";
-  location.hash = "#/" + id;
-}
-
-// Карточки шагов плана: выполненный шаг перелистывается на следующий, если пользователь сам не листал шаги
-let planUser = false, planProg = 0;
-function planFirstOpen(ps) { const c = ps.querySelector(".plan-card:not(.done)"); return c ? Math.max(0, c.offsetLeft - 16) : 0; }
-function planStepsPosition(root, keepLeft) {
-  const ps = root.querySelector(".plan-steps");
-  if (!ps) return;
-  planProg = Date.now();
-  ps.scrollLeft = planUser && keepLeft !== null ? keepLeft : planFirstOpen(ps);
-  ps.addEventListener("scroll", () => { if (Date.now() - planProg > 700) planUser = true; }, { passive: true });
+  if (back) returnPosition = recentPositions.get(viewKey(id));
+  if (replace) location.replace("#/" + id);
+  else location.hash = "#/" + id;
 }
 
 let currentId = null;
-// Перетягивание за край карточек: содержимое этапа едет за пальцем, при отпускании доезжает и сменяется следующим
-(function initPlanDrag() {
-  let on = false, x0 = 0, y0 = 0, base = null, off = 0, locked = null, ps = null;
-  const els = () => document.querySelectorAll(".phone > .screen .plan, .phone > .screen .plan-block");
-  const apply = (o, t) => els().forEach((n) => { n.style.transition = t || "none"; n.style.transform = o ? `translateX(${o}px)` : ""; n.style.opacity = o ? String(Math.max(0, 1 - Math.abs(o) / 320)) : ""; });
-  const down = (t, x, y) => { ps = t.closest && t.closest(".phone .plan-steps"); on = !!ps; x0 = x; y0 = y; base = null; off = 0; locked = null; };
-  const move = (x, y) => {
-    if (!on) return;
-    if (locked === null) { if (Math.abs(x - x0) < 6 && Math.abs(y - y0) < 6) return; locked = Math.abs(x - x0) > Math.abs(y - y0); }
-    if (!locked) return;
-    const goal = state.tab, si = planStageIndex(goal, state);
-    const atStart = ps.scrollLeft <= 1 && si > 0, atEnd = ps.scrollLeft >= ps.scrollWidth - ps.clientWidth - 1 && si < PLAN[goal].length - 1;
-    if (!atStart && !atEnd) { base = null; if (off) { off = 0; apply(0); } return; }
-    if (base === null) base = x;
-    let o = x - base;
-    if ((atStart && o < 0) || (atEnd && o > 0) || (!atStart && o > 0) || (!atEnd && o < 0)) o = 0;
-    off = o; apply(o * 0.9);
-  };
-  const up = () => {
-    if (!on) return; on = false;
-    const goal = state.tab, si = planStageIndex(goal, state);
-    if (Math.abs(off) > 60) {
-      const d = off < 0 ? 1 : -1;
-      state = { ...state, planStage: { ...state.planStage, [goal]: si + d } }; save(); thumbsBuilt = false; planUser = false;
-      stageDir = d > 0 ? "l" : "r";
-      apply(-d * 90, "transform .14s ease-out, opacity .14s ease-out");
-      els().forEach((n) => (n.style.opacity = "0"));
-      setTimeout(() => render(true), 120);
-    } else if (off) apply(0, "transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s");
-    off = 0;
-  };
-  document.addEventListener("touchstart", (e) => down(e.target, e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-  document.addEventListener("touchmove", (e) => move(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-  document.addEventListener("touchend", up);
-  document.addEventListener("touchcancel", up);
-  document.addEventListener("mousedown", (e) => down(e.target, e.clientX, e.clientY));
-  document.addEventListener("mousemove", (e) => { if (e.buttons) move(e.clientX, e.clientY); });
-  document.addEventListener("mouseup", up);
-})();
-function planStageMove(goal, si, d) {
-  if (si + d < 0 || si + d >= PLAN[goal].length) return;
-  state = { ...state, planStage: { ...state.planStage, [goal]: si + d } }; save(); thumbsBuilt = false; planUser = false;
-  stageDir = d > 0 ? "l" : "r";
-  document.querySelectorAll(".phone > .screen .plan, .phone > .screen .plan-block").forEach((n) => { n.style.transition = "transform .14s ease-out, opacity .14s ease-out"; n.style.transform = `translateX(${-d * 70}px)`; n.style.opacity = "0"; });
-  setTimeout(() => render(true), 120);
-}
-let softIn = ""; // направление свайпа адресов (l/r): // после свайпа адресов: низ шапки и тело экрана плавно проявляются
-let stageDir = ""; // направление смены этапа плана для анимации
-let heroDir = ""; // направление последнего свайпа шапки: для анимации смены адреса
+let softIn = ""; // направление свайпа адресов
 let sheetNav = false;
 let keepData = false; // переход из пульта сразу в состояние без данных — не сбрасывать его // переход из пульта сразу в состояние с открытой шторкой
+const sheetAnimations = new WeakMap();
+function revealSheet(panel, dim) {
+  const animations = [];
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    animations.push(panel.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }],
+      { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" }));
+    if (dim) animations.push(dim.animate([{ opacity: 0 }, { opacity: 1 }],
+      { duration: 200, easing: "ease-out", fill: "both" }));
+  }
+  sheetAnimations.set(panel, animations);
+}
+
+function dismissSheet(panel, dim, onFinish) {
+  if (panel.dataset.dismissing) return;
+  panel.dataset.dismissing = "true";
+  panel.inert = true;
+  if (dim) dim.inert = true;
+  if (!sheetAnimations.has(panel)) {
+    revealSheet(panel, dim);
+    sheetAnimations.get(panel).forEach(animation => animation.finish());
+  }
+  const animations = sheetAnimations.get(panel);
+  animations.forEach(animation => animation.reverse());
+  Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+    (panel.closest(".bs-wrap") || panel).remove();
+    onFinish();
+  });
+}
+
+function mountSheetGesture(panel, close) {
+  const grip = panel.querySelector(".grabber");
+  if (!grip) return;
+  let start;
+  grip.addEventListener("pointerdown", (event) => {
+    start = event.clientY;
+    grip.setPointerCapture(event.pointerId);
+  });
+  grip.addEventListener("pointerup", (event) => {
+    if (start !== undefined && event.clientY - start >= 28) close();
+    start = undefined;
+  });
+  grip.addEventListener("pointercancel", () => { start = undefined; });
+}
+
 function render(keepScroll = false) {
   const id = (location.hash.replace(/^#\/?/, "") || (state.onboarded ? "home" : "ob-goal")).split("?")[0];
+  const quizGoal = id === "ob-sell-terms" ? "sell"
+    : ["ob-buy-terms", "ob-life", "ob-remont", "ob-district"].includes(id) ? "buy" : state.goal;
+  if (quizGoal !== state.goal) set({ goal: quizGoal }, false);
+  if (id === "home") syncKsDeal();
   const def = SCREENS[id] || SCREENS.start;
   const phone = document.querySelector(".phone");
   const old = phone.querySelector(".screen");
-  const scroll = keepScroll && id === currentId && old ? old.scrollTop : 0;
-  const oldPlan = keepScroll && id === currentId && old ? old.querySelector(".plan-steps") : null, planLeft = oldPlan ? oldPlan.scrollLeft : 0;
+  const previousSheet = phone.querySelector(":scope > .bs-wrap");
+  if (previousSheet && (previousSheet.dataset.sheet !== state.sheet || currentId !== id)) {
+    dismissSheet(previousSheet.querySelector(".bs"), previousSheet.querySelector(".bs-dim"), () => render(keepScroll));
+    return;
+  }
+  const inlineSheet = old?.querySelector(".rr-ed > .rr-sheet, .aa-sheet");
+  if (inlineSheet && (id !== currentId || (currentId === "rr-editor" && !state.rrCost))) {
+    dismissSheet(inlineSheet, null, () => render(keepScroll));
+    return;
+  }
+  const view = viewKey(id);
+  const scroll = returnPosition?.view === view ? returnPosition
+    : keepScroll && id === currentId && renderedView === view ? readScrollPosition(old) : null;
+  returnPosition = null;
   const oldSeg = old ? old.querySelector(".segments") : null, segFrom = oldSeg && id === currentId ? oldSeg.dataset.i : null;
   phone.querySelectorAll(".screen").forEach((n) => n.remove());
   const root = document.createElement("div");
   root.className = "screen" + (def.dark ? " dark" : "");
   root.innerHTML = def.html(state);
+  const oldVideo = old?.querySelector("[data-hero-video]");
+  const newVideo = root.querySelector("[data-hero-video]");
+  if (oldVideo && newVideo?.dataset.heroVideo === oldVideo.dataset.heroVideo) newVideo.replaceWith(oldVideo);
+  if (currentId && currentId !== id && root.querySelector(".purchase-step")) {
+    const flow = obFlow(state);
+    const previous = flow.indexOf(currentId);
+    if (previous >= 0) root.dataset.quizMotion = previous < flow.indexOf(id) ? "forward" : "back";
+  }
   phone.prepend(root);
   phone.querySelectorAll(".bs-wrap, .floating.pinned").forEach((n) => n.remove());
   // Нижняя панель с кнопками всегда пришита к низу экрана телефона: выносим её из прокрутки,
@@ -152,39 +244,69 @@ function render(keepScroll = false) {
   const fl = root.querySelector(".floating");
   if (fl) {
     fl.classList.add("pinned"); phone.append(fl);
-    const pad = () => { const last = root.firstElementChild; if (last) last.style.paddingBottom = fl.offsetHeight + "px"; };
+    const pad = () => {
+      const last = id === "home" ? root.querySelector(".sheet-body") : root.firstElementChild;
+      const inset = parseFloat(getComputedStyle(fl).bottom) || 0;
+      if (last) last.style.paddingBottom = fl.offsetHeight + inset + "px";
+    };
     pad(); requestAnimationFrame(pad);
   }
   if (SHEETS[state.sheet]) {
     const wrap = document.createElement("div");
-    wrap.className = "bs-wrap" + (currentId === id && def._sheetWas === state.sheet ? "" : " enter");
+    wrap.className = "bs-wrap";
+    wrap.dataset.sheet = state.sheet;
     wrap.innerHTML = SHEETS[state.sheet](state);
     phone.append(wrap);
+    const panel = wrap.querySelector(".bs");
+    if (!previousSheet) revealSheet(panel, wrap.querySelector(".bs-dim"));
+    mountSheetGesture(panel, () => set({ sheet: "" }));
+    mountHomeInteractions(wrap);
   }
-  def._sheetWas = state.sheet;
+  const nextInlineSheet = root.querySelector(".rr-ed > .rr-sheet, .aa-sheet");
+  if (nextInlineSheet) {
+    if (!inlineSheet) revealSheet(nextInlineSheet);
+    mountSheetGesture(nextInlineSheet, () => id === "rr-editor" ? set({ rrCost: false }) : go("back"));
+  }
   phone.classList.toggle("dark-ui", !!def.dark);
   phone.classList.toggle("no-ind", !!def.noInd);
-  root.scrollTop = scroll;
-  planStepsPosition(root, oldPlan ? planLeft : null);
+  mountPlan(root);
   currentId = id;
-  watchSaleStep(root);
-  def.mount && def.mount(root, state);
+  renderedView = view;
+  renderedVisit = visitId();
+  if (obFlow(state).includes(id) || id === "ks-form" && state.ksOnboarding) {
+    const goal = id === "ks-form" ? state.ksFor : state.goal;
+    if (state.quizResume?.[goal] !== id) set({ quizResume: { ...state.quizResume, [goal]: id } }, false);
+  }
+  def.mount && def.mount(root, state, scroll);
+  mountHomeInteractions(root);
   heroZoom(root);
+  restoreScrollPosition(root, scroll);
   // Плавный переезд белой плашки вкладок со старого места на новое
   const segInd = root.querySelector(".segments .seg-ind");
-  if (segInd && segFrom !== null && segFrom !== segInd.parentElement.dataset.i && !heroDir) {
+  if (segInd && segFrom !== null && segFrom !== segInd.parentElement.dataset.i) {
     const to = segInd.style.getPropertyValue("--i");
     segInd.style.transition = "none"; segInd.style.setProperty("--i", segFrom);
     void segInd.offsetWidth;
     segInd.style.transition = ""; segInd.style.setProperty("--i", to);
   }
   if (softIn) { root.querySelectorAll(".hero-cta, .segments, .sheet-body").forEach((n) => n.classList.add("stage-" + softIn)); softIn = ""; }
-  if (stageDir) { root.querySelectorAll(".plan, .plan-block").forEach((n, i) => { n.classList.add("stage-" + stageDir); n.style.animationDelay = Math.min(i, 5) * 30 + "ms"; }); stageDir = ""; }
-  if (heroDir) { root.querySelector(".hero .geo, .hero .hero-title")?.parentElement.classList.add("slide-" + heroDir); heroDir = ""; }
   renderPult(id);
 }
 
 // Мягкая перерисовка: шапка, тело и нижняя панель экрана обновляются на месте, без моргания всего экрана
+function mountHomeInteractions(root) {
+  root.querySelectorAll(".goal-cards, .hscroll, .chips.scroll, .rr-tools, .ins-tariffs, .acc-snips, .live-rail").forEach(rail => {
+    const coast = rail.classList.contains("mort-program-rail") ? (_, left, velocity) => {
+      if (Math.abs(velocity) < .06 || quizScrollBehavior() === "instant") return;
+      const distance = Math.max(-76, Math.min(76, velocity * 105));
+      rail.scrollTo({ left: left + distance, behavior: "smooth" });
+    } : undefined;
+    bindQuizDrag(rail, coast);
+  });
+  root.querySelectorAll(".imv-scale").forEach(mountPriceScale);
+  mountMaintenance(root);
+}
+
 function softRender() {
   const phone = document.querySelector(".phone"), old = phone.querySelector(".screen"), def = SCREENS[currentId];
   const wrap = old && old.firstElementChild;
@@ -197,6 +319,7 @@ function softRender() {
   const fl = phone.querySelector(".floating.pinned"), nf = nw.querySelector(".floating");
   if (fl && nf) { nf.classList.add("pinned"); fl.replaceWith(nf); }
   const c2 = wrap.querySelector(".goal-cards"); if (c2) c2.scrollLeft = left;
+  mountHomeInteractions(wrap);
   thumbsBuilt = false; renderPult(currentId);
 }
 
@@ -213,25 +336,31 @@ const VARIANTS = {
     ["Форма пустая", { mortFill: false }],
     ["Форма заполнена", { mortFill: true }],
   ],
+  "ob-buy-terms": [["Условия покупки", { goal: "buy", sellingToo: false }], ["Условия покупки с продажей", { goal: "buy", sellingToo: true }]],
+  "ob-sell-terms": [["Условия продажи", { goal: "sell" }]],
+  "ob-stage": [["Этап продажи", { goal: "sell" }], ["Этап покупки", { goal: "buy", sellingToo: false }], ["Этап покупки с продажей", { goal: "buy", sellingToo: true }]],
   "ks-form": [
-    ["Форма заявки КС", { ksKbd: false }],
+    ["Форма заявки КС на продажу", { ksKbd: false, ksFor: "sell" }],
+    ["Форма заявки КС на покупку", { ksKbd: false, ksFor: "buy" }],
     ["Форма заявки КС: ввод номера", { ksKbd: true }],
   ],
   home: [
-    ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "" }],
+    ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "", sellStatus: "" }],
     ["Высокая точность", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "accuracy" }],
     ["Продать: активное объявление", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "", sellStatus: "ad" }],
     ["Продать: под присмотром КС", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "", sellStatus: "ks" }],
     ["Главная: после продажи", { tab: "sell", sold: true, goal: "sell", onboarded: true, sheet: "" }],
-    ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, quizDone: false, sheet: "" }],
-    ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "" }],
+    ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, quizDone: false, sheet: "", buyStatus: "", buyDealDone: false }],
+    ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "", buyDealDone: false }],
     ["Купить: поиск по фото, своя подборка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 1 }],
     ["Купить: поиск по фото, две подборки", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 2 }],
-    ["Купить: мои проверки, проверяются", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", chkFilter: "wait" }],
-    ["Купить: бронь и проверка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "book" }],
-    ["Купить: с Комфортной сделкой", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "ks" }],
-    ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: false }],
-    ["Владеть: ипотека добавлена", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: true }],
+    ["Купить: мои проверки, проверяются", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus:"", buyDealDone:false, buyCheckPreview:true, chkFilter: "wait" }],
+    ["Купить: забронировано, суммы не хватает", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "book", buyDealDone: false, buyBookingPreview:true, buyFunding: "short" }],
+    ["Купить: забронировано, суммы хватает", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "book", buyDealDone: false, buyBookingPreview:true, buyFunding: "enough" }],
+    ["Купить: с Комфортной сделкой", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "ks", buyDealDone: false }],
+    ["Главная: владеть", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: false, hasAddress: true }],
+    ["Владеть: ипотека добавлена", { tab: "own", goal: "own", onboarded: true, sheet: "", mortgage: true, hasAddress: true }],
+    ["Владеть: без адреса", { tab: "own", goal: "own", onboarded: true, sheet: "", hasAddress: false }],
   ],
   "rr-editor": [
     ["Редактор: генерация", { rrPhase: "loading", rrCost: false }],
@@ -245,7 +374,7 @@ function entries() {
   const groups = [...GROUP_ORDER.filter((g) => GROUPS.includes(g)), ...GROUPS.filter((g) => !GROUP_ORDER.includes(g))];
   const list = [];
   groups.forEach((g) => Object.entries(SCREENS).filter(([, d]) => d.group === g && !d.hidden).forEach(([id, d]) => {
-    (VARIANTS[id] || [[d.title, null]]).forEach(([title, patch]) => list.push({ id, title, patch, group: g }));
+    (VARIANTS[id] || [[d.title, d.group === "Квиз покупки" ? { goal: "buy" } : null]]).forEach(([title, patch]) => list.push({ id, title, patch, group: g }));
   }));
   return list;
 }
@@ -255,6 +384,8 @@ function activeIndex(list, id) { return list.findIndex((e) => isOn(e, id)); }
 function openEntry(e) {
   if (!e) return;
   setPultOpen(false);
+  if (e.group === "Проверка жилья") set({ checkListing:"", checkRequests:{}, checkSelection:{}, checkExpertSelection:{} }, false);
+  if (e.id === "home") set({ buyCheckPreview:false, buyBookingPreview:false, ksCabinetDeal:{}, planCursor:{} }, false);
   if (e.patch) { state = { ...state, ...e.patch }; save(); sheetNav = !!state.sheet && location.hash !== "#/" + e.id; }
   if (location.hash === "#/" + e.id) render(); else go(e.id);
 }
@@ -273,7 +404,7 @@ function buildThumbs() {
   let html = "", g = null;
   list.forEach((e, i) => {
     if (e.group !== g) { if (g) html += "</div>"; g = e.group; html += `<h2>${g}</h2><div class="pgrid">`; }
-    html += `<div class="thumb" role="button" tabindex="0" data-i="${i}" title="${e.title}"><div class="mini">${thumbScale(e.id, { ...state, ...(e.patch || {}) })}</div><span>${e.title}</span></div>`;
+    html += `<div class="thumb" role="button" tabindex="0" data-i="${i}" title="${e.title}"><div class="mini">${thumbScale(e.id, { ...state, sheet:"", ...(e.patch || {}) })}</div><span>${e.title}</span></div>`;
   });
   box.innerHTML = html + (g ? "</div>" : "");
   box.querySelectorAll(".mini .scale").forEach(pinThumb);
@@ -289,9 +420,11 @@ function thumbScale(id, st) {
   const def = SCREENS[id];
   let inner = "", sheet = "";
   try { inner = def.html(st); sheet = SHEETS[st.sheet] ? `<div class="bs-wrap">${SHEETS[st.sheet](st)}</div>` : ""; } catch { inner = ""; }
-  return `<div class="scale${def.dark ? " dark-ui" : ""}"><div class="screen${def.dark ? " dark" : ""}">${inner}</div>${sheet}${def.noInd ? "" : `<i class="home-ind"></i>`}</div>`;
+  return `<div class="scale${def.dark ? " dark-ui" : ""}" inert><div class="screen${def.dark ? " dark" : ""}">${inner}</div>${sheet}${def.noInd ? "" : `<i class="home-ind"></i>`}</div>`;
 }
 function pinThumb(sc) {
+  sc.querySelectorAll("form[id]").forEach(form => form.removeAttribute("id"));
+  sc.querySelectorAll("[form]").forEach(button => button.removeAttribute("form"));
   const fl = sc.querySelector(".screen .floating");
   if (fl) { fl.classList.add("pinned"); sc.insertBefore(fl, sc.querySelector(":scope > .bs-wrap, :scope > .home-ind")); }
 }
@@ -318,16 +451,19 @@ function renderCtl() {
   const ctl = document.querySelector(".pult-ctl");
   if (!ctl) return;
   const color = deviceColor();
+  const { tab } = state;
+  const ksCabinet = (tab === "sell" || tab === "buy") && state[tab + "Status"] === "ks";
   const seg = (items, cur) => `<div class="seg">${items.map(([v, t, attr]) => `<button class="${v === cur ? "on" : ""}" ${attr}>${t}</button>`).join("")}</div>`;
   ctl.innerHTML = `
     <span class="lbl">Цель</span>${seg([["sell", "Продать"], ["buy", "Купить"], ["own", "Владеть"]].map(([v, t]) => [v, t, `data-ctl='${JSON.stringify({ goal: v, tab: v })}'`]), state.tab)}
-    <span class="lbl">Этап</span>${seg(PLAN[state.tab].map((st, i) => [i, `${i + 1}`, `title="${st.name}" data-ctl='${JSON.stringify({ planStage: { ...state.planStage, [state.tab]: i } })}'`]), planStageIndex(state.tab, state))}
-    <span class="lbl">Продажа</span>${seg([[false, "До", `data-ctl='{"sold":false}'`], [true, "После", `data-ctl='{"sold":true}'`]], !!state.sold)}
+    <span class="lbl">Продажа</span>${seg([[false, "До", `data-ctl='{"sold":false,"hasAddress":true}'`], [true, "После", `data-ctl='{"sold":true,"hasAddress":false,"sellingToo":false}'`]], !!state.sold)}
+    ${ksCabinet ? `<span class="lbl">Кабинет КС · Демо</span>${seg([["completed", "Сделка завершена", `data-ctl='${JSON.stringify({ksCabinetDeal:{...state.ksCabinetDeal,[tab]:"completed"}})}'`]], state.ksCabinetDeal?.[tab])}` : ""}
     <span class="lbl">Оценка</span>${seg([["sell", "Продать"], ["ltr", "Надолго"], ["str", "Посуточно"]].map(([v, t]) => [v, t, `data-ctl='{"imvGoal":"${v}"}'`]), state.imvGoal)}
     <span class="lbl">Данные</span>${seg([["ok", "Есть"], ["loading", "Загрузка"], ["approx", "Примерно"], ["noarea", "Нет площади"], ["nosimilar", "Нет похожих"], ["nosimilar-ks", "Нет похожих + агент"], ["error", "Ошибка"]].map(([v, t]) => [v, t, `data-ctl='{"imvData":"${v}"}'`]), state.imvData)}
     <span class="lbl">Точность</span>${seg([["high", "Высокая"], ["limited", "Снижена"], ["photo", "Нет фото"], ["few", "Мало похожих"]].map(([v, t]) => [v, t, `data-ctl='{"acc":"${v}"}'`]), state.acc)}
     <span class="lbl">Блоки</span>${seg([["ok", "Есть"], ["loading", "Загрузка"], ["empty", "Пусто"], ["error", "Ошибка"]].map(([v, t]) => [v, t, `data-ctl='{"blocks":"${v}"}'`]), state.blocks)}
     <span class="lbl">Шапка</span>${seg([[false, "День", `data-ctl='{"night":false}'`], [true, "Ночь", `data-ctl='{"night":true}'`]], !!state.night)}
+    <span class="lbl">Сезон</span>${seg([["summer", "Лето", `data-ctl='{"heroSeason":"summer"}'`], ["winter", "Зима", `data-ctl='{"heroSeason":"winter"}'`]], state.heroSeason)}
     <span class="lbl">Корпус</span>${seg(COLORS.map(([v, t, c]) => [v, `<i class="sw" style="background:${c}"></i>${t}`, `data-color="${v}"`]), color)}
     <span></span><div><button class="reset pbtn">Начать с начала</button></div>`;
 }
@@ -347,9 +483,12 @@ function applyDevice() {
   const d = document.querySelector(".device");
   if (d) d.dataset.color = deviceColor();
 }
+const mobilePult = matchMedia("(max-width: 560px)");
+
 function fitDevice() {
   // В узком окне рамка делит ширину с пультом: оставляем пульту не меньше 220px
-  const kw = innerWidth <= 860 ? (innerWidth - 32 - 16 - 220) / 438 : 1;
+  const narrowWithPult = innerWidth <= 860 && !document.body.classList.contains("pult-hidden");
+  const kw = narrowWithPult ? (innerWidth - 32 - 16 - 220) / 438 : 1;
   const k = Math.max(0.5, Math.min(1, (innerHeight - 48) / 906, kw));
   document.documentElement.style.setProperty("--k", k.toFixed(3));
   // На телефоне экран в макетной ширине 375 масштабируется под ширину устройства целиком
@@ -361,6 +500,14 @@ function fitDevice() {
 function heroZoom(root) {
   const img = root.querySelector(".hero .hero-img");
   if (!img) return;
+  if (img.dataset.heroVideo) {
+    if (!img.hasAttribute("src")) {
+      img.muted = true;
+      img.autoplay = true;
+      img.src = img.dataset.heroVideo;
+    }
+    if (img.paused) img.play().catch(() => {});
+  }
   const upd = () => {
     const y = root.scrollTop;
     img.style.transform = y < 0
@@ -404,102 +551,149 @@ document.addEventListener("click", (e) => {
   if (nx && nx.closest(".phone")) {
     const scr = document.querySelector(".phone .screen"), ps = scr && scr.querySelector(".plan-steps");
     if (scr) scr.scrollTo({ top: 0, behavior: "smooth" });
-    if (ps) { planProg = Date.now(); ps.scrollTo({ left: planFirstOpen(ps), behavior: "smooth" }); }
+    if (ps) {
+      const current = ps.querySelector("[aria-current=step]");
+      const card = current?.nextElementSibling;
+      if (card) ps.scrollTo({ left: card.offsetLeft - ps.firstElementChild.offsetLeft, behavior: quizScrollBehavior() });
+    }
     return;
   }
-  const pl = e.target.closest("[data-plan]");
-  const plScroll = pl && pl.closest(".phone") ? pl.dataset.scroll : "";
-  if (pl && pl.closest(".phone")) {
-    // Шаг плана выполнен при нажатии на его блок; «Перейти к следующему этапу» меняет наполнение экрана
-    if (pl.hasAttribute("data-sale-final")) {
-      const rail = pl.closest(".plan-steps");
-      rail.scrollTo({ left: rail.scrollWidth, behavior: "smooth" });
+  const jump = e.target.closest(".phone [data-scroll-home]");
+  if (jump) { scrollToHomeBlock(jump.dataset.scrollHome); return; }
+  const check = e.target.closest(".phone [data-check-listing]");
+  if (check && !e.target.closest("[data-listing-fav]")) { startListingCheck(check.dataset.checkListing); return; }
+  const plan = e.target.closest(".phone [data-plan]");
+  if (plan) {
+    const [goal, index] = plan.dataset.plan.split(":");
+    set({ planCursor: { ...state.planCursor, [goal]: Number(index) } }, false);
+    if (plan.matches("a")) {
+      if (!plan.hasAttribute("aria-current")) requestAnimationFrame(() => render(true));
       return;
     }
-    const [goal, si] = pl.dataset.plan.split(":");
-    if (pl.hasAttribute("data-next")) { planStageMove(goal, +si, 1); return; }
-    if (pl.hasAttribute("data-pending")) { /* шаг ещё не выполнен: нажатие ведёт в незавершённую часть */ }
-    else if (!state.planDone.includes(pl.dataset.plan)) {
-      state = { ...state, planDone: [...state.planDone, pl.dataset.plan] }; save();
-      const bar = document.querySelector(".phone .plan-steps"), left = bar ? bar.scrollLeft : 0;
-      render(true);
-      // Выполненный шаг сразу перелистывается на следующий невыполненный (если пользователь сам не листал)
-      const ps = document.querySelector(".phone .plan-steps");
-      if (ps && !planUser) { planProg = Date.now(); ps.scrollLeft = left; ps.scrollTo({ left: planFirstOpen(ps), behavior: "smooth" }); }
-    }
-  }
-  // Шаг плана, чей блок лежит на главной (не шторка и не отдельный экран): подскролливаем к блоку
-  if (plScroll) {
-    const scr = document.querySelector(".phone .screen"), blk = scr && scr.querySelector(`[data-block="${plScroll}"]`);
-    if (blk) {
-      let y = 0, n = blk; while (n && n !== scr) { y += n.offsetTop; n = n.offsetParent; }
-      if (n !== scr) y -= scr.offsetTop;
-      scr.scrollTo({ top: Math.max(0, y - 12), behavior: "smooth" });
-    }
+    followPlan(goal, Number(index));
     return;
   }
   const el = e.target.closest("[data-go],[data-toast],[data-set]");
-  if (!el || !el.closest(".phone")) return;
+  if (!el || !el.closest(".phone") || e.target.closest("[data-listing-fav]")) return;
+  if (el.dataset.go === "bk-booked" && currentId === "bk-pay") {
+    if (flowOrigins.booking) flowOrigins.booking.completed = true;
+    if (state.tab === "buy") {
+      completePlanStep("buy", 7);
+      set({ buyStatus: "book", buyFunding: "", buyBookingPreview:false }, false);
+    }
+  }
+  if (el.dataset.go === "ks-form") {
+    if (!el.dataset.set?.includes('"ksFor"')) set({ ksFor: state.tab === "buy" ? "buy" : "sell", ksOnboarding: false }, false);
+  }
+  if (el.dataset.go?.startsWith("ob-") && currentId === "ob-filters" && !el.dataset.set?.includes("geoFromFilters")) set({ geoFromFilters: false }, false);
+  if (el.dataset.go === "ob-filters" && currentId !== "ob-district-picker" && currentId !== "ob-region-picker") set({ geoFromFilters: false }, false);
   if (el.dataset.set) {
     const patch = JSON.parse(el.dataset.set);
     // data-soft: меняется только содержимое экрана ниже, без перерисовки всего экрана (цель в онбординге)
-    if (el.hasAttribute("data-soft")) { set(patch, false); softRender(); } else set(patch);
+    if (el.hasAttribute("data-soft")) { set(patch, false); softRender(); }
+    else if (currentId === "home" && patch.tab && patch.tab !== state.tab) { set(patch, false); render(); }
+    else set(patch, !el.dataset.go || el.dataset.go === currentId);
   }
   if (el.dataset.toast) toast(el.dataset.toast);
-  if (el.dataset.go) { if (state.sheet) { state.sheet = ""; save(); } go(el.dataset.go); }
+  if (el.dataset.go === "home" && currentId === "sell-deal" && state.sold) completePlanStep("sell", 7);
+  if (el.dataset.go === "home" && currentId === "mort-offers" && state.tab === "buy") {
+    finishBuyerMortgage();
+    return;
+  }
+  if (el.dataset.go === "ins-pay") {
+    const insurer = el.closest("[data-ins-card]")?.dataset.insCard;
+    if (insurer) set({ insurer }, false);
+  }
+  if (el.dataset.go) {
+    if (state.sheet) { state.sheet = ""; save(); }
+    go(el.dataset.go, { back:el.hasAttribute("data-back") });
+  }
 });
 
 // Шапку «Мой дом» можно свайпать: между адресами, а после последнего — «Добавить новый адрес»
 (function initHeroSwipe() {
-  // Шапка следует за пальцем/курсором. Страницы: 0, 1 — адреса, 2 — «Добавить новый» (шапка экрана добавления).
-  // На соседний экран переходим после доезда, шапки на обоих экранах совпадают, поэтому без скачка.
-  let sx = null, sy = 0, dragging = false, swiped = false, track = null, w = 1, cur = 0;
-  const hero = (t) => t.closest && t.closest(".phone .hero.swipeable, .phone .hero.addnew");
-  const curPage = () => (document.querySelector(".phone .hero.addnew") ? 2 : state.addrPage === 1 ? 1 : 0);
-  const to = (pg) => { if (track) { track.style.transition = ""; track.style.transform = `translateX(${-pg * 100}%)`; } };
-  document.addEventListener("dragstart", (e) => { if (hero(e.target)) e.preventDefault(); });
-  document.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    const h = hero(e.target);
-    sx = h ? e.clientX : null; sy = e.clientY; swiped = false; dragging = false;
-    track = h ? h.querySelector(".geo-track") : null; cur = curPage();
-    w = track ? track.parentElement.offsetWidth || 1 : 1;
-  });
-  document.addEventListener("pointermove", (e) => {
-    if (sx === null) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (!dragging) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) dragging = true; else return; }
-    if (!track) return;
-    let off = dx;
-    if ((cur === 0 && dx > 0) || (cur === 2 && dx < 0)) off = dx * 0.3; // упор в край
-    track.style.transition = "none";
-    track.style.transform = `translateX(${-cur * w + off}px)`;
-  });
-  const end = (e) => {
-    if (sx === null) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-    if (!dragging || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) { to(cur); return; }
-    swiped = true;
-    const next = Math.max(0, Math.min(2, cur + (dx < 0 ? 1 : -1)));
-    to(next);
-    if (next === cur) return;
-    const dir = dx < 0 ? "l" : "r", low = () => document.querySelectorAll(".phone .hero .segments, .phone .hero .hero-cta, .phone .sheet-body");
-    // Низ экрана уезжает против движения и въезжает с противоположной стороны, как при смене этапа
-    low().forEach((n) => { n.style.transition = "transform .14s ease-out, opacity .14s ease-out"; n.style.transform = `translateX(${dx < 0 ? -40 : 40}px)`; n.style.opacity = "0"; });
-    const setDots = (p) => document.querySelectorAll(".phone .hero .dots i").forEach((d, i) => d.classList.toggle("on", i === p));
+  let drag, swiped = false;
+  const hero = target => target.closest?.(".phone [data-address-page]");
+  const moveTrack = (track, page) => {
+    track.style.transition = "";
+    track.style.transform = `translateX(${-page * 100}%)`;
+  };
+  const selectPage = (header, page, swipe = false) => {
+    const current = Number(header.dataset.addressPage), last = Number(header.dataset.addressLast);
+    moveTrack(header.querySelector(".geo-track"), page);
+    if (page === current) return;
+    if (page < last) set({ addrPage:page }, false);
+    if (page < last && current < last) {
+      header.dataset.addressPage = page;
+      header.querySelectorAll(".dot-page").forEach((button, index) => {
+        if (index === page) button.setAttribute("aria-current", "true");
+        else button.removeAttribute("aria-current");
+      });
+      Array.from(header.querySelector(".geo-track").children).forEach((slide, index) => {
+        if (index === page) slide.removeAttribute("aria-hidden");
+        else slide.setAttribute("aria-hidden", "true");
+        if (slide.matches("button")) slide.tabIndex = index === page ? 0 : -1;
+      });
+      return;
+    }
+    const destination = page === last ? "new-address" : addressSlideOrigin();
+    if (!swipe || quizScrollBehavior() === "instant") { go(destination, { back:page < last }); return; }
+    const dir = page > current ? "l" : "r";
+    const lower = header.parentElement.querySelectorAll(".segments, .hero-cta, .sheet-body");
+    lower.forEach(node => {
+      node.style.transition = "transform .14s ease-out, opacity .14s ease-out";
+      node.style.transform = `translateX(${dir === "l" ? -40 : 40}px)`;
+      node.style.opacity = "0";
+    });
     setTimeout(() => {
-      if (cur === 2) { state = { ...state, addrPage: 1 }; save(); softIn = dir; go("home"); }
-      else if (next === 2) { softIn = dir; go("new-address"); }
-      else {
-        state = { ...state, addrPage: next }; save(); setDots(next);
-        low().forEach((n) => { n.style.transition = ""; n.style.transform = ""; n.style.opacity = ""; n.classList.remove("stage-l", "stage-r"); void n.offsetWidth; n.classList.add("stage-" + dir); });
-      }
+      if (!header.isConnected) return;
+      softIn = dir;
+      go(destination, { back:page < last });
     }, 130);
   };
+  document.addEventListener("dragstart", (e) => { if (hero(e.target)) e.preventDefault(); });
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    const header = hero(e.target);
+    swiped = false;
+    drag = header ? { header, track:header.querySelector(".geo-track"), x:e.clientX, y:e.clientY, id:e.pointerId } : null;
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const { header, track, x, y } = drag;
+    const dx = e.clientX - x;
+    if (!drag.moved && (Math.abs(dx) <= 8 || Math.abs(dx) <= Math.abs(e.clientY - y) * 1.2)) return;
+    drag.moved = true;
+    const current = Number(header.dataset.addressPage), last = Number(header.dataset.addressLast);
+    const atEdge = current === 0 && dx > 0 || current === last && dx < 0;
+    const shift = dx / (track.parentElement.getBoundingClientRect().width || 1) * 100;
+    track.style.transition = "none";
+    track.style.transform = `translateX(${-current * 100 + shift * (atEdge ? .3 : 1)}%)`;
+  });
+  const end = (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const { header, track, x, y, moved } = drag;
+    drag = null;
+    if (!header.isConnected || !moved) return;
+    swiped = true;
+    const current = Number(header.dataset.addressPage), last = Number(header.dataset.addressLast);
+    const dx = e.clientX - x;
+    if (e.type === "pointercancel" || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(e.clientY - y) * 1.2) {
+      moveTrack(track, current);
+      return;
+    }
+    selectPage(header, Math.max(0, Math.min(last, current - Math.sign(dx))), true);
+  };
   document.addEventListener("pointerup", end);
-  document.addEventListener("pointercancel", (e) => { if (dragging) end(e); else sx = null; });
-  // Протягивание не должно нажимать кнопки под пальцем
-  document.addEventListener("click", (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener("pointercancel", end);
+  document.addEventListener("click", (e) => {
+    const header = hero(e.target);
+    if (swiped && e.detail > 0 && header) {
+      swiped = false; e.stopPropagation(); e.preventDefault(); return;
+    }
+    const dot = e.target.closest?.("[data-hero-page]");
+    if (dot && header) selectPage(header, Number(dot.dataset.heroPage));
+  }, true);
 })();
 
 // Крестик в поле виден, только когда в поле что-то введено
@@ -507,6 +701,15 @@ document.addEventListener("input", (e) => {
   const lab = e.target.closest(".phone .input");
   if (lab) lab.classList.toggle("empty", !e.target.value);
   if (e.target.matches("[data-suggest]")) suggest(e.target);
+  if (e.target.matches("[data-currency]")) formatCurrencyInput(e.target);
+  const key = e.target.dataset.quizValue;
+  if (key && e.target.closest(".phone")) {
+    set({ [key]: e.target.value }, false);
+    if (key === "salePrice") {
+      const next = document.querySelector(".phone > .floating [data-pass]");
+      if (next) next.disabled = !parseQuizNumber(e.target.value);
+    }
+  }
 });
 
 // Подсказки адреса при наборе (тестовые адреса, без сервера)
@@ -530,7 +733,7 @@ document.addEventListener("mousedown", (e) => {
   if (!b) return;
   e.preventDefault();
   const inp = b.closest(".addr-field").querySelector("input");
-  inp.value = b.dataset.pick; inp.closest(".input").classList.remove("empty");
+  inp.value = b.dataset.pick; inp.dispatchEvent(new Event("input", { bubbles: true }));
   b.parentElement.hidden = true;
 });
 document.addEventListener("focusout", (e) => {
@@ -539,15 +742,25 @@ document.addEventListener("focusout", (e) => {
 
 // Шторка живёт поверх своего экрана: при переходе на другой экран закрываем её
 window.addEventListener("hashchange", () => {
+  const position = readScrollPosition();
+  if (renderedVisit && position) {
+    visitPositions.set(renderedVisit, position);
+    recentPositions.set(position.view, position);
+  }
+  returnPosition ??= visitPositions.get(visitId());
   if (state.sheet && !sheetNav) { state.sheet = ""; save(); }
   // При переходе по сценарию оценка и ленты всегда с данными; другие состояния — только из пульта
   if (!keepData && (state.imvData !== "ok" || state.blocks !== "ok")) { state = { ...state, ...NO_DATA_RESET }; save(); thumbsBuilt = false; }
-  sheetNav = false; keepData = false; planUser = false;
+  sheetNav = false; keepData = false;
   render();
 });
 // «Начать с начала»: сбрасываем весь прогресс и открываем случайную точку входа
 function restart() {
   state = { ...DEFAULT_STATE }; save(); thumbsBuilt = false;
+  visitPositions.clear();
+  recentPositions.clear();
+  renderedVisit = null;
+  returnPosition = null;
   const pool = ENTRY.map(([id]) => id).filter((id) => "#/" + id !== location.hash);
   setPultOpen(false);
   go(pool[Math.floor(Math.random() * pool.length)]);
@@ -565,6 +778,19 @@ function setPultOpen(open) {
 function initPultPull() {
   const pull = document.querySelector(".pult-pull");
   if (!pull) return;
+  const reveal = document.querySelector(".pult-reveal");
+  const hide = document.querySelector(".pult-hide");
+  function toggle(open) {
+    if (mobilePult.matches) setPultOpen(open);
+    else {
+      document.body.classList.toggle("pult-hidden", !open);
+      fitDevice();
+      if (open) scaleThumbs();
+    }
+    (open ? hide : reveal).focus({ preventScroll:true });
+  }
+  reveal.addEventListener("click", () => toggle(true));
+  hide.addEventListener("click", () => toggle(false));
   let y0 = null;
   pull.addEventListener("pointerdown", (e) => { y0 = e.clientY; pull.setPointerCapture(e.pointerId); });
   pull.addEventListener("pointermove", (e) => { if (y0 !== null && e.clientY - y0 > 24) { y0 = null; setPultOpen(true); } });
@@ -595,7 +821,7 @@ window.addEventListener("DOMContentLoaded", () => {
       // Цель и продажа меняют главную — переходим на неё; остальные переключатели меняют текущий экран
       // Состояния оценки и лент видны на главной (оценка — ещё и на старте): с других экранов ведём туда
       const onImvScreen = ["#/home", "#/start"].includes(location.hash) && !("blocks" in patch && location.hash === "#/start");
-      const toHome = "goal" in patch || "sold" in patch || (["imvGoal", "imvData", "acc", "blocks"].some((k) => k in patch) && !onImvScreen);
+      const toHome = "goal" in patch || "sold" in patch || "ksCabinetDeal" in patch || (["imvGoal", "imvData", "acc", "blocks"].some((k) => k in patch) && !onImvScreen);
       keepData = toHome && location.hash !== "#/home";
       state = { ...state, ...patch, ...(toHome ? { onboarded: true } : {}) }; save(); thumbsBuilt = false;
       if (!toHome || location.hash === "#/home") render(); else go("home");
@@ -604,6 +830,8 @@ window.addEventListener("DOMContentLoaded", () => {
     else restart();
   });
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.sheet) { set({ sheet: "" }); return; }
+    if (e.key === "Escape" && currentId === "rr-editor" && state.rrCost) { set({ rrCost: false }); return; }
     if (e.target.closest("input,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
     if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }

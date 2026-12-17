@@ -58,7 +58,7 @@ SHEETS.mortCosts = () => `<div class="bs-dim" data-set='{"sheet":""}'></div>
       <div class="mort-costs">${MORT_COSTS.map(([t, v], i) => `<div class="mt-row m20 ${i === MORT_COSTS.length - 1 ? "last" : ""}"><span>${t}</span><span>${v}</span></div>`).join("")}</div>
       <p class="s20 sec" style="margin-top:20px">Разовые расходы. Суммы зависят от банка.</p>
     </div>
-    <div class="bs-foot"><button class="btn primary" data-set='{"sheet":""}'>Готово</button></div>
+    <div class="bs-foot"><button class="btn primary" data-go="mort-offers">Посмотреть предложения</button></div>
   </section>`;
 
 const MORT_FIELDS = [
@@ -72,11 +72,11 @@ screen("mort-add", {
     return `<div class="mort-screen">${mortTop("Добавить платёж по ипотеке")}
       <div class="mort-form" data-mortform>
         ${MORT_FIELDS.map(([l, v, u]) => `<div><div class="field-label">${l}</div>
-          <label class="input"><input value="${f ? v : ""}" inputmode="numeric" data-req><span>${f ? "" : u}</span>${f ? `<button type="button" class="ico" data-clear aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button>` : ""}</label></div>`).join("")}
+          <label class="input"><input value="${f ? v : ""}" inputmode="${u === "%" ? "decimal" : "numeric"}" data-mort-number="${u === "%" ? "rate" : "integer"}" data-req aria-label="${l}"><span>${f ? "" : u}</span>${f ? `<button type="button" class="ico" data-clear aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button>` : ""}</label></div>`).join("")}
         <div><div class="field-label">Оставшийся срок</div>
           <div class="mort-two">
-            <label class="input"><input value="${f ? "10 лет" : ""}" placeholder="Годы" data-req>${f ? `<button type="button" class="ico" data-clear aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button>` : ""}</label>
-            <label class="input"><input value="${f ? "0 месяцев" : ""}" placeholder="Месяцы" data-req>${f ? `<button type="button" class="ico" data-clear aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button>` : ""}</label>
+            <label class="input"><input value="${f ? "10" : ""}" placeholder="Годы" aria-label="Годы" inputmode="numeric" data-mort-number="term" data-req>${f ? `<button type="button" class="ico" data-clear aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button>` : ""}</label>
+            <label class="input"><input value="${f ? "0" : ""}" placeholder="Месяцы" aria-label="Месяцы" inputmode="numeric" data-mort-number="term" data-req>${f ? `<button type="button" class="ico" data-clear aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button>` : ""}</label>
           </div></div>
       </div>
       <div style="height:120px"></div>
@@ -89,7 +89,20 @@ screen("mort-add", {
 document.addEventListener("input", (e) => {
   const form = e.target.closest && e.target.closest("[data-mortform]");
   if (!form) return;
-  const ok = [...form.querySelectorAll("input[data-req]")].every((i) => i.value.trim());
+  const input = e.target;
+  if (input.dataset.mortNumber === "rate") {
+    const [whole, ...decimals] = input.value.replace(/[^0-9.,]/g, "").split(/[.,]/);
+    input.value = whole.slice(0,2) + (decimals.length ? "," + decimals.join("").slice(0,2) : "");
+  } else if (input.dataset.mortNumber === "term") {
+    input.value = input.value.replace(/\D/g, "").slice(0,2);
+  } else {
+    formatCurrencyInput(input);
+  }
+  input.closest(".input")?.classList.toggle("empty", !input.value);
+  const fields = [...form.querySelectorAll("input[data-req]")];
+  const ok = fields.every(i => /\d/.test(i.value)) && Number(fields[4].value) < 12
+    && (Number(fields[3].value) > 0 || Number(fields[4].value) > 0)
+    && fields.slice(0,3).every(i => parseQuizNumber(i.value) > 0);
   const b = form.closest(".phone")?.querySelector("[data-save]");
   if (b) b.disabled = !ok;
 });
@@ -102,16 +115,20 @@ screen("mort-offers", {
     const sel = Array.isArray(s.mortBanks) ? s.mortBanks : [1, 1, 0];
     const n = sel.filter(Boolean).length;
     return `<div class="mort-screen">${mortTop("Предложения банков")}
-      <p class="m20 mort-sub">Банк подтвердит ставку и*платёж после заявки</p>`.replace("и*платёж", "и платёж") + `
+      <p class="m20 mort-sub">Банк подтвердит ставку и*платёж после заявки в течение часа</p>`.replace("и*платёж", "и платёж") + `
+      <div class="chips scroll mort-programs" role="group" aria-label="Ипотечная программа">${["Базовая программа", "Семейная", "Военная"].map((label, i) => {
+        const selected = (s.mortProgram ?? 0) === i;
+        return `<button class="chip l${selected ? " on" : ""}" aria-pressed="${selected}" data-set='{"mortProgram":${i}}'>${label}</button>`;
+      }).join("")}</div>
       <div class="mort-banks">${MORT_BANKS.map(([ic, name, rate, pay, tag], i) => `
         <button class="card mb-card" data-set='${JSON.stringify({ mortBanks: sel.map((v, j) => (j === i ? (v ? 0 : 1) : v)) })}'>
-          <span class="mb-head m20"><img src="${A(ic)}" alt="" style="width:18px;height:18px"><span>${name}</span>${tag ? `<span class="badge green">${tag}</span>` : ""}</span>
+          <span class="mb-head m20"><img src="${A(ic)}" alt="" style="width:18px;height:18px"><span>${name}</span>${tag ? `<span class="badge small green">${tag}</span>` : ""}</span>
           <span class="mb-rate">${rate} годовых</span>
           <span class="m20 sec">${pay} в месяц · 10 лет</span>
           <img class="mb-ck" src="${A(sel[i] ? "check-on.svg" : "check-off.svg")}" alt="">
         </button>`).join("")}</div>
       <div style="height:150px"></div>
     </div>
-    <div class="floating mort-float"><button class="btn primary" ${n ? "" : "disabled"} data-toast="Запрос отправлен ${n} ${bankWord(n)}" data-go="home">Отправить запрос ${n} ${bankWord(n)}</button><p class="s20 sec">Можно отправить нескольким банкам</p></div>`;
+    <div class="floating mort-float"><button class="btn primary" ${n ? "" : "disabled"} data-toast="Запрос отправлен ${n} ${bankWord(n)}" data-go="home">${n ? `Отправить запрос ${n} ${bankWord(n)}` : "Выберите банк"}</button><p class="s20 sec">Можно отправить нескольким за раз</p></div>`;
   },
 });

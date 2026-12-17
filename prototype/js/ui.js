@@ -2,6 +2,15 @@
 const A = (f) => `assets/${f}`;
 const nb = (s) => String(s).replace(/\*/g, " ");
 
+function livePage(title, content, footer = "", options = {}) {
+  const { dark = false, nav = title, navSubtitle = "", right = "", back = "back", left = "", noStatus = false, className = "" } = options;
+  return `<div class="ob live-page${dark ? " live-dark" : ""}${className ? " " + className : ""}">${noStatus ? "" : UI.statusBar(dark)}${UI.navBar({ title:nav, subtitle:navSubtitle, inverse:dark, backTo:back, left, right })}
+    <div class="col live-content">${title && nav !== title ? `<h1 class="h25">${title}</h1>` : ""}${content}</div>
+    ${footer ? `<div class="floating${dark ? " floating-dark" : ""}">${footer}</div>` : ""}</div>`;
+}
+function resultMessage(title,text) {
+  return `<div class="live-result"><img src="${A("circular-check.svg")}" alt=""><h1 class="h25">${title}</h1><p class="m20">${text}</p></div>`;
+}
 const UI = {
   statusBar(inverse = false) {
     return `<div class="statusbar ${inverse ? "inv" : ""}">
@@ -14,17 +23,26 @@ const UI = {
     </div>`;
   },
 
-  navBar({ title = "", back = true, inverse = false, right = "", backTo = "back", left = "" } = {}) {
-    const ico = left || (back ? `<button class="nb-left" data-go="${backTo}" aria-label="Назад"><img class="icon ${inverse ? "" : "inv-icon"}" src="${A("arrow-back.svg")}" alt=""></button>` : "");
-    return `<div class="navbar">${ico}${title ? `<div class="nb-title">${nb(title)}</div>` : ""}${right}</div>`;
+  navBar({ title = "", subtitle = "", back = true, inverse = false, right = "", backTo = "back", left = "" } = {}) {
+    const ico = left || (back ? `<button class="nb-left" data-go="${backTo}" data-back aria-label="Назад"><img class="icon ${inverse ? "" : "inv-icon"}" src="${A("arrow-back.svg")}" alt=""></button>` : "");
+    const heading = subtitle ? `<div class="nb-heading"><div class="nb-title">${nb(title)}</div><div class="nb-subtitle">${nb(subtitle)}</div></div>`
+      : title ? `<div class="nb-title">${nb(title)}</div>` : "";
+    return `<div class="navbar">${ico}${heading}${right}</div>`;
   },
 
   closeBtn(inverse = false, to = "back") {
-    return `<button class="nb-left" data-go="${to}" aria-label="Закрыть"><img class="icon ${inverse ? "inv-icon" : ""}" src="${A("close.svg")}" alt=""></button>`;
+    return `<button class="nb-left" data-go="${to}" data-back aria-label="Закрыть"><img class="icon ${inverse ? "inv-icon" : ""}" src="${A("close.svg")}" alt=""></button>`;
   },
 
   arrowDot() {
     return `<span class="arrow-dot"><img src="${A("arrow-right-white.svg")}" alt=""></span>`;
+  },
+
+  glassSegments(items, selected, { className = "", label = "", action = false } = {}) {
+    const active = Math.max(0, items.findIndex(([id]) => id === selected));
+    return `<div class="segments ${className}"${action ? "" : ' role="tablist"'}${label ? ` aria-label="${label}"` : ""} data-i="${active}" style="--tabs:${items.length};--segment-gaps:${7 + items.length}px">
+      <i class="seg-ind" style="--i:${active}"></i>
+      ${items.map(([id, text, attrs]) => `<button type="button"${action ? "" : ` role="tab" aria-selected="${id === selected}"`} class="${id === selected ? "on" : ""}" ${attrs || ""}>${text}</button>`).join("")}</div>`;
   },
 
   secTitle(text, arrow = false, to = "") {
