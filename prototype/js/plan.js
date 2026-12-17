@@ -369,8 +369,8 @@ function buyPlanContent(s) {
 }
 
 function ownHome(s) {
-  return `${brigadeStatus(s, "own")}${s.hasAddress === false ? ownAddressPrompt() : ownZhku(s)}${ownGoods(s)}
-    ${ownCases(s)}${s.hasAddress === false ? "" : ownNearby(s)}${ownRepair()}
+  return `${brigadeStatus(s, "own")}${s.hasAddress === false ? ownAddressPrompt() : ownZhku(s)}${ownCases(s)}
+    ${ownGoods(s)}${s.hasAddress === false ? "" : ownNearby(s)}${ownRepair()}
     ${UI.journal("Удобно устроиться")}${s.hasAddress === false ? ownAddressPrompt(true) : ownAbout(s)}`;
 }
 
