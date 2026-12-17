@@ -152,7 +152,7 @@ screen("ob-sell-terms", {
         <div class="field-label" style="margin-bottom:0">Уточните цену</div>
         <div class="m20" style="margin-bottom:12px">По рынку <span class="ok">22,8—24,5 млн ₽</span></div>
         ${quizMoney(s, "salePrice", "22 800 000", "Цена продажи")}
-        <div class="hint">Продадите за 60–90 дней</div>
+        <div class="hint">Продадите за 6–9 месяцев</div>
       </div>
     </div>
     ${obFooter(s, "ob-sell-terms")}
@@ -175,7 +175,7 @@ screen("ob-buy-terms", {
           <img src="${A(s.sellingToo ? "switch-on.svg" : "switch-off.svg")}" alt="">
         </button>
         ${s.sellingToo ? `${quizMoney(s, "salePrice", "22 800 000", "Цена продажи")}
-          <div class="hint">Продадите за 60–90 дней</div>
+          <div class="hint">Продадите за 6–9 месяцев</div>
           <div style="margin-top:16px">${addressField(s)}</div>` : ""}
       </div>`}
       <button class="sw-row" data-set='{"quizMortgage":${!s.quizMortgage}}'>
