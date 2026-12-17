@@ -37,7 +37,7 @@ body {
   font-family: var(--font);
   font-size: 15px; line-height: 20px;
   color: var(--text);
-  background: #e9e7e4;
+  background: #f2f1f0;
   -webkit-font-smoothing: antialiased;
 }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit; }
@@ -61,9 +61,9 @@ h1, h2, h3, h4 { margin: 0; font-weight: inherit; }
 /* ---------- Оболочка: iPhone 18 Pro + пульт ---------- */
 /* Экран iPhone 18 Pro — 402×874 pt (2622×1206 px, 3x). Макеты нарисованы в 375 pt,
    поэтому экран прототипа 375×815 увеличен в 402/375 раза и занимает весь дисплей. */
-body { background: #e9e7e4; }
-.stage { min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; gap: 40px; padding: 24px; }
-.device-wrap { position: sticky; top: 24px; flex: none; zoom: var(--k, 1); }
+body { background: #f2f1f0; }
+.stage { --pult-width: 560px; min-height: 100dvh; display: flex; justify-content: center; align-items: center; padding: 24px; }
+.device-wrap { position: relative; flex: none; zoom: var(--k, 1); }
 .device {
   --metal: #d9dadc; --metal-hi: #f6f6f7; --metal-lo: #a9abae;
   position: relative; width: 434px; height: 906px; padding: 4px; border-radius: 78px;
@@ -96,7 +96,7 @@ body { background: #e9e7e4; }
 .phone-ind { z-index: 60; }
 
 /* Пульт */
-.pult { width: 560px; flex: none; font-size: 13px; line-height: 18px; display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
+.pult { position: fixed; z-index: 100; top: 24px; bottom: 0; left: 24px; width: var(--pult-width); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; font-size: 13px; line-height: 18px; display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
 .pult-head { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; }
 .pult h1 { font-size: 20px; line-height: 24px; font-weight: 800; }
 .pult-now { color: var(--text-secondary); margin-top: 2px; }
@@ -134,11 +134,11 @@ body { background: #e9e7e4; }
 .thumb.on { background: #fff; box-shadow: 0 0 0 2px #141414; }
 .pult-hint { color: var(--text-secondary); }
 
-@media (max-width: 1100px) { .pult { width: 400px; } .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-/* Узкое окно (например, просмотр с открытой панелью комментариев): рамка и пульт рядом, пульт уже */
+@media (max-width: 1100px) { .stage { --pult-width: 400px; } .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* В узком окне пульт компактнее и открывается поверх макета. */
 @media (max-width: 860px) {
-  .stage { gap: 16px; padding: 16px; }
-  .pult { width: auto; flex: 1 1 0; min-width: 200px; }
+  .stage { --pult-width: 220px; padding: 16px; }
+  .pult { left: 16px; top: 16px; }
   .pult-head { flex-wrap: wrap; }
   .pult-ctl { grid-template-columns: 1fr; gap: 6px; }
   .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -153,15 +153,15 @@ body { background: #e9e7e4; }
   .hw, .island { display: none; }
   .phone { width: 375px; height: calc(100dvh / var(--m, 1)); zoom: var(--m, 1); }
   /* Пульт — шторка, которая вытягивается сверху */
-  .pult { display: flex; position: fixed; z-index: 200; left: 0; right: 0; top: 0; width: auto; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
-    padding: env(safe-area-inset-top) 12px 0; background: #e9e7e4; border-radius: 0 0 24px 24px; box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  .pult { display: flex; position: fixed; z-index: 200; left: 0; right: 0; top: 0; bottom: auto; width: auto; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding: env(safe-area-inset-top) 12px 0; background: #f2f1f0; border-radius: 0 0 24px 24px; box-shadow: 0 12px 40px rgba(0,0,0,.25);
     transform: translateY(calc(-100% - 20px)); transition: transform .3s cubic-bezier(.8,0,.8,.2), visibility 0s .3s; visibility: hidden; }
   body.pult-open .pult { transform: none; transition: transform .3s cubic-bezier(.2,.8,.2,1); visibility: visible; }
   .pult-head { flex-wrap: nowrap; }
   .pult-ctl { grid-template-columns: auto 1fr; }
   .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pult-hint { display: none; }
-  html .pult-grab { display: block; position: sticky; bottom: 0; margin: 0 -12px; padding: 10px 0 12px; background: #e9e7e4; }
+  html .pult-grab { display: block; position: sticky; bottom: 0; margin: 0 -12px; padding: 10px 0 12px; background: #f2f1f0; }
   html .pult-pull { display: block; }
   body:not(.pult-open) .pult-reveal { display: grid; top: calc(env(safe-area-inset-top) + 4px); left: calc(env(safe-area-inset-left) + 8px); }
   html .pult-scrim { display: block; opacity: 0; visibility: hidden; transition: opacity .2s ease-in, visibility 0s .2s; }
