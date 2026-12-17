@@ -226,7 +226,7 @@ function buyBooked(s, enough) {
   const status = listingCheckStatus(buyCheckRecords(s).booking);
   const date = s.bookingDays || !s.buyBookingPreview ? bookingEnd(s) : "31.12";
   return `<section class="col block buy-booked"><h2 class="h25">Вы покупаете</h2>${saleObject("bk-booked")}
-    <div class="chips">
+    <div class="chips scroll">
       <button class="chip" data-go="bk-booked">Забронировано до ${date}<img src="${A("buy-book-calendar.svg")}" alt=""></button>
       <button class="chip" data-check-listing="booking">${status === "ok" ? `Проверено<img src="${A("acc/check.svg")}" alt="">` : status === "wait" ? `Проверяется<img class="book-chip-time" src="${A("check-time.svg")}" alt="">` : `Проверить жильё<img src="${A("ins-shield.svg")}" alt="">`}</button>
     </div>${purchaseFunding(enough)}</section>`;

@@ -486,9 +486,9 @@ function applyDevice() {
 const mobilePult = matchMedia("(max-width: 560px)");
 
 function fitDevice() {
-  // В узком окне рамка делит ширину с пультом: оставляем пульту не меньше 220px
-  const narrowWithPult = innerWidth <= 860 && !document.body.classList.contains("pult-hidden");
-  const kw = narrowWithPult ? (innerWidth - 32 - 16 - 220) / 438 : 1;
+  const stage = getComputedStyle(document.querySelector(".stage"));
+  const availableWidth = innerWidth - parseFloat(stage.paddingLeft) - parseFloat(stage.paddingRight);
+  const kw = availableWidth / 438;
   const k = Math.max(0.5, Math.min(1, (innerHeight - 48) / 906, kw));
   document.documentElement.style.setProperty("--k", k.toFixed(3));
   // На телефоне экран в макетной ширине 375 масштабируется под ширину устройства целиком

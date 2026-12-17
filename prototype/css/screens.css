@@ -1056,7 +1056,7 @@ a.plan-card { color: inherit; text-decoration: none; }
 .photo-upload:focus-within { outline:2px solid #e3e3e3; outline-offset:-2px; }
 .photo-upload input { position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; }
 .buy-booked .sales-object { margin-top: 16px; }
-.buy-booked .chips { margin-top:12px; flex-wrap:nowrap; overflow-x:auto; }
+.buy-booked .chips { margin-top:12px; }
 .buy-booked .chip { gap:3px; flex:none; }
 .buy-booked .chip img { width:14px; height:16px; object-fit:contain; }
 .buy-booked .chip .book-chip-time { height:14px; }
