@@ -342,7 +342,6 @@ const VARIANTS = {
   "ks-form": [
     ["Форма заявки КС на продажу", { ksKbd: false, ksFor: "sell" }],
     ["Форма заявки КС на покупку", { ksKbd: false, ksFor: "buy" }],
-    ["Форма заявки КС: ввод номера", { ksKbd: true }],
   ],
   home: [
     ["Главная: продать", { tab: "sell", sold: false, goal: "sell", onboarded: true, sheet: "", sellStatus: "" }],
