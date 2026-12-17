@@ -54,7 +54,6 @@ function activePlanStep(goal, s = state) {
 
 function visiblePlan(goal, s) {
   return PLANS[goal].flatMap(([title, description], id) => {
-    if (goal === "sell" && s.sellStatus && id === 4) return []; // число шагов не меняется до конца плана (без «Разместите объявление» после публикации)
     if (goal === "sell" && id === 5 && s.sellStatus === "ks") return [[id, "Поиск покупателя", "Комфортная сделка продвигает\nобъявление, чтобы ускорить сделку."]];
     if (goal === "sell" && id === 5 && s.sellStatus === "ad") return [[id, "Долго не продаётся?", "Профессионал из Комфортной\nсделки знает, почему*— спросите."]];
     if (((goal === "sell" && id === 7 && s.sellStatus === "ks") || (goal === "buy" && id === 8 && s.buyStatus === "ks"))) {
