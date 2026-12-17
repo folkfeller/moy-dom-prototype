@@ -382,6 +382,7 @@ const VARIANTS = {
     ["Главная: после продажи", { tab: "sell", sold: true, goal: "sell", onboarded: true, sheet: "" }],
     ["Главная: купить", { tab: "buy", goal: "buy", onboarded: true, quizDone: false, sheet: "", buyStatus: "", buyDealDone: false }],
     ["Главная: купить после квиза", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "", buyDealDone: false }],
+    ["Главная: купить, шаг «Сходите на просмотр»", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus: "", buyDealDone: false, buyViewing: true, buyViewingReview: "", buyCheckPreview: true, planCursor: { buy: 4 } }],
     ["Купить: поиск по фото, своя подборка", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 1 }],
     ["Купить: поиск по фото, две подборки", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", phState: 2 }],
     ["Купить: мои проверки, проверяются", { tab: "buy", goal: "buy", onboarded: true, quizDone: true, sheet: "", buyStatus:"", buyDealDone:false, buyCheckPreview:true, chkFilter: "wait" }],
@@ -411,7 +412,7 @@ function entries() {
   }));
   return list;
 }
-const isOn = (e, id) => e.id === id && (!e.patch || Object.entries(e.patch).every(([k, v]) => state[k] === v));
+const isOn = (e, id) => e.id === id && (!e.patch || Object.entries(e.patch).every(([k, v]) => v && typeof v === "object" ? JSON.stringify(state[k]) === JSON.stringify(v) : state[k] === v));
 function activeIndex(list, id) { return list.findIndex((e) => isOn(e, id)); }
 
 function openEntry(e) {
