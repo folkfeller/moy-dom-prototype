@@ -457,8 +457,9 @@ function buyFinance() {
     <div class="fin-head"><b class="h25">23 890 000 ₽</b><p class="m20">Ваши финансовые возможности</p></div>
     <div class="fin-bar" aria-hidden="true"><i></i><i></i></div>
     <div class="legend">${legendRow("#00c95c", "Сумма от продажи жилья", "22,9 млн ₽")}${legendRow("#965eeb", "Накопления", "500 тыс. ₽")}</div>
-    <div class="fin-mortgage card"><img class="fin-banks" src="${A("fin-banks.png")}" alt="Альфа-Банк, ВТБ, МКБ">
-      <b class="h25">~5 000 000 ₽</b><p class="m20">Вам предодобрена ипотека</p><p class="s20 sec">от 12 000 ₽ в месяц</p></div>
+    <div class="fin-mortgage"><img class="fin-banks" src="${A("fin-banks.png")}" alt="Альфа-Банк, ВТБ, МКБ">
+      <button class="card fin-mortgage-card" data-go="buy-mortgage-approval">
+        <b class="h25">~5 000 000 ₽</b><span class="m20">Вам предодобрена ипотека</span><span class="s20 sec">от 12 000 ₽ в месяц</span></button></div>
     <button class="btn" data-toast="Расчёт — экран в разработке">Подробнее, как посчитали</button>
   </section>`;
 }
