@@ -315,7 +315,7 @@ function sellPlanContent(s) {
     ${deal ? "" : `${homeBlock("find-buyer", sellBetter(s))}${repairForSale()}${UI.journal("Как удачно продать")}`}
     ${ks && deal ? "" : sellTip(s)}
     ${deal ? `${transactionDocuments(s)}${tempHousing()}` : brigadeStatus(s, "sell")}
-    ${homeActions("sell")}`;
+    ${homeActions("sell", s)}`;
 }
 
 screen("home", {

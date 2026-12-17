@@ -581,6 +581,8 @@ document.addEventListener("click", (e) => {
   const ps = e.target.closest("[data-pass]");
   if (ps && ps.closest(".phone") && !state.obPassed.includes(ps.dataset.pass)) { state = { ...state, obPassed: [...state.obPassed, ps.dataset.pass] }; save(); }
   // «К следующему шагу» внизу экрана: наверх, к первой карточке плана, которую ещё не выполнили
+  const ng = e.target.closest("[data-next-goal]");
+  if (ng && ng.closest(".phone")) { set({ tab: ng.dataset.nextGoal, goal: ng.dataset.nextGoal, sheet: "" }); return; }
   const nx = e.target.closest("[data-next-step]");
   if (nx && nx.closest(".phone")) {
     const scr = document.querySelector(".phone .screen"), ps = scr && scr.querySelector(".plan-steps");
