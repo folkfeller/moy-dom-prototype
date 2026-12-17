@@ -29,7 +29,7 @@ function listingDetail(s, primary, booking = "") {
       ${primary?[`Лесная <span class="sec">16–20 мин.</span>`,`Выборгская <span class="sec">21–30 мин.</span>`,`Площадь Мужества <span class="sec">От 31 мин.</span>`].map(text=>`<div class="listing-metro"><i></i>${text}</div>`).join(""):""}
       <p>${address}</p><details class="listing-map"><summary>Показать на карте</summary><img class="live-map" src="${A(primary?"map-spb.jpg":"map-msk.jpg")}" alt="Карта района"></details></section>
     <button class="btn" data-check-listing="${booking === "booked" ? "booking" : "1"}">Проверить жильё</button>
-    <button class="btn" data-go="mort-preapproval">Рассчитать ипотеку</button>`, "", { right, back:"return-booking", className:"listing-detail" });
+    <button class="btn" data-go="mort-preapproval">Рассчитать ипотеку</button>`, booking === "booked" ? '<button class="btn primary" data-go="home">В Мой дом</button>' : "", { right, back:"return-booking", className:"listing-detail" });
 }
 // Экраны раздела «Выдача и карточка» (секция «Что показываем в айтеме», 15288:177384) — растровые экспорты макета 2x
 // с кликабельными зонами, чтобы совпадать с макетом. «Забронировать» ведёт в сценарий бронирования.
@@ -47,7 +47,7 @@ function nsScreen(id, title, group, img, h, zs) {
 nsScreen("serp-new", "Выдача: новостройки", SR, "sr-sn", 2365, [NS_BACK, [16, 600, 343, 320, "card-new", "ЖК «Малина Парк»"]]);
 nsScreen("card-new", "Карточка: новостройка", SR, "sr-cn", 3181, [NS_BACK, [16, 535, 343, 52, "bk-period", "Забронировать"]]);
 nsScreen("serp-sec", "Выдача: вторичка", SR, "sr-sv", 2365, [NS_BACK, [0, 540, 375, 350, "card-sec", "2-к. квартира, 12 500 000 ₽"]]);
-nsScreen("card-sec", "Карточка: вторичка", SR, "sr-cv", 2839, [NS_BACK, [16, 570, 343, 52, "bk-period", "Забронировать"]]);
+nsScreen("card-sec", "Карточка: вторичка", SR, "sr-cv", 2839, [NS_BACK, [16, 570, 343, 52, "bk-period", "Забронировать"], [16, 2749, 343, 52, "chk-ur-nomer", "Заказать расширенную проверку"]]);
 document.addEventListener("click", event => {
   const fav = event.target.closest(".phone [data-detail-favorite]");
   if (fav) {
