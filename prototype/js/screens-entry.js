@@ -15,10 +15,13 @@ const ENTRY = [
   ["ep-house", "Жить: дом", "dom", 1064, [10, 574, 355, 72]],
 ];
 
+// Постоянные точки входа остаются в продукте всегда, остальные — промо (временные).
+const ENTRY_PERMANENT = new Set(["ep-realty-widget", "ep-profile", "ep-addresses", "ep-ad"]);
+
 ENTRY.forEach(([id, title, img, h, [x, y, w, hh]]) => {
   screen(id, {
     title,
-    group: "Точки входа",
+    group: ENTRY_PERMANENT.has(id) ? "Точки входа: постоянные" : "Точки входа: промо",
     noInd: true,
     html: () => `<div class="entry" style="height:${h}px">
       <img class="entry-img" src="${A("entry/" + img + ".jpg")}" alt="${title}">
