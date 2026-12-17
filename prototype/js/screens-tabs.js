@@ -457,6 +457,7 @@ function buyFinance(s) {
   // Те же начальные значения, что в квизе. Выключенная продажа не добавляет старую цену к бюджету.
   const sale = s.sellingToo && !s.sold ? parseQuizNumber(s.salePrice ?? "22 800 000") : 0;
   const total = savings + sale;
+  if (!total) return "";
   const approved = s.buyFunding === "enough" || [2, 6].some(step => s.planDone.includes(planDoneKey("buy", step)));
   return `<section class="col block buy-finance">
     <div class="fin-head"><b class="h25">${expenseMoney(total)}</b><p class="m20">Ваши финансовые возможности</p></div>
