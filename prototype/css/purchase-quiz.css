@@ -41,7 +41,7 @@
 .picker-reset { width: auto; padding-inline: 12px; color: #0099f7; }
 .picker-selection { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 12px; }
 .picker-selection .chip { gap: 4px; }
-.picker-selection img { width: 13px; height: 14px; }
+.picker-selection [data-drop] img { width: 14px; height: 20px; flex: none; object-fit: contain; }
 .picker-item { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; }
 .picker-item input { accent-color: #141414; width: 22px; height: 22px; margin: 0; flex: none; }
 .picker-item .lk { width: 20px; height: 20px; display: grid; place-items: center; position: relative; }

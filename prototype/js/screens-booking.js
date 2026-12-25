@@ -5,6 +5,17 @@ const BOOK_TOTAL = "100 500 ₽";
 const BOOK_PAYMENT = "100 000 ₽";
 const BOOK_INFO = '<img src="assets/book-info.svg" width="20" height="20" alt="">';
 
+const DEMO_BOOKING_HOME = {
+  img:"book-gallery-1.jpg", price:"22 500 000 ₽", params:"3-к. квартира, 95,8 м², 18/18 эт.",
+  address:"Полюстровский пр-т, 75", metro:"Лесная",
+};
+function bookedHome(s) {
+  return BUY_LISTINGS.find(item => item.id === s.bookedListing) || DEMO_BOOKING_HOME;
+}
+function bookingHome(s) {
+  return BUY_LISTINGS.find(item => item.id === s.bookingListing) || DEMO_BOOKING_HOME;
+}
+
 function bookingDate(value) {
   return value <= 30 ? [value, "июня", "06"] : [value - 30, "июля", "07"];
 }
@@ -54,7 +65,7 @@ screen("bk-period", { title:"Выбрать период", group:BK, html:s=>liv
 screen("bk-confirm", { title:"Подтверждение брони", group:BK, html:s=>livePage("Подтверждение брони",
   `<div class="book-confirm">
   ${bookingHint("Оплата после подтверждения")}
-  ${bookingObject()}
+  ${bookingObject(bookingHome(s))}
   <section class="col book-section"><h2 class="h25">Даты</h2><button class="btn book-dates" data-go="bk-period">${bookingDays(s)}<img src="${A("chevron-down-ios.svg")}" alt=""></button></section>
   <form id="booking-contacts" class="live-options book-section"><h2 class="h25">Ваши контакты</h2><p class="m20 book-contact-sub">Застройщик позвонит для подтверждения</p>
   ${[["Имя","text","Александр"],["Телефон","tel","+7 999 999–99–99"],["Почта","email","mail@mail.com"]].map(([label,type,demo])=>`<label class="input"><input aria-label="${label}" autocomplete="off" type="${type}" placeholder="${label}" value="${demo}" required><button class="ico" data-clear type="button" aria-label="Очистить"><img src="${A("input-close.svg")}" alt=""></button></label>`).join("")}</form>
@@ -88,10 +99,10 @@ screen("bk-main", { title:"Недвижимость: моя бронь", group:B
   <label class="input"><input placeholder="Москва, район, метро" aria-label="Где искать"></label><div class="chips">
   ${["Купить","Снять","Посуточно"].map((item,i)=>`<button class="chip ${(s.bookingSearch||0)===i?"on":""}" data-set='{"bookingSearch":${i}}'>${item}</button>`).join("")}</div>
   <button class="btn primary" data-go="serp-new">Показать объявления</button>
-  <h2 class="h25">Моя бронь</h2>${bookingObject("bk-booked")}<p class="m20 sec">Бронь до ${bookingDays(s).split(" — ").at(-1).split(",")[0]}</p>`) });
+  <h2 class="h25">Моя бронь</h2>${bookingObject(bookedHome(s), "bk-booked")}<p class="m20 sec">Бронь до ${bookingDays(s).split(" — ").at(-1).split(",")[0]}</p>`) });
 
-function bookingObject(to="bk-card") {
-  return `<button class="live-object" data-go="${to}"><img src="${A("book-gallery-1.jpg")}" alt=""><span><b>3-к. квартира, 95,8 м², 18/18 эт.</b><span>ЖК Метрополия, Setle Group</span><span class="sec">Полюстровский пр-т, 75</span></span></button>`;
+function bookingObject(home, to = "bk-card") {
+  return `<button class="live-object" data-go="${to}"><img src="${A(home.img)}" alt=""><span><b>${nb(home.params)}</b><span class="sec">${home.address}</span></span></button>`;
 }
 
 document.addEventListener("click", event => {

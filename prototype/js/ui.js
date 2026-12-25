@@ -11,6 +11,20 @@ function livePage(title, content, footer = "", options = {}) {
 function resultMessage(title,text) {
   return `<div class="live-result"><img src="${A("circular-check.svg")}" alt=""><h1 class="h25">${title}</h1><p class="m20">${text}</p></div>`;
 }
+function successStatusPage(title, text, action, close = false) {
+  const closeButton = close
+    ? `<button class="nb-left" ${action} aria-label="Закрыть"><img class="icon" src="${A("close.svg")}" alt=""></button>`
+    : "";
+  return `<div class="ob success-status">
+    ${UI.statusBar()}${UI.navBar({ back:false, left:closeButton })}
+    <div class="success-status-content">
+      <img src="${A("ins-status-success.png")}" alt="">
+      <h1 class="h20">${title}</h1>
+      <p class="m20">${text}</p>
+    </div>
+    <div class="success-status-footer"><button class="btn primary" ${action}>Вернуться в Мой дом</button></div>
+  </div>`;
+}
 const UI = {
   statusBar(inverse = false) {
     return `<div class="statusbar ${inverse ? "inv" : ""}">
@@ -67,9 +81,11 @@ const UI = {
     return `<section class="plan"><div class="plan-bar">${bar}</div><div class="plan-steps">${cards}</div></section>`;
   },
 
-  journal(title = "Как удачно продать") {
-    const c = `<div class="j-card"><img class="cover" src="${A("journal-cover.jpg")}" alt=""><p class="h50">Какая средняя стоимость ремонта новостройке в${" "}2025 году?</p></div>`;
-    return `<section class="journal">${UI.secTitle(title, true)}<div class="hscroll">${c}${c}${c}</div></section>`;
+  journal(title = "Как удачно продать", { firstTitle, cover = "journal-cover.jpg" } = {}) {
+    const defaultTitle = "Какая средняя стоимость ремонта новостройке в*2025 году?";
+    const cards = [firstTitle || defaultTitle, defaultTitle, defaultTitle].map(text =>
+      `<div class="j-card"><img class="cover" src="${A(cover)}" alt=""><p class="h50">${nb(text)}</p></div>`).join("");
+    return `<section class="journal">${UI.secTitle(title, true)}<div class="hscroll">${cards}</div></section>`;
   },
 
   // Лента в блоке (объявления, товары) с состояниями из макета «Состояния компонентов»:

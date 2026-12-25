@@ -119,6 +119,7 @@ function screenFlow(id = "") {
   if (id.startsWith("chk-")) return "check";
   if (id.startsWith("bk-") || id.startsWith("card-")) return "booking";
   if (id.startsWith("zhkh-")) return "utilities";
+  if (id.startsWith("ins-")) return "insurance";
   if (["mort-preapproval", "buy-mortgage-approval", "mort-offers"].includes(id)) return "mortgage";
 }
 
@@ -131,11 +132,15 @@ function go(id, { back = false, resetScroll = false } = {}) {
     const origin = flowOrigins[flow];
     delete flowOrigins[flow];
     returnPosition = resetScroll || origin?.completed ? null : origin?.position;
-    if (!origin && flow !== "assistant") set({ tab: flow === "utilities" ? "own" : "buy", onboarded: true }, false);
+    if (!origin && flow !== "assistant") set({ tab: ["utilities","insurance"].includes(flow) ? "own" : "buy", onboarded: true }, false);
     location.replace("#/" + (origin?.id || "home"));
     return;
   }
   if (id === "back") { history.length > 1 ? history.back() : (location.hash = "#/start"); return; }
+  if (id === "home" && (state.filtersFromHome || state.budgetEdit || state.geoFromHome)) {
+    back = true;
+    set({ filtersFromHome:false, filterFocus:"", budgetEdit:false, geoFromHome:false }, false);
+  }
   if (id === "quiz-home") { set(quizHomeState(state), false); id = "home"; }
   if (id === "new-address" && (currentId === "home" || currentId === "start")) addressSlideSource = currentId;
   if (id === "add-address") set({ addingNewAddress:currentId === "new-address" }, false);
@@ -154,7 +159,7 @@ function go(id, { back = false, resetScroll = false } = {}) {
 }
 
 let currentId = null;
-let softIn = ""; // направление свайпа адресов
+let addressSlideTransition = false;
 let sheetNav = false;
 let keepData = false; // переход из пульта сразу в состояние без данных — не сбрасывать его // переход из пульта сразу в состояние с открытой шторкой
 const sheetAnimations = new WeakMap();
@@ -210,7 +215,7 @@ function slideScreens(phone, root, old, oldTop, id) {
     if (navStack[navStack.length - 2] === id) { navStack.pop(); dir = -1; } else navStack.push(id);
     if (navStack.length > 50) navStack.shift();
   }
-  if (!currentId || currentId === id || !old || root.dataset.quizMotion) return;
+  if (!currentId || currentId === id || !old || root.dataset.quizMotion || addressSlideTransition) return;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   old.className = "screen-leaving" + (old.classList.contains("dark") ? " dark" : "");
   old.inert = true;
@@ -235,7 +240,10 @@ function render(keepScroll = false) {
   const quizGoal = id === "ob-sell-terms" ? "sell"
     : ["ob-buy-terms", "ob-life", "ob-remont", "ob-district"].includes(id) ? "buy" : state.goal;
   if (quizGoal !== state.goal) set({ goal: quizGoal }, false);
-  if (id === "home") syncKsDeal();
+  if (id === "home") {
+    if (state.geoFromHome) set({ geoFromHome:false }, false);
+    syncKsDeal();
+  }
   const def = SCREENS[id] || SCREENS.start;
   const phone = document.querySelector(".phone");
   const old = phone.querySelector(".screen");
@@ -304,7 +312,7 @@ function render(keepScroll = false) {
   currentId = id;
   renderedView = view;
   renderedVisit = visitId();
-  if (obFlow(state).includes(id) || id === "ks-form" && state.ksOnboarding) {
+  if (!state.budgetEdit && (obFlow(state).includes(id) || id === "ks-form" && state.ksOnboarding)) {
     const goal = id === "ks-form" ? state.ksFor : state.goal;
     if (state.quizResume?.[goal] !== id) set({ quizResume: { ...state.quizResume, [goal]: id } }, false);
   }
@@ -321,7 +329,7 @@ function render(keepScroll = false) {
     void segInd.offsetWidth;
     segInd.style.transition = ""; segInd.style.setProperty("--i", to);
   }
-  if (softIn) { root.querySelectorAll(".hero-cta, .segments, .sheet-body").forEach((n) => n.classList.add("stage-" + softIn)); softIn = ""; }
+  addressSlideTransition = false;
   renderPult(id);
 }
 
@@ -530,11 +538,77 @@ function fitDevice() {
   document.documentElement.style.setProperty("--m", (innerWidth / 375).toFixed(4));
 }
 
+// Размытие берёт кадры того же видео, не захватывая слои прокрутки и рамку телефона.
+function mountHeroGlass(root, video) {
+  const tabs = root.querySelector(".hero .segments[role=tablist]");
+  if (!tabs) return () => {};
+  const glass = document.createElement("span");
+  glass.className = "hero-tab-glass";
+  glass.setAttribute("aria-hidden", "true");
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return () => {};
+  glass.append(canvas);
+  tabs.prepend(glass);
+
+  const poster = new Image();
+  poster.src = video.poster;
+  let lastFrame = 0;
+  function paint() {
+    if (!root.isConnected) return;
+    const pane = glass.getBoundingClientRect(), viewport = root.getBoundingClientRect();
+    if (pane.bottom <= viewport.top || pane.top >= viewport.bottom) return;
+
+    const live = video.readyState >= 2 && video.videoWidth;
+    const frame = live ? video : poster;
+    const width = live ? video.videoWidth : poster.naturalWidth;
+    const height = live ? video.videoHeight : poster.naturalHeight;
+    if (!width || !height) return;
+
+    const videoBox = video.getBoundingClientRect(), area = canvas.getBoundingClientRect();
+    if (!area.width || !area.height) return;
+    const cover = Math.max(videoBox.width / width, videoBox.height / height);
+    const x = videoBox.left - area.left, y = videoBox.top - area.top;
+    const rasterWidth = Math.max(1, Math.round(canvas.clientWidth / 3));
+    const rasterHeight = Math.max(1, Math.round(canvas.clientHeight / 3));
+    if (canvas.width !== rasterWidth) canvas.width = rasterWidth;
+    if (canvas.height !== rasterHeight) canvas.height = rasterHeight;
+
+    ctx.setTransform(canvas.width / area.width, 0, 0, canvas.height / area.height, 0, 0);
+    ctx.fillStyle = "#695e54";
+    ctx.fillRect(0, 0, area.width, area.height);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, videoBox.width, videoBox.height);
+    ctx.clip();
+    ctx.drawImage(frame, x + (videoBox.width - width * cover) / 2, y, width * cover, height * cover);
+    ctx.restore();
+    ctx.fillStyle = "rgba(37,33,28,.3)";
+    ctx.fillRect(0, 0, area.width, area.height);
+    tabs.classList.add("sampled-glass");
+  }
+
+  poster.addEventListener("load", paint, { once:true });
+  const nextFrame = callback => typeof video.requestVideoFrameCallback === "function"
+    ? video.requestVideoFrameCallback(callback) : requestAnimationFrame(callback);
+  const onFrame = now => {
+    if (!root.isConnected) return;
+    if (now - lastFrame >= 66) {
+      paint();
+      lastFrame = now;
+    }
+    nextFrame(onFrame);
+  };
+  nextFrame(onFrame);
+  return paint;
+}
+
 // Фон шапки живой: при прокрутке вниз плавно приближается и уезжает медленнее контента,
 // при оттягивании вниз (iOS) — растягивается, не открывая пустоты сверху.
 function heroZoom(root) {
   const img = root.querySelector(".hero .hero-img");
   if (!img) return;
+  const paintGlass = img.dataset.heroVideo ? mountHeroGlass(root, img) : () => {};
   if (img.dataset.heroVideo) {
     if (!img.hasAttribute("src")) {
       img.muted = true;
@@ -548,6 +622,7 @@ function heroZoom(root) {
     img.style.transform = y < 0
       ? `translateY(${y}px) scale(${1 - y / 300})`
       : `translateY(${y * 0.35}px) scale(${1 + Math.min(y, 400) / 1600})`;
+    paintGlass();
   };
   root.addEventListener("scroll", upd, { passive: true });
   upd();
@@ -614,12 +689,14 @@ document.addEventListener("click", (e) => {
   }
   const el = e.target.closest("[data-go],[data-toast],[data-set]");
   if (!el || !el.closest(".phone") || e.target.closest("[data-listing-fav]")) return;
+  if (el.dataset.go === "bk-period" && currentId !== "bk-confirm" && currentId !== "bk-period") {
+    const listing = el.dataset.bookListing || (currentId.startsWith("chk-") ? state.checkListing : "");
+    set({ bookingListing:listing || "", bookingDays:null }, false);
+  }
   if (el.dataset.go === "bk-booked" && currentId === "bk-pay") {
     if (flowOrigins.booking) flowOrigins.booking.completed = true;
-    if (state.tab === "buy") {
-      completePlanStep("buy", 7);
-      set({ buyStatus: "book", buyFunding: "", buyBookingPreview:false }, false);
-    }
+    completePlanStep("buy", 7);
+    set({ tab:"buy", onboarded:true, buyStatus:"book", bookedListing:state.bookingListing, buyFunding:"", buyBookingPreview:false }, false);
   }
   if (el.dataset.go === "ks-form") {
     if (!el.dataset.set?.includes('"ksFor"')) set({ ksFor: state.tab === "buy" ? "buy" : "sell", ksOnboarding: false }, false);
@@ -641,7 +718,7 @@ document.addEventListener("click", (e) => {
   }
   if (el.dataset.go === "ins-pay") {
     const insurer = el.closest("[data-ins-card]")?.dataset.insCard;
-    if (insurer) set({ insurer }, false);
+    if (insurer) set({ insurer, pendingPolicy:activatePolicy({...state, insurer}).paidPolicy, insPaymentMethod:"wallet" }, false);
   }
   if (el.dataset.go) {
     if (state.sheet) { state.sheet = ""; save(); }
@@ -657,38 +734,31 @@ document.addEventListener("click", (e) => {
     track.style.transition = "";
     track.style.transform = `translateX(${-page * 100}%)`;
   };
-  const selectPage = (header, page, swipe = false) => {
+  let slideSelection = 0;
+  const selectPage = (header, page) => {
     const current = Number(header.dataset.addressPage), last = Number(header.dataset.addressLast);
-    moveTrack(header.querySelector(".geo-track"), page);
+    const track = header.querySelector(".geo-track");
+    moveTrack(track, page);
+    const selection = ++slideSelection;
     if (page === current) return;
-    if (page < last) set({ addrPage:page }, false);
-    if (page < last && current < last) {
-      header.dataset.addressPage = page;
-      header.querySelectorAll(".dot-page").forEach((button, index) => {
-        if (index === page) button.setAttribute("aria-current", "true");
-        else button.removeAttribute("aria-current");
-      });
-      Array.from(header.querySelector(".geo-track").children).forEach((slide, index) => {
-        if (index === page) slide.removeAttribute("aria-hidden");
-        else slide.setAttribute("aria-hidden", "true");
-        if (slide.matches("button")) slide.tabIndex = index === page ? 0 : -1;
-      });
-      return;
-    }
-    const destination = page === last ? "new-address" : addressSlideOrigin();
-    if (!swipe || quizScrollBehavior() === "instant") { go(destination, { back:page < last }); return; }
-    const dir = page > current ? "l" : "r";
-    const lower = header.parentElement.querySelectorAll(".segments, .hero-cta, .sheet-body");
-    lower.forEach(node => {
-      node.style.transition = "transform .14s ease-out, opacity .14s ease-out";
-      node.style.transform = `translateX(${dir === "l" ? -40 : 40}px)`;
-      node.style.opacity = "0";
-    });
-    setTimeout(() => {
-      if (!header.isConnected) return;
-      softIn = dir;
-      go(destination, { back:page < last });
-    }, 130);
+
+    // Все слайды заканчивают переход на той же дорожке. Хиро и видео остаются на месте.
+    const transition = track.getAnimations().find(animation => animation.transitionProperty === "transform");
+    const applySlide = () => {
+      if (!header.isConnected || selection !== slideSelection) return;
+      if (page < last && !(state.tab === "buy" && state.onboarded)) {
+        const address = heroAddressSlides(state)[page];
+        if (address && address !== selectedPropertyAddress(state)) set(switchProperty(state, address), false);
+      }
+      if (page < last && current < last) {
+        render(true);
+        return;
+      }
+      addressSlideTransition = true;
+      go(page === last ? "new-address" : addressSlideOrigin(), { back:page < last });
+    };
+    if (transition) transition.finished.then(applySlide, () => {});
+    else applySlide();
   };
   document.addEventListener("dragstart", (e) => { if (hero(e.target)) e.preventDefault(); });
   document.addEventListener("pointerdown", (e) => {
@@ -721,7 +791,7 @@ document.addEventListener("click", (e) => {
       moveTrack(track, current);
       return;
     }
-    selectPage(header, Math.max(0, Math.min(last, current - Math.sign(dx))), true);
+    selectPage(header, Math.max(0, Math.min(last, current - Math.sign(dx))));
   };
   document.addEventListener("pointerup", end);
   document.addEventListener("pointercancel", end);
@@ -744,7 +814,7 @@ document.addEventListener("input", (e) => {
   const key = e.target.dataset.quizValue;
   if (key && e.target.closest(".phone")) {
     set({ [key]: e.target.value }, false);
-    if (key === "salePrice") {
+    if (key === "salePrice" || key === "buySalePrice") {
       const next = document.querySelector(".phone > .floating [data-pass]");
       if (next) next.disabled = !parseQuizNumber(e.target.value);
     }

@@ -50,19 +50,10 @@ screen("ks-form", {
 screen("ks-success", {
   title: "Заявка отправлена",
   group: "Комфортная сделка",
-  html: (s) => `<div class="ks">
-    <div class="ks-top">${UI.statusBar()}</div>
-    <div class="ks-msg">
-      <h1 class="ks-h">Спасибо за заявку</h1>
-      <p class="ks-t m20">${nb(s.ksFor === "buy" ? "Скоро позвоним, чтобы рассказать, как можем помочь с*покупкой жилья." : "Скоро позвоним, чтобы рассказать, как можем помочь с*продажей вашей недвижимости.")}</p>
-      <div class="ks-ok">
-        <div class="ks-bld"><img src="${A("ks/building.png")}" alt=""></div>
-        <img class="ks-frame" src="${A("ks/success-frame.svg")}" alt="">
-        <img class="ks-check" src="${A("ks/success-check.svg")}" alt="">
-      </div>
-    </div>
-    <div class="ks-bottom"><button class="btn primary" data-open-ks-plan>Открыть план</button></div>
-  </div>`,
+  html: s => successStatusPage("Приняли заявку", nb(s.ksFor === "buy"
+    ? "Скоро позвоним, чтобы*рассказать, как*можем помочь с*покупкой жилья."
+    : "Скоро позвоним, чтобы*рассказать, как*можем помочь с*продажей вашей недвижимости."),
+    "data-open-ks-plan", true),
 });
 
 screen("ks-error", {

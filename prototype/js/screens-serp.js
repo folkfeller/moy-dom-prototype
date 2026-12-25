@@ -1,12 +1,13 @@
 const SR = "Выдача и карточка";
 const listingPhotos = ["listing-2.jpg","listing-1.jpg","listing-3.jpg"];
 function listingDetail(s, primary, booking = "") {
-  const title = primary ? "3-к. квартира, 95,8 м², 18/18 эт." : "1-к. квартира, 37,5 м², 5/9 эт.";
-  const price = primary ? "22 500 000 ₽" : "12 500 000 ₽";
-  const key = primary ? "new" : "sec";
+  const home = booking === "booked" ? bookedHome(s) : booking ? bookingHome(s) : null;
+  const title = home ? nb(home.params) : primary ? "3-к. квартира, 95,8 м², 18/18 эт." : "1-к. квартира, 37,5 м², 5/9 эт.";
+  const price = home?.price || (primary ? "22 500 000 ₽" : "12 500 000 ₽");
+  const key = home?.id || (primary ? "new" : "sec");
   const selected = !!s.detailFavorites?.[key];
-  const address = primary ? "Санкт-Петербург, Полюстровский пр-т, 75" : "Москва, шоссе Энтузиастов, 18";
-  const photos = primary ? ["book-gallery-1.jpg","book-gallery-2.jpg","book-gallery-3.jpg"] : listingPhotos;
+  const address = home?.address || (primary ? "Санкт-Петербург, Полюстровский пр-т, 75" : "Москва, шоссе Энтузиастов, 18");
+  const photos = home?.id ? [home.img] : primary ? ["book-gallery-1.jpg","book-gallery-2.jpg","book-gallery-3.jpg"] : listingPhotos;
   const statuses = {
     sent:["Заявка отправлена","Ждёт подтверждения, иначе отменится через 9:24 ч. После подтверждения сможете внести оплату — вам придёт уведомление."],
     confirmed:["Заявка подтверждена","Ждёт вашей оплаты, иначе отменится через 9:24 ч. Оплачивая, вы соглашаетесь с условиями сервиса."],
@@ -55,6 +56,6 @@ document.addEventListener("click", event => {
     set({ detailFavorites: { ...state.detailFavorites, [key]: !state.detailFavorites?.[key] } });
   }
   if (event.target.closest(".phone [data-book-cancel]")) {
-    set({ buyStatus:"", bookingDays:null, planDone:state.planDone.filter(k=>k!==planDoneKey("buy",7)), planCursor:{...state.planCursor,buy:7} }, false);
+    set({ buyStatus:"", bookingDays:null, bookedListing:null, bookingListing:null, planDone:state.planDone.filter(k=>k!==planDoneKey("buy",7)), planCursor:{...state.planCursor,buy:7} }, false);
   }
 });
