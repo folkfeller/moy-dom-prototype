@@ -290,6 +290,11 @@ screen("ob-district", {
   },
 });
 
+function geoPickerReturn(s) {
+  if (s.geoFromHome) return "~home";
+  return s.geoFromFilters ? "ob-filters" : "ob-district";
+}
+
 function geoPicker(country) {
   const title = country ? "Город или регион" : "Район";
   const prompt = country ? "Город, посёлок или регион" : "Название района";
@@ -297,7 +302,7 @@ function geoPicker(country) {
     title,
     group: "Квиз покупки",
     html: (s) => `<div class="ob geo-picker">
-      <div class="ob-top">${UI.statusBar()}${UI.navBar({ title, backTo: s.geoFromFilters ? "ob-filters" : "ob-district", right: '<button class="nb-right picker-reset" type="button">Сбросить</button>' })}</div>
+      <div class="ob-top">${UI.statusBar()}${UI.navBar({ title, backTo: geoPickerReturn(s), right: '<button class="nb-right picker-reset" type="button">Сбросить</button>' })}</div>
       <div class="col picker-content">
         <label class="input picker-search"><input type="search" aria-label="${prompt}" placeholder="${prompt}" autocomplete="off"></label>
         <div class="picker-selection"></div>
@@ -364,7 +369,7 @@ function geoPicker(country) {
       apply.addEventListener("click", () => {
         if (!draft.length) return;
         set({ [country ? "countryLocations" : "quizDistricts"]: draft, geoFromFilters: false }, false);
-        go(s.geoFromFilters ? "ob-filters" : "ob-district");
+        go(geoPickerReturn(s), { back:true });
         if (!country && draft.includes(unpricedDistrict)) requestAnimationFrame(() => toast(budgetWarning));
       });
       refresh();
@@ -385,12 +390,18 @@ screen("ob-filters", {
   title: "Ручные фильтры",
   group: "Квиз покупки",
   html(s) {
-    const value = { ...manualDefaults, ...s.manualFilters };
+    const value = {
+      ...manualDefaults,
+      market: buyCategory(s) === "country" ? "all" : buyCategory(s),
+      property: quizIsCountry(s) ? quizSkipsRepair(s) ? "Участки" : "Дома" : "Квартиры",
+      priceMax: buyPriceFilters(s).max || "",
+      ...s.manualFilters,
+    };
     const field = (name, placeholder, label) => `<label class="input"><input inputmode="numeric" name="${name}" placeholder="${placeholder}" aria-label="${label}" value="${quizFieldValue(value[name] || "")}"></label>`;
     const select = (name, label, options) => `<label class="input"><select aria-label="${label}" name="${name}">
       ${options.map(text => `<option${text === value[name] ? " selected" : ""}>${text}</option>`).join("")}</select></label>`;
     return `<div class="ob" data-manual>
-      <div class="ob-top">${UI.statusBar()}${UI.navBar({ title: "Фильтры", left: UI.closeBtn(), right: '<button class="nb-right picker-reset" data-filter-reset>Сбросить</button>' })}</div>
+      <div class="ob-top">${UI.statusBar()}${UI.navBar({ title: "Фильтры", left: s.filtersFromHome ? UI.closeBtn(false, "~home") : UI.closeBtn(), right: '<button class="nb-right picker-reset" data-filter-reset>Сбросить</button>' })}</div>
       <div class="ob-body manual-filters">
         <h1 class="h25">Настройте один раз,<br>а мы запомним</h1>
         <div><p class="h50">Где искать</p><button class="btn manual-geo" data-set='{"geoFromFilters":true}' data-go="${quizIsCountry(s) ? "ob-region-picker" : "ob-district-picker"}"><span>${manualLocation(s)}</span><img src="${A("chevron-down-ios.svg")}" alt=""></button></div>
@@ -402,11 +413,24 @@ screen("ob-filters", {
         <label class="manual-checkbox"><input type="checkbox" name="deal"${value.deal ? " checked" : ""}>Выгодно</label>
         <div><p class="h50">Цена за м²</p><div class="manual-pair">${field("meterMin", "От", "Цена за м² от")}${field("meterMax", "До", "Цена за м² до")}</div></div>
       </div>
-      <div class="floating"><button class="btn primary" data-go="ob-finish">Показать ${quizCountLabel(quizListingsCount(s), { one: "объявление", few: "объявления", many: "объявлений" })}</button></div>
+      <div class="floating"><button class="btn primary" data-go="${s.filtersFromHome ? "~home" : "ob-finish"}">${s.filtersFromHome ? "Применить" : `Показать ${quizCountLabel(quizListingsCount(s), { one: "объявление", few: "объявления", many: "объявлений" })}`}</button></div>
     </div>`;
   },
-  mount(root) {
+  mount(root, s) {
     const editor = root.querySelector("[data-manual]");
+    const selector = {
+      market: ".manual-market .on",
+      property: '[name="property"]',
+      price: buyPriceFilters(s).min ? '[name="priceMin"]' : '[name="priceMax"]',
+    }[s.filterFocus];
+    if (selector) {
+      set({ filterFocus:"" }, false);
+      requestAnimationFrame(() => {
+        const target = editor.querySelector(selector);
+        target?.focus({ preventScroll:true });
+        target?.scrollIntoView({ block:"center", behavior:"instant" });
+      });
+    }
     editor.addEventListener("input", (event) => {
       const field = event.target;
       if (field.name) set({ manualFilters: { ...state.manualFilters, [field.name]: field.type === "checkbox" ? field.checked : field.value } }, false);

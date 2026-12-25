@@ -33,7 +33,13 @@
 .plan-steps { display: flex; align-items: flex-start; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; scroll-padding-inline: 16px; }
 .plan-steps::-webkit-scrollbar { display: none; }
 .plan-card { flex: none; width: 343px; scroll-snap-align: start; background: var(--bg-default); border-radius: 24px; padding: 16px; display: flex; align-items: flex-start; position: relative; overflow: hidden; text-align: left; }
-.plan-card .glow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.plan-card .glow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+.plan-card[aria-current="step"] .glow { content: url("../assets/plan-glow-orbit.svg"); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .plan-card[aria-current="step"] .glow { content: url("../assets/plan-glow-active.svg"); opacity: .5; } }
+.address-required { position: relative; overflow: hidden; min-height: 480px; }
+.address-preview { filter: blur(7px); pointer-events: none; user-select: none; opacity: .45; }
+.address-required-prompt { position: absolute; top: 72px; left: 16px; right: 16px; padding: 24px; border-radius: 24px; background: var(--bg-page); display: grid; gap: 12px; }
+.sc-insured { height: 240px; }
 a.plan-card { color: inherit; text-decoration: none; }
 .plan-card .pc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; position: relative; }
 .plan-card .pc-title { font-size: 18px; line-height: 22px; font-weight: 700; white-space: nowrap; }
@@ -100,6 +106,7 @@ a.plan-card { color: inherit; text-decoration: none; }
 /* ---------- Журнал ---------- */
 .journal { padding: 0 16px 40px; }
 .journal .hscroll { margin-top: 16px; gap: 16px; }
+.live-content > .journal { padding-inline: 0; }
 .j-card { width: 296px; }
 .j-card .cover { width: 296px; height: 184px; border-radius: 16px; object-fit: cover; }
 .j-card p { padding: 14px 6px 12px; }
@@ -281,7 +288,8 @@ a.plan-card { color: inherit; text-decoration: none; }
 .mv-card { width: 343px; height: 134px; padding: 16px; display: flex; flex-direction: column; gap: 2px; text-align: left; }
 .mv-card .logo { width: 25px; height: 25px; margin-bottom: 8px; }
 .mv-card .arrow-dot { position: absolute; right: 16px; top: 16px; }
-.mv-card:nth-child(2) { width: 160px; }
+.mv-card:nth-child(2) .logo { width: 36px; object-fit: contain; }
+.mv-card:nth-child(3) .logo { width: 41px; object-fit: contain; }
 .zhku .donut { display: block; width: calc(100% + 32px); margin: 16px -16px 8px; height: auto; }
 .zhku .legend { margin-top: 4px; }
 .sc-grid { display: flex; gap: 6px; padding: 18px 10px 0; }
@@ -467,8 +475,8 @@ a.plan-card { color: inherit; text-decoration: none; }
 .acc-snips::-webkit-scrollbar { display: none; }
 .acc-snip { flex: none; width: 160px; display: flex; flex-direction: column; text-align: left; }
 .acc-snip img { width: 160px; height: 160px; border-radius: 16px; object-fit: cover; }
-.acc-snip b { font-size: 18px; line-height: 24px; font-weight: 800; margin: 6px 6px 2px; }
-.acc-snip .m20 { padding: 0 6px; }
+.acc-snip .lst-info { padding-top: 6px; text-align: left; }
+.acc-snip b { display: block; font-size: 18px; line-height: 24px; font-weight: 800; margin-bottom: 2px; }
 .acc-snip .metro { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); }
 .acc-snip .metro i { width: 6px; height: 6px; border-radius: 50%; background: #ef3124; flex: none; }
 .acc-list { display: flex; flex-direction: column; gap: 6px; }
@@ -486,7 +494,6 @@ a.plan-card { color: inherit; text-decoration: none; }
 .acc-ok.add img { width: 13px; height: 20px; filter: invert(1); }
 .acc-row.open .acc-more { display: block; }
 .acc-row.open .acc-chev { transform: rotate(180deg); }
-.acc-snip > .m20:not(.metro) { width: 148px; padding-right: 12px; }
 
 /* ---------- Состояния оценки (IMV) ---------- */
 .warn { color: #f79900; }
@@ -534,11 +541,6 @@ a.plan-card { color: inherit; text-decoration: none; }
 .hero.swipeable img, .hero.addnew img, .hero.swipeable, .hero.addnew { -webkit-user-drag: none; -webkit-touch-callout: none; }
 .hero.swipeable button, .hero.addnew button { touch-action: pan-y; }
 
-/* Смена этапа плана: содержимое уезжает/приезжает по направлению листания */
-@keyframes stageL { from { opacity: 0; transform: translateX(72px); } to { opacity: 1; transform: none; } }
-@keyframes stageR { from { opacity: 0; transform: translateX(-72px); } to { opacity: 1; transform: none; } }
-.stage-l { animation: stageL .45s cubic-bezier(.2,.8,.2,1) both; }
-.stage-r { animation: stageR .45s cubic-bezier(.2,.8,.2,1) both; }
 .stage-out-l, .stage-out-r { transition: opacity .2s ease-in, transform .2s ease-in; opacity: 0; pointer-events: none; }
 .stage-out-l { transform: translateX(-40px); }
 .stage-out-r { transform: translateX(40px); }
@@ -578,11 +580,6 @@ a.plan-card { color: inherit; text-decoration: none; }
 .ks-form .input.empty input { cursor: pointer; }
 .ks-msg { position: absolute; left: 16px; right: 16px; top: 156px; display: flex; flex-direction: column; align-items: center; }
 .ks-msg .ks-h { margin: 0; }
-.ks-ok { position: relative; width: 343px; height: 326px; margin-top: 24px; }
-.ks-bld { position: absolute; left: 77px; top: 39px; width: 210px; height: 230px; border-radius: 36px; overflow: hidden; }
-.ks-bld img { position: absolute; width: 141.48%; height: 167.05%; left: -.05%; top: -2.61%; max-width: none; }
-.ks-frame { position: absolute; left: 50px; top: 34px; width: 242.56px; height: 234.85px; max-width: none; }
-.ks-check { position: absolute; left: 194px; top: 178px; width: 114px; height: 114px; max-width: none; }
 .ks-err { width: 343px; height: 326px; margin-top: 24px; display: flex; align-items: center; justify-content: center; }
 .ks-err img { width: 321px; height: 321px; }
 .ks-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 106px; padding: 20px 25px 0; background: linear-gradient(180deg, rgba(255,254,254,0), #fff 67%); }
@@ -693,8 +690,9 @@ a.plan-card { color: inherit; text-decoration: none; }
 .chk-lst .lst { width: 160px; }
 .chk-lst .lst-img { height: 160px; border-radius: 20px; }
 .chk-lst .lst-img .badge { left: 10px; top: 10px; }
-.chk-lst .lst-info { text-align: left; padding: 10px 0 0; }
+.chk-lst .lst-info { text-align: left; padding-top: 10px; }
 .chk-lst .lst-price { justify-content: flex-start; font-size: 17px; line-height: 22px; }
+.chk-lst .lst:not(.lst-single) .lst-price { padding-inline-end: 22px; }
 .chk-lst .lst-price .fav { right: 0; }
 .chk-lst .lst-metro { justify-content: flex-start; }
 .chk-lst .m20 { font-size: 13px; line-height: 18px; }
@@ -710,7 +708,9 @@ a.plan-card { color: inherit; text-decoration: none; }
 .home-actions > .ai-btn { margin-top: 40px; }
 .own-address-cost, .zhku { padding-top: 10px; }
 .own-address-cost { text-align: center; }
-.own-address-cost img { width: 100%; margin: 18px 0 24px; filter: blur(7px); }
+.own-address-preview { margin: 0 0 24px; filter: blur(7px); }
+.own-address-preview .maintenance-heads { display: none; }
+.own-address-cost { padding-top: 24px; }
 .own-address-about p { margin: 8px 0 16px; }
 .buy-filters { margin-top: 12px; }
 .buy-listings { margin-top: 16px; gap: 6px; scroll-snap-type: x mandatory; scroll-padding-inline-start: 10px; }
@@ -723,12 +723,11 @@ a.plan-card { color: inherit; text-decoration: none; }
 .buy-listing-summary .fav { position: absolute; right: 12px; top: 0; width: 28px; height: 28px; }
 .buy-listing-summary .fav img { width: 24px; height: 24px; }
 .buy-listing-actions { display: grid; gap: 6px; padding-inline: 6px; }
-.viewing-review { background: #141414; color: #fff; border-radius: 28px; padding: 12px; margin: -30px 16px 40px; display: flex; align-items: center; gap: 8px; }
-.viewing-review > img { width: 38px; height: 38px; object-fit: cover; border-radius: 10px; }
-.viewing-review > div { flex: 1; }
+.viewing-review { background: #141414; color: #fff; border-radius: 28px; padding: 16px 20px; margin: -30px 16px 40px; display: flex; align-items: center; gap: 6px; box-shadow: 0 1px 3px #0000000d, 0 4px 30px #0000001f; }
+.viewing-review > img { margin-right: 4px; flex: none; width: 38px; height: 38px; object-fit: cover; border-radius: 10px; }
+.viewing-review > div { flex: 1; min-width: 0; }
 .viewing-review .btn { flex: none; width: auto; min-width: 36px; height: 36px; padding: 0 6px; }
-.viewing-review button img { width: 14px; height: 14px; filter: brightness(0); }
-.viewing-review [data-viewing-review="bad"] img { transform: rotate(180deg); }
+.viewing-review button img { width: auto; height: 16px; flex: none; }
 .plan-route { display: grid; gap: 16px; padding-top: 24px; }
 .plan-route-card { padding: 16px; }
 .buy-deal-actions > .h50 { margin: 12px 0; }
@@ -754,6 +753,39 @@ a.plan-card { color: inherit; text-decoration: none; }
 .maintenance-quiz .maintenance-rail { margin-top: 20px; margin-bottom: 16px; }
 .maintenance [hidden] { display: none; }
 .segments { backdrop-filter: blur(20px) saturate(155%); -webkit-backdrop-filter: blur(20px) saturate(155%); background: linear-gradient(120deg,#ffffff47,#ffffff20); box-shadow: inset 0 1px 2px #ffffff50,inset 0 -1px 2px #ffffff30,0 6px 18px #24150812; }
+/* Стекло хиро размывает кадр видео в собственном слое под кнопками. */
+.hero .segments.sampled-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: none;
+  box-shadow: 0 6px 18px #24150812;
+}
+.hero-tab-glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  visibility: hidden;
+  pointer-events: none;
+}
+.sampled-glass .hero-tab-glass { visibility: visible; }
+.hero-tab-glass canvas {
+  position: absolute;
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  max-width: none;
+  filter: blur(20px) saturate(155%);
+}
+.hero-tab-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(120deg,#ffffff47,#ffffff20);
+  box-shadow: inset 0 1px 2px #ffffff50, inset 0 -1px 2px #ffffff30;
+}
+
 .imv-scale { touch-action: pan-y; cursor: pointer; }
 .imv-scale.is-dragging .knob { transition: none; cursor: grabbing; }
 .imv-scale img { user-select: none; pointer-events: none; }
@@ -894,13 +926,31 @@ a.plan-card { color: inherit; text-decoration: none; }
 .ins-card.selected { border-color:#141414; background:#141414; }
 .ins-surface { border-radius:22px; background:#fff; overflow:hidden; }
 .ins-popular { display:flex; align-items:center; justify-content:center; gap:5px; height:34px; font-size:13px; }
-.ins-popular img { width:9px; height:16px; object-fit:contain; }
+.ins-popular-icon {
+  width: 9px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  mask: url("../assets/ins-fire.svg") center / contain no-repeat;
+}
 .ins-card.selected .ins-popular { color:white; }
-.ins-card.selected .ins-popular img { filter:brightness(0) invert(1); }
 .ins-summary { display:grid; grid-template-columns:40px 1fr 24px; align-items:center; gap:10px; text-align:left; width:100%; padding:20px 22px 14px; }
 .ins-card:not(.selected) .ins-summary { padding-bottom:22px; }
 .ins-summary > span { display:grid; gap:2px; }
-.ins-rate s { color:#555; text-decoration-color:#ff4053; margin-left:3px; white-space:nowrap; }
+.ins-summary-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.ins-rate { display: flex; flex-wrap: wrap; column-gap: 8px; line-height: 18px; }
+.ins-rate > span { white-space: nowrap; }
+.ins-old-price { position: relative; padding-inline-end: 7px; color: inherit; text-decoration: none; white-space: nowrap; }
+.ins-old-price::after {
+  content: "";
+  position: absolute;
+  inset-inline: -2.6px;
+  top: calc(50% + 1.5px);
+  height: 5.3px;
+  transform: translateY(-50%) rotate(-2.81deg) skewX(.76deg);
+  background: url("../assets/price-strike-430.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
 .ins-logo { width:40px; height:40px; object-fit:contain; border-radius:50%; background:var(--bg-default); }
 .ins-logo[src$="ins-logo-reso.svg"] { padding:6px; }
 .ins-check { align-self:start; justify-self:end; margin-top:2px; width:24px; height:24px; background:url("../assets/ins-check-off.svg") center / contain no-repeat; }
@@ -914,6 +964,53 @@ a.plan-card { color: inherit; text-decoration: none; }
 .ins-line { display:flex; gap:12px; align-items:center; }
 .ins-line > span { display:grid; padding:10px; place-content:center; width:36px; height:36px; flex:none; border-radius:12px; background:var(--bg-default); }
 .ins-line img { max-width:18px; max-height:18px; }
+
+.ins-checkout-page > .navbar .nb-title,
+.ins-polling > .navbar .nb-title { font-weight: 800; }
+.ins-checkout-page .live-content { gap: 0; padding-block: 16px 12px; }
+.ins-checkout-label { margin-bottom: 10px; }
+.ins-checkout-destination { margin-top: 20px; }
+.ins-checkout-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--bg-default);
+  width: 100%;
+  text-align: left;
+}
+.ins-checkout-row > span:not(.ins-checkout-wallet, .utility-method-icon) { display: grid; flex: 1; gap: 2px; padding-bottom: 2px; min-width: 0; }
+.ins-checkout-row :is(.ins-checkout-wallet, .ins-checkout-address, .utility-method-icon) { width: 48px; height: 48px; flex: none; border-radius: 16px; }
+.ins-checkout-wallet { display: grid; place-items: center; background: white; }
+.ins-checkout-wallet img { width: 28.8px; height: 28.8px; }
+button.ins-checkout-row { padding-inline-end: 32px; }
+.ins-checkout-chevron { width: 12px; height: 20px; flex: none; }
+.ins-checkout-details { margin-top: 37px; }
+.ins-checkout-details h2 { display: flex; align-items: center; gap: 14px; }
+.ins-checkout-details h2 img { width: 48px; height: 48px; object-fit: contain; border-radius: 50%; }
+.floating:has([data-ins-checkout-pay]) { padding-bottom: 44px; }
+.ins-checkout-details dl { display: grid; gap: 16px; margin: 16px 0; }
+.ins-checkout-details dl > div { display: flex; align-items: baseline; gap: 4px; font-size: 15px; line-height: 20px; }
+.ins-checkout-details dl i { flex: 1; min-width: 4px; border-bottom: 1px dotted var(--border-default, #c2c1be); }
+.ins-checkout-details dd { margin: 0; white-space: nowrap; }
+.ins-checkout-risks { font-size: 16px; line-height: 22px; margin-top: 2px; }
+
+.ins-polling-main { display: flex; flex: 1 0 auto; align-items: center; justify-content: center; flex-direction: column; padding: 16px 16px 44px; text-align: center; }
+.ins-polling-main img { width: 27px; height: 27px; margin-bottom: 20px; animation: spin .75s linear infinite; }
+.ins-polling-main p { margin-top: 12px; }
+.ins-polling-banner { margin: 0 10px 34px; padding: 20px 24px 34px; border-radius: 20px; background: #f2f1f0; }
+.ins-polling-banner p { font-size: 15px; line-height: 22px; margin-top: 6px; }
+.ins-polling-banner p + p { margin-top: 12px; }
+.ins-polling-banner .btn { width: auto; margin-top: 16px; border-radius: 12px; padding-inline: 16px 17px; }
+@media (prefers-reduced-motion: reduce) { .ins-polling-main img { animation: none; } }
+
+.success-status-content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; padding: 0 16px; text-align: center; }
+.success-status-content img { width: 215.35px; height: 170.24px; object-fit: contain; margin-bottom: 10px; }
+.success-status-content h1 { font-weight: 700; }
+.success-status-content p { max-width: 327px; line-height: 22px; }
+.success-status-footer { padding: 10px 10px 34px; }
+
 .acc .acc-filters.chips.scroll { margin-top: 16px; }
 .acc-snips.dragging { cursor: grabbing; }
 /* Проверка жилья */
@@ -1089,7 +1186,7 @@ a.plan-card { color: inherit; text-decoration: none; }
 .entry-promo { display: grid; grid-template-columns: minmax(0,1fr) 92px; background: #f0ecfc; align-items: center; }
 .entry-promo p { margin-block: 4px 8px; }
 .entry-promo img { width: 100%; object-fit: contain; }
-.sc-insured > span { display: block; margin-top: 4px; }
+.sc-insured > span { display: block; }
 .acc-snips.dragging, .live-rail.dragging { cursor: grabbing; }
 html, .pult { scrollbar-width: none; }
 html::-webkit-scrollbar, .pult::-webkit-scrollbar { display: none; }
@@ -1288,13 +1385,30 @@ html::-webkit-scrollbar, .pult::-webkit-scrollbar { display: none; }
 /* Ваши финансовые возможности (Купить) */
 .buy-finance { margin-top: 0; }
 .buy-finance .fin-head { text-align: center; }
-.buy-finance .fin-head p { margin: 0; }
-.fin-bar { display: flex; gap: 3px; height: 40px; margin: 20px 0 20px; border-radius: 24px; overflow: hidden; background: var(--bg-default); }
+.fin-edit { display: flex; margin: 2px auto 0; align-items: center; justify-content: center; gap: 4px; }
+.fin-edit img { width: 14px; height: 16px; }
+.fin-bar { display: flex; gap: 3px; height: 40px; margin: 18px 0 24px; border-radius: 24px; overflow: hidden; background: var(--bg-default); }
 .fin-bar i { flex-basis: 0; min-width: 0; }
 .fin-bar .fin-savings { background: linear-gradient(90deg,#ba96ee,#9554ec); }
 .fin-bar .fin-sale { background: linear-gradient(90deg,#00c957,#81e5a9); }
-.fin-mortgage { position: relative; margin-top: 44px; }
+.fin-mortgage { position: relative; margin-top: 40px; }
 .fin-mortgage:first-child { margin-top: 24px; }
 .fin-mortgage .fin-banks { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); width: 109px; height: 44px; z-index: 1; pointer-events: none; }
-.fin-mortgage-card { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 32px 18px 24px; text-align: center; border-radius: 24px; }
+.fin-mortgage-card { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 32px 18px 24px; text-align: center; border-radius: 24px; }
 .fin-mortgage > .btn { margin-top: 10px; }
+
+.chk-lst .lst-single { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 14px; width: 100%; }
+.chk-lst .lst-single .lst-img { display: block; padding: 0; border-radius: 16px; }
+.chk-lst .lst-single .lst-info { display: flex; flex-direction: column; padding: 8px 0 0; }
+.chk-lst .lst-single .lst-price { font-size: 18px; padding-right: 24px; }
+.chk-lst .lst-single .btn { align-self: flex-start; width: auto; margin-top: 16px; padding-inline: 24px; }
+
+@media (prefers-reduced-motion: reduce) { .geo-track { transition: none; } }
+
+
+.mortgage-estimate .bs-scroll { display: grid; align-content: start; gap: 16px; padding: 36px 16px 16px; }
+.mortgage-estimate h2 { padding-inline-end: 36px; }
+.mortgage-estimate-terms { display: grid; gap: 10px; padding: 14px; margin: 0; border-radius: 16px; background: var(--bg-default); }
+.mortgage-estimate-terms > div { display: flex; justify-content: space-between; gap: 12px; }
+.mortgage-estimate-terms dd { margin: 0; text-align: right; white-space: nowrap; }
+.mortgage-estimate .bs-foot { padding: 8px 16px 34px; }

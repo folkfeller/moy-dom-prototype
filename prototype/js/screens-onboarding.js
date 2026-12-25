@@ -17,9 +17,29 @@ function obNext(s, id) {
   return index < 0 ? (id === "ob-remont" ? "ob-district" : "ob-finish") : flow[index + 1] || "ob-finish";
 }
 
+// Полученные ответы и завершение квиза — разные признаки.
+function quizKnowledge(s) {
+  const passed = s.obPassed || [];
+  const has = key => Object.prototype.hasOwnProperty.call(s, key);
+  return {
+    finance: passed.includes("ob-buy-terms") || ["savings", "sellingToo", "quizMortgage"].some(has),
+    life: passed.includes("ob-life") || has("lifeIdx") || has("lifeChips"),
+    repair: passed.includes("ob-remont") || has("remontIdx") || has("remontChips"),
+    location: passed.includes("ob-district") || ["quizDistricts", "countryLocations", "districtsOff"].some(has),
+    manual: !!s.manualFilters && Object.keys(s.manualFilters).length > 0,
+  };
+}
+function hasBuyContext(s) { return s.quizDone || Object.values(quizKnowledge(s)).some(Boolean); }
 function quizHomeState(s) {
   const tab = s.goal || "sell";
-  return { tab, onboarded: true, showSell: s.showSell || tab === "sell" || (tab === "buy" && !!s.sellingToo) };
+  const stage = s.quizStages?.[tab] || s.stage;
+  const progress = stage && tab !== "own" ? quizStagePlan(s) : {};
+  const address = s.quizAddress?.trim();
+  return { tab, onboarded: true,
+    showSell: tab === "sell" || !!s.sellQuizDone || (tab === "buy" && !!s.sellingToo),
+    ...(Object.keys(progress).length ? { planCursor: { ...s.planCursor, ...progress }, planFrom: { ...s.planFrom, ...progress } } : {}),
+    ...(address && tab !== "own" && (tab === "sell" || s.sellingToo) ? { ownedAddress:address, ownedAddresses:[address, ...propertyAddresses(s).filter(value => value !== address)], hasAddress:true, addrPage:0 } : {}),
+  };
 }
 
 function obTop(s, id) {
@@ -31,7 +51,7 @@ function obTop(s, id) {
   const filters = ["ob-life", "ob-remont", "ob-district"].includes(id);
   return `<div class="ob-top">${UI.statusBar()}
     <div class="navbar">
-      ${UI.closeBtn(false, chooseGoal ? (s.onboarded ? "home" : "entry") : "quiz-home")}
+      ${UI.closeBtn(false, s.budgetEdit && id === "ob-buy-terms" ? "~home" : "quiz-home")}
       ${s.goal === "own" ? "" : `<div class="nb-title">${index + 1} из ${total}</div>`}
       ${filters ? `<button class="nb-right" data-go="ob-filters" aria-label="Ручные фильтры"><img class="icon" src="${A("filter.svg")}" alt=""></button>` : ""}
     </div>
@@ -40,6 +60,7 @@ function obTop(s, id) {
 }
 
 function obFooter(s, id, { label, back = true } = {}) {
+  if (s.budgetEdit && id === "ob-buy-terms") return '<div class="floating"><button class="btn primary" data-go="~home">Сохранить</button></div>';
   const next = obNext(s, id);
   const flow = obFlow(s);
   const previous = flow[flow.indexOf(id) - 1] || (id === "ob-remont" ? "ob-life" : "ob-goal");
@@ -48,7 +69,7 @@ function obFooter(s, id, { label, back = true } = {}) {
   const patch = data ? `data-set='${JSON.stringify(data)}'` : "";
   return `<div class="floating">
     ${back ? `<button class="btn icon-only" data-go="${previous}" data-back aria-label="Назад"><img src="${A("arrow-back-black.svg")}" alt=""></button>` : ""}
-    <button class="btn primary" data-pass="${id}" data-go="${next}" ${patch}${(id === "ob-sell-terms" || id === "ob-buy-terms" && s.sellingToo) && !parseQuizNumber(s.salePrice ?? "22 800 000") ? " disabled" : ""}>${label || (next === "ob-finish" ? "Сохранить" : "Дальше")}</button>
+    <button class="btn primary" data-pass="${id}" data-go="${next}" ${patch}${(id === "ob-sell-terms" || id === "ob-buy-terms" && s.sellingToo) && !parseQuizNumber((id === "ob-buy-terms" ? s.buySalePrice ?? s.salePrice : s.salePrice) ?? "22 800 000") ? " disabled" : ""}>${label || (next === "ob-finish" ? "Сохранить" : "Дальше")}</button>
   </div>`;
 }
 
@@ -171,11 +192,11 @@ screen("ob-buy-terms", {
         ${quizMoney(s, "savings", "0", "Накопления")}
         <p class="hint" id="savings-hint"${s.savingsBlurred && !s.sellingToo && !s.quizMortgage && parseQuizNumber(s.savings) < 1500000 ? "" : " hidden"}>Недостаточно даже для самой дешёвой студии за 1,5 млн ₽. Попробуйте с привлечением ипотеки.</p></div>
       ${s.sold ? "" : `<div>
-        <button class="sw-row" data-set='${JSON.stringify({ sellingToo: !s.sellingToo, ...(!s.sellingToo && s.salePrice === "" ? { salePrice: "22 800 000" } : {}) })}'>
+        <button class="sw-row" data-set='${JSON.stringify({ sellingToo: !s.sellingToo, ...(!s.sellingToo && (s.buySalePrice ?? s.salePrice) === "" ? { buySalePrice: "22 800 000" } : {}) })}'>
           <span class="t"><span class="h50">Продаю своё жильё</span><span class="m20">Цена по рынку <span class="ok">22,8—24,5 млн ₽</span></span></span>
           <img src="${A(s.sellingToo ? "switch-on.svg" : "switch-off.svg")}" alt="">
         </button>
-        ${s.sellingToo ? `${quizMoney(s, "salePrice", "22 800 000", "Цена продажи")}
+        ${s.sellingToo ? `${quizMoney(s, "buySalePrice", s.salePrice ?? "22 800 000", "Цена продажи")}
           <div class="hint">Продадите за 6–9 месяцев</div>
           <div style="margin-top:16px">${addressField(s)}</div>` : ""}
       </div>`}

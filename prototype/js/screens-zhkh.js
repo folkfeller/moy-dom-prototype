@@ -1,6 +1,6 @@
 const UTILITIES = "Оплата ЖКХ";
 const UTILITY_FIELDS = [
-  ["account", "Лицевой счёт", "346236235232"],
+  ["account", "Лицевой счёт", "•••• •••• ••••"],
   ["period", "Период оплаты", "11.2026"],
   ["meter", "Показания счётчиков", "2856"],
   ["amount", "Сумма", "2 500"],
@@ -8,9 +8,9 @@ const UTILITY_FIELDS = [
 const UTILITY_SCAN = Object.fromEntries(UTILITY_FIELDS.map(([key, , value]) => [key, value]));
 const UTILITY_METHODS = [
   ["wallet", "Кошелёк", "На балансе для покупок 19 ₽"],
-  ["alfa", "МИР", "•• 9672"],
+  ["alfa", "МИР", "Карта Альфа-Банка"],
   ["sbp", "СБП", "Оплата в приложении вашего банка"],
-  ["mir", "МИР", "•• 0086"],
+  ["mir", "МИР", "Сохранённая карта"],
   ["card", "Новая карта", "Visa, Mastercard, МИР"],
   ["sber", "Сбербанк", "Если пользуетесь приложением банка"],
   ["tbank", "Т-Банк", "Если пользуетесь приложением банка"],
@@ -78,25 +78,33 @@ screen("zhkh-pay", {
   },
 });
 
+function paymentMethodPage({ method, methodField, amount, oldAmount, back, action, walletHint, actionLabel = "Перейти к оплате" }) {
+  const [selected] = UTILITY_METHODS.find(([id]) => id === method) || UTILITY_METHODS[2];
+  return livePage("", `
+    <h1 class="h40">Онлайн-оплата</h1>
+    <details class="utility-cashback card"><summary>${utilityMethodIcon("alfa")}<span><b>Кешбэк до 3 000 ₽</b><br>При оплате картой Альфа-Банка</span><img src="${A("utilities-chevron.svg")}" alt=""></summary><p>Выберите карту Альфа-Банка в списке способов оплаты.</p></details>
+    <div class="utility-methods" role="group" aria-label="Способы оплаты">
+      ${UTILITY_METHODS.map(([id,name,hint]) => `<button class="utility-method-row" data-set='${JSON.stringify({ [methodField]:id })}' aria-pressed="${selected === id}">
+        ${utilityMethodIcon(id)}
+        <span class="utility-method-copy"><span>${name}${id === "sbp" ? ' <span class="utility-method-badge">Удобно</span>' : ""}</span><small class="s20 sec">${id === "wallet" && walletHint ? walletHint : hint}</small></span>
+        <span class="utility-method-check" aria-hidden="true">${selected === id ? `<img src="${A("check-on.svg")}" alt="">` : ""}</span>
+      </button>`).join("")}
+    </div>`,
+    `<div class="utility-checkout"><p>Итого <span>${oldAmount ? `<s class="sec">${expenseMoney(oldAmount)}</s> ` : ""}<b>${expenseMoney(amount)}</b></span></p>
+      <div>${utilityMethodIcon(selected)}<button class="btn primary" ${action}>${actionLabel}</button></div></div>`,
+    { nav:"Способ оплаты", back, className:"utility-method-page" });
+}
+
 screen("zhkh-method", {
-  title: "Способ оплаты",
-  group: UTILITIES,
-  html: s => {
-    const [selected] = utilityMethod(s);
-    const total = utilityAmount(s);
-    return livePage("", `
-      <h1 class="h40">Онлайн-оплата</h1>
-      <details class="utility-cashback card"><summary>${utilityMethodIcon("alfa")}<span><b>Кешбэк до 3 000 ₽</b><br>При оплате картой Альфа-Банка</span><img src="${A("utilities-chevron.svg")}" alt=""></summary><p>Выберите карту Альфа-Банка в списке способов оплаты.</p></details>
-      <div class="utility-methods" role="group" aria-label="Способы оплаты">
-        ${UTILITY_METHODS.map(([id,name,hint]) => `<button class="utility-method-row" data-set='{"utilityMethod":"${id}"}' aria-pressed="${selected === id}">
-          ${utilityMethodIcon(id)}
-          <span class="utility-method-copy"><span>${name}${id === "sbp" ? ' <span class="utility-method-badge">Удобно</span>' : ""}</span><small class="s20 sec">${hint}</small></span>
-          <span class="utility-method-check" aria-hidden="true">${selected === id ? `<img src="${A("check-on.svg")}" alt="">` : ""}</span>
-        </button>`).join("")}
-      </div>`,
-      `<div class="utility-checkout"><p>Итого <span>${total === 2500 ? '<s class="sec">2 809 ₽</s> ' : ""}<b>${expenseMoney(total)}</b></span></p>
-        <div>${utilityMethodIcon(selected)}<button class="btn primary" data-utility-pay>Перейти к оплате</button></div></div>`,
-      { nav:"Способ оплаты", back:"zhkh-pay", className:"utility-method-page" });
+  title:"Способ оплаты",
+  group:UTILITIES,
+  html(s) {
+    const amount = utilityAmount(s);
+    return paymentMethodPage({
+      method:s.utilityMethod, methodField:"utilityMethod", amount,
+      oldAmount:amount === 2500 ? 2809 : undefined,
+      back:"zhkh-pay", action:"data-utility-pay",
+    });
   },
 });
 

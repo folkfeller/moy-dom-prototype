@@ -2,7 +2,6 @@
 
 // Шапка показывает доступные адреса и отдельный слайд для добавления.
 const HERO_ADDRESSES = ["Проспект Славы, 51", "ул. Новочеремушкинская, 17 к 3"];
-const PURCHASED_HOME_ADDRESS = "Полюстровский пр-т, 75";
 let homeNavbarObserver;
 
 // Навбар закреплён в телефоне, отдельно от прокручиваемого экрана.
@@ -21,12 +20,13 @@ function mountHomeNavbar(root) {
   const boundary = root.querySelector(".plan") || header;
   const update = () => {
     if (!root.isConnected) return;
-    const address = heroAddressSlides(state)[Number(header.dataset.addressPage)] || "";
+    const buying = root.querySelector(".plan[data-plan-goal=buy]");
+    const address = heroAddressSlides(state)[Number(header.dataset.addressPage)] || (buying ? heroAddressSlides(state)[0] : "");
     const patch = address
       ? { addrEdit:false, addingNewAddress:false, addressFromHome:false, heroAddressToEdit:address }
       : { addrEdit:false, addingNewAddress:true, addressFromHome:false, heroAddressToEdit:"" };
     const right = `<button class="nb-right" data-go="add-address" data-set='${JSON.stringify(patch).replaceAll("'", "&#39;")}' aria-label="${address ? "Изменить адрес" : "Добавить адрес"}"><img class="icon home-nav-action" src="${A(address ? "photo-edit-outline.svg" : "home-nav-add.svg")}" alt=""></button>`;
-    nav.innerHTML = `${UI.statusBar()}${UI.navBar({ title:"Мой дом", subtitle:quizFieldValue(address), backTo:header.querySelector(".nb-left")?.dataset.go || "back", right })}`;
+    nav.innerHTML = `${UI.statusBar()}${UI.navBar({ title:"Мой дом", subtitle:quizFieldValue(address || (buying ? "Ваш план на жильё" : "")), backTo:header.querySelector(".nb-left")?.dataset.go || "back", right:buying ? "" : right })}`;
     const visible = boundary.getBoundingClientRect().bottom <= root.getBoundingClientRect().top;
     nav.classList.toggle("visible", visible);
     nav.inert = !visible;
@@ -37,24 +37,71 @@ function mountHomeNavbar(root) {
   update();
 }
 
-function heroAddressSlides(s) {
-  const primary = s.sold || s.hasAddress === false ? [""]
-    : s.ownedAddress ? [s.ownedAddress] : HERO_ADDRESSES;
-  return [...new Set([...primary, ...(s.addedAddresses || [])])];
+function propertyAddresses(s) {
+  if (s.hasAddress === false && !s.sold) return [];
+  if (s.ownedAddresses) return s.ownedAddresses;
+  if (s.sold) return [];
+  return [...new Set([...(s.ownedAddress ? [s.ownedAddress] : HERO_ADDRESSES), ...(s.addedAddresses || [])])];
 }
 
-function hero({ tab = "sell", geo = "Укажите адрес", segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0, addresses = HERO_ADDRESSES, addSlide = false, backTo = "entry", includeSell = true, afterSale = false, night = state.night, season = state.heroSeason } = {}) {
+function selectedPropertyAddress(s) {
+  return propertyAddresses(s)[s.addrPage] || propertyAddresses(s)[0] || "";
+}
+
+function heroAddressSlides(s) {
+  if (s.tab === "buy" && s.onboarded) return [s.buyStatus === "book" || s.buyDealDone ? bookedHome(s).address : ""];
+  const addresses = propertyAddresses(s);
+  if (s.sold) return ["", ...addresses.filter(address => address !== selectedPropertyAddress(s))];
+  return addresses.length ? addresses : [""];
+}
+
+// Состояния услуг и продажи путешествуют вместе с адресом, а план покупки остаётся общим.
+const PROPERTY_FIELDS = [
+  "insured", "paidPolicy", "pendingPolicy", "insurer", "insTariffs", "insTerm",
+  "mortgage", "mortTerm", "mortFill", "mortBanks", "utilityData", "utilityScan",
+  "utilityMethod", "utilityReceipt", "ownExpenseMonth", "brigades", "services",
+  "sellMode", "sellStatus", "sellQuizDone", "sellContentMode", "salePrice", "sold",
+];
+function switchProperty(s, address, addresses = propertyAddresses(s), editedFrom = "") {
+  const current = selectedPropertyAddress(s);
+  const fields = {...s.propertyStates};
+  if (current) fields[current] = {
+    values:Object.fromEntries(PROPERTY_FIELDS.map(key => [key, s[key]])),
+    done:s.planDone.filter(key => key.startsWith("sell:")),
+    cursor:s.planCursor?.sell,
+    from:s.planFrom?.sell,
+    resume:s.quizResume?.sell,
+  };
+  if (editedFrom && editedFrom !== address && fields[editedFrom]) {
+    fields[address] = fields[editedFrom];
+    delete fields[editedFrom];
+  }
+  const next = Object.hasOwn(fields, address) ? fields[address] : {};
+  const values = Object.fromEntries(PROPERTY_FIELDS.map(key => [key, next.values?.[key] ?? DEFAULT_STATE[key]]));
+  return {
+    ...values, propertyStates:fields, ownedAddresses:addresses, ownedAddress:address, hasAddress:!!address && !values.sold,
+    sellQuizDone:next.values ? values.sellQuizDone : false,
+    ...(s.sellingToo && s.buySalePrice === undefined ? {buySalePrice:s.salePrice ?? "22 800 000"} : {}),
+    addrPage:Math.max(0, addresses.indexOf(address)),
+    planDone:[...s.planDone.filter(key => !key.startsWith("sell:")), ...(next.done || [])],
+    planCursor:{...s.planCursor, sell:next.cursor},
+    planFrom:{...s.planFrom, sell:next.from},
+    quizResume:{...s.quizResume, sell:next.resume},
+  };
+}
+
+function hero({ tab = "sell", geo = "Укажите адрес", segments = true, cta = "", img = "hero-window.jpg", editGeo = true, dot = 0, addresses = HERO_ADDRESSES, addSlide = false, backTo = "entry", includeSell = true, includeOwn = true, afterSale = false, night = state.night, season = state.heroSeason } = {}) {
   const last = addresses.length;
   const page = addSlide ? last : Math.max(0, Math.min(last - 1, dot));
   const subtitle = (address, index) => {
-    const text = quizFieldValue((tab === "buy" && index === 0 ? geo : address) || geo);
+    const text = quizFieldValue(address || geo);
     const hidden = index === page ? "" : ' aria-hidden="true"';
     if (!editGeo || addSlide) return `<div class="geo"${hidden}>${text}</div>`;
     const patch = JSON.stringify({ addrEdit:false, addressFromHome:!address, heroAddressToEdit:address });
     return `<button class="geo" data-set='${patch.replaceAll("'", "&#39;")}' data-go="add-address" aria-label="${address ? "Изменить адрес" : "Указать адрес"}" tabindex="${index === page ? 0 : -1}"${hidden}>${text}<img src="${A("edit.svg")}" alt="" draggable="false"></button>`;
   };
   const tabs = afterSale ? [["sell", "Сберегать"], ["buy", "Купить"]]
-    : [...(includeSell ? [["sell", "Продать"]] : []), ["buy", "Купить"], ["own", "Владеть"]];
+    : [...(includeSell ? [["sell", "Продать"]] : []), ["buy", "Купить"], ...(includeOwn ? [["own", "Владеть"]] : [])];
   const seg = segments ? UI.glassSegments(tabs.map(([key,title]) => [key, title, `data-set='{"tab":"${key}"}'`]), tab) : "";
   const poster = A(night ? img.replace(".jpg", "-night.jpg") : img);
   const video = img === "hero-window.jpg" ? A(`hero-${season === "winter" ? "winter" : "summer"}-${night ? "night" : "day"}.mp4`) : "";
@@ -204,7 +251,7 @@ SHEETS.accuracy = (s) => {
       <div class="h40 acc-h">Сравнили с ${few ? 2 : 579} похожими</div>
       <div class="acc-snips">${snips.map(([img, price, title]) => `<button class="acc-snip" data-toast="Объявление — в разработке">
           <img src="${A("acc/" + img)}" alt="">
-          <b>${price}</b><span class="m20">${title}</span><span class="metro m20"><i></i>Домодедовская</span>
+          <span class="lst-info"><b>${price}</b><span class="m20">${title}</span><span class="metro m20"><i></i>Домодедовская</span></span>
         </button>`).join("")}</div>
       <div class="h40 acc-h">${nb("Что влияет на*оценку")}</div>
       <div class="acc-list">${rows.map(([ic, t, d, plus]) => {
@@ -289,8 +336,8 @@ function sellTip(s, goal = "sell") {
       <img class="pic" src="${A("k-logo.png")}" alt="">
     </section>`;
 }
-function saleObject(go = "card-sec") {
-  return `<button class="sales-object" data-go="${go}"><img src="${A("buy-viewing.png")}" alt=""><span><b class="h40">24 500 000 ₽ <span class="arrow-dot"><img src="${A("sale-arrow.svg")}" alt=""></span></b><span class="m20">4-к. квартира, 406,3 м², 4/6 эт.</span></span></button>`;
+function saleObject(go = "card-sec", home = {img:"buy-viewing.png", price:"24 500 000 ₽", params:"4-к. квартира, 406,3 м², 4/6 эт."}) {
+  return `<button class="sales-object" data-go="${go}"><img src="${A(home.img)}" alt=""><span><b class="h40">${nb(home.price)} <span class="arrow-dot"><img src="${A("sale-arrow.svg")}" alt=""></span></b><span class="m20">${nb(home.params)}</span></span></button>`;
 }
 
 function comfortStatus(goal = "sell") {
@@ -358,12 +405,16 @@ screen("home", {
     const tab = s.sold && s.tab === "own" ? "sell" : s.tab;
     const afterSale = !!s.sold;
     const saving = afterSale && tab === "sell";
-    const body = tab === "sell" ? (saving ? sellAfterSale(s) : sellBeforeSale(s))
-      : tab === "buy" ? buyHome(s) : ownHome(s);
+    const effective = {...s, tab};
+    let body = tab === "sell" ? (saving ? sellAfterSale(effective) : sellBeforeSale(effective))
+      : tab === "buy" ? buyHome(effective) : ownHome(effective);
     const hasAddress = s.hasAddress !== false;
     const geo = saving ? "Сберегаете или покупаете новое жильё?" : tab === "buy" ? "Ваш план на жильё" : "Укажите адрес";
-    const includeSell = tab === "sell" || s.showSell || s.goal === "sell" || (tab === "own" && hasAddress && s.goal === "own");
-    return `${hero({ tab, geo, editGeo: !afterSale && tab !== "buy", dot: s.addrPage, addresses:heroAddressSlides(s), includeSell, afterSale, night: s.night, season: s.heroSeason })}<main class="sheet-body${saving ? " after-sale" : ""}">${body}</main>${aviAction(tab)}${UI.homeIndicator()}`;
+    if (!hasAddress && !afterSale && tab === "sell") body = `<div class="address-required"><div class="address-preview" inert aria-hidden="true">${body}</div><div class="address-required-prompt"><h2 class="h25">Добавьте адрес жилья</h2><p class="m20">Покажем оценку и план продажи</p><button class="btn primary" data-go="add-address" data-set='{"addressFromHome":true}'>Добавить адрес</button></div></div>`;
+    const noAddressOwner = !hasAddress && (s.goal === "own" || tab === "own");
+    const includeSell = !noAddressOwner && (!hasAddress || tab === "sell" || s.showSell || s.sellingToo || s.goal === "sell" || s.goal === "own");
+    const addressPage = afterSale || tab === "buy" ? 0 : s.addrPage;
+    return `${hero({ tab, geo, editGeo: !afterSale && tab !== "buy", dot: addressPage, addresses:heroAddressSlides(effective), includeSell, includeOwn:hasAddress || noAddressOwner, afterSale, night: s.night, season: s.heroSeason })}<main class="sheet-body${saving ? " after-sale" : ""}">${body}</main>${aviAction(tab)}${UI.homeIndicator()}`;
   },
 });
 

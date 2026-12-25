@@ -63,18 +63,17 @@ screen("add-address", {
     // Открыт из оценки (чипсы или «+» в шторке точности) — данные жилья те же, что в чипсах;
     // не заполненный в этом состоянии точности параметр остаётся пустым
     const edit = !!s.addrEdit;
-    const fromHome = s.addressFromHome && s.onboarded;
-    const newAddress = s.addingNewAddress;
-    const address = newAddress ? "" : edit ? s.ownedAddress || PROPERTY.address
-      : s.heroAddressToEdit || s.ownedAddress || "Москва, ул. Лубянка, 13";
+    const newAddress = s.addingNewAddress || s.hasAddress === false;
+    const address = newAddress ? "" : edit ? selectedPropertyAddress(s) || PROPERTY.address
+      : s.heroAddressToEdit || selectedPropertyAddress(s);
     const miss = edit ? (ACC_MISSING[s.acc] || []) : [];
     const fields = [["Квартира", PROPERTY.kind], ["Ремонт", PROPERTY.repair, "Ремонт"], ["Кол-во комнат", PROPERTY.rooms], ["Площадь", PROPERTY.areaValue], ["Этажей в*доме", PROPERTY.floors], ["Этаж", PROPERTY.floor]];
     return `<div class="aa">
     <div class="aa-map"><img src="${A("map-msk.jpg")}" alt="Карта"><span class="aa-pin"></span></div>
-    <div class="aa-top">${UI.statusBar()}${UI.navBar({ title: edit ? "Параметры жилья" : "Добавить адрес", back: true, right: newAddress ? "" : `<button class="nb-right" data-set='{"addrEdit":false}' data-go="new-address" data-toast="Адрес удалён" aria-label="Удалить адрес"><img src="${A("trash.svg")}" alt=""></button>` })}</div>
+    <div class="aa-top">${UI.statusBar()}${UI.navBar({ title: edit ? "Параметры жилья" : "Добавить адрес", back: true, right: newAddress ? "" : `<button class="nb-right" data-delete-address aria-label="Удалить адрес"><img src="${A("trash.svg")}" alt=""></button>` })}</div>
     <div class="aa-sheet">
       <i class="grabber"></i>
-      <label class="input"><input aria-label="Адрес" placeholder="Укажите адрес" value="${quizFieldValue(address)}"${newAddress ? " data-new-address" : ""} style="flex:1"><button class="ico" data-clear type="button" aria-label="Очистить"${address ? "" : " hidden"}><img src="${A("input-close.svg")}" alt=""></button></label>
+      <label class="input"><input aria-label="Адрес" placeholder="Укажите адрес" value="${quizFieldValue(address)}" data-new-address style="flex:1"><button class="ico" data-clear type="button" aria-label="Очистить"${address ? "" : " hidden"}><img src="${A("input-close.svg")}" alt=""></button></label>
       <div class="aa-grid">
         ${fields.map(([t, v, key], i) => {
           const filled = i === 0 || (edit && !(key && miss.includes(key)));
@@ -82,7 +81,7 @@ screen("add-address", {
         }).join("")}
       </div>
       <div class="aa-more m20"><i class="ring"></i>${nb("Больше данных*— точнее оценка жилья")}</div>
-      <button class="btn primary" ${newAddress ? "data-save-address disabled" : edit || fromHome ? `data-set='{"addrEdit":false,"addressFromHome":false,"hasAddress":true}' data-go="home"` : `data-set='{"hasAddress":true}' data-go="ob-goal"`}>${edit ? "Сохранить" : "Подтвердить"}</button>
+      <button class="btn primary" ${`data-save-address${newAddress ? " disabled" : ""}`}>${edit ? "Сохранить" : "Подтвердить"}</button>
       <p class="aa-legal">${nb("Нажимая кнопку, я*соглашаюсь")} <a href="#" data-toast="Условия — в разработке">${nb("с*условиями")}</a></p>
     </div>
     ${UI.homeIndicator()}
@@ -100,14 +99,23 @@ screen("add-address", {
     saveAddress.addEventListener("click", () => {
       const address = input.value.trim();
       if (!address) return;
-      const firstAddress = !state.sold && (!state.onboarded || state.hasAddress === false);
-      const patch = firstAddress ? { ownedAddress:address, hasAddress:true }
-        : { addedAddresses:[...new Set([...(state.addedAddresses || []), address])] };
+      const addresses = propertyAddresses(state);
+      const old = state.addingNewAddress ? "" : state.heroAddressToEdit || selectedPropertyAddress(state);
+      const next = [...new Set(old ? addresses.map(value => value === old ? address : value) : [...addresses, address])];
       set({
-        ...patch, addrPage:heroAddressSlides({ ...state, ...patch }).indexOf(address),
+        ...switchProperty(state, address, next, old),
         addingNewAddress:false, addrEdit:false, addressFromHome:false, heroAddressToEdit:"",
       }, false);
       go(state.onboarded ? "~home" : "ob-goal");
+    });
+    root.querySelector("[data-delete-address]")?.addEventListener("click", () => {
+      const address = state.heroAddressToEdit || selectedPropertyAddress(state);
+      const next = propertyAddresses(state).filter(value => value !== address);
+      const patch = switchProperty(state, next[0] || "", next);
+      delete patch.propertyStates[address];
+      set({...patch, heroAddressToEdit:"", addrEdit:false}, false);
+      go("~home");
+      toast("Адрес удалён");
     });
   },
 });

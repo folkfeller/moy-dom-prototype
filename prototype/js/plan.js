@@ -42,18 +42,20 @@ function completePlanStep(goal, i, { advance = true } = {}) {
 
 function activePlanStep(goal, s = state) {
   if (Number.isInteger(s.planCursor?.[goal])) {
-    const step = Math.min(PLANS[goal].length - 1, Math.max(0, s.planCursor[goal]));
+    let step = Math.min(PLANS[goal].length - 1, Math.max(0, s.planCursor[goal]));
+    if (goal === "buy" && s.quizMortgage === false && [2, 6].includes(step)) step++;
     return goal === "sell" && s.sellStatus && step === 4 ? 5 : step;
   }
   if (goal === "sell" && s.sellStatus) return 5;
   if (goal === "buy" && s.buyDealDone) return 10;
   if (goal === "buy" && s.buyStatus) return 8;
-  const first = PLANS[goal].findIndex((_, i) => !finishedStep(goal, i, s));
-  return first === -1 ? PLANS[goal].length - 1 : first;
+  const steps = visiblePlan(goal, s);
+  return (steps.find(([i]) => !finishedStep(goal, i, s)) || steps.at(-1))[0];
 }
 
 function visiblePlan(goal, s) {
   return PLANS[goal].flatMap(([title, description], id) => {
+    if (goal === "buy" && s.quizMortgage === false && [2, 6].includes(id)) return [];
     if (goal === "sell" && id === 5 && s.sellStatus === "ks") return [[id, "Поиск покупателя", "Комфортная сделка продвигает\nобъявление, чтобы ускорить сделку."]];
     if (goal === "sell" && id === 5 && s.sellStatus === "ad") return [[id, "Долго не продаётся?", "Профессионал из Комфортной\nсделки знает, почему*— спросите."]];
     if (((goal === "sell" && id === 7 && s.sellStatus === "ks") || (goal === "buy" && id === 8 && s.buyStatus === "ks"))) {
@@ -290,8 +292,8 @@ function followPlan(goal, i) {
         break;
       case 4:
       case 7:
-        if (i === 4) completePlanStep(goal, i);
-        updatePlanOnHome("buy-opportunities", { buyOppFilter: state.buyFavorites?.length ? "favorites" : "recommendations" });
+        if (i === 4) set({ buyViewing: true }, false);
+        updatePlanOnHome(i === 4 ? "buy-viewing-review" : "buy-opportunities", { buyOppFilter: state.buyFavorites?.length ? "favorites" : "recommendations" });
         break;
       case 5:
         completePlanStep(goal, i);
@@ -304,7 +306,6 @@ function followPlan(goal, i) {
         updatePlanOnHome("buy-deal");
         break;
       case 9:
-        completePlanStep(goal, i);
         updatePlanOnHome("buy-move");
         break;
       case 10:
@@ -337,12 +338,12 @@ function brigadeStatus(s, goal) {
   return `<aside class="card brigade-status"><div><b class="h40">Ждём ответ бригады</b><p class="m20 sec">Сообщим, когда будет готова финальная цена.</p></div><img src="${A("clock.svg")}" alt=""></aside>`;
 }
 
-function reviewViewing() {
-  const review = state.buyViewingReview;
-  if (!state.buyViewing || review === "good") return "";
+function reviewViewing(s = state) {
+  if (!s.buyViewing || s.buyViewingReview) return "";
   return `<div class="viewing-review col">
-    <img src="${A("buy-viewing.png")}" alt=""><div><p class="m20">${review === "bad" ? "Поможем с поиском" : "Как прошёл просмотр?"}</p><p class="s20 sec">Полюстровский пр-т, 75</p></div>
-    ${review === "bad" ? '<button class="btn white s" data-buy-ks>Обратиться в КС</button>' : '<button class="btn white s" data-viewing-review="good" aria-label="Хорошо"><img src="assets/like.svg" alt=""></button><button class="btn white s" data-viewing-review="bad" aria-label="Не очень"><img src="assets/like.svg" alt=""></button>'}
+    <img src="${A("buy-viewing.png")}" alt=""><div><p class="m20">Как прошёл просмотр?</p><p class="s20 sec">Полюстровский пр-т, 75</p></div>
+    <button class="btn white s" data-viewing-review="good" aria-label="Хорошо"><img src="${A("viewing-like-outline.svg")}" alt=""></button>
+    <button class="btn white s" data-viewing-review="bad" aria-label="Не очень"><img src="${A("viewing-dislike-outline.svg")}" alt=""></button>
   </div>`;
 }
 
@@ -353,26 +354,33 @@ function buyHome(s) {
 function buyPlanContent(s) {
   const active = activePlanStep("buy", s);
   const browsing = active < 8;
+  const checks = browsing ? buyChecks(s) : "";
   const deal = active === 8;
+  const deduction = active === 10;
   const ks = s.buyStatus === "ks";
   const enough = s.buyFunding === "enough" || !s.buyFunding && s.planDone.includes(planDoneKey("buy", 6));
   const object = ks ? comfortStatus("buy") : s.buyStatus === "book" ? buyBooked(s, enough) : "";
-  return `${browsing && s.quizDone ? homeBlock("buy-finance", buyFinance(s)) : ""}
-    ${browsing && active === 4 ? reviewViewing() : ""}
-    ${browsing && hasBuyChecks(s) ? homeBlock("buy-checks", buyChecks(s)) : ""}
+  return `${browsing && (buyCashBudget(s) || s.quizMortgage) ? homeBlock("buy-finance", buyFinance(s)) : ""}
+    ${browsing && active === 4 ? homeBlock("buy-viewing-review", reviewViewing(s)) : ""}
+    ${checks ? homeBlock("buy-checks", checks) : ""}
     ${browsing ? `${homeBlock("buy-opportunities", buyOpps(s))}${buyPhoto(s)}` : ""}
     ${deal ? `${object}${homeBlock("buy-deal", dealChecklist(ks))}${!ks ? homeBlock("buy-help", sellTip(s, "buy")) : ""}` : ""}
+    ${active === 9 ? homeBlock("buy-move", movingHelp(s)) : ""}
+    ${deduction ? deductionJournal() : ""}
     ${!browsing ? homeBlock("buy-documents", transactionDocuments(s)) : ""}
-    ${deal || browsing && (s.quizDone || active === 2 || active === 6) ? homeBlock("buy-mortgage", buyMortgage(enough)) : ""}
+    ${deal || browsing && (s.quizMortgage || active === 2 || active === 6) ? homeBlock("buy-mortgage", buyMortgage(enough)) : ""}
     ${browsing ? homeBlock("buy-help", sellTip(s, "buy")) : ""}
-    ${browsing ? UI.journal("Понять, что*подходит") : homeBlock("buy-move", movingHelp(s))}
+    ${browsing ? UI.journal("Понять, что*подходит") : ""}
+    ${deal ? homeBlock("buy-move", movingHelp(s)) : ""}
     ${homeActions("buy", s)}`;
 }
 
 function ownHome(s) {
-  return `${brigadeStatus(s, "own")}${s.hasAddress === false ? ownAddressPrompt() : ownZhku(s)}${ownCases(s)}
-    ${ownGoods(s)}${s.hasAddress === false ? "" : ownNearby(s)}${ownRepair()}
-    ${UI.journal("Удобно устроиться")}${s.hasAddress === false ? ownAddressPrompt(true) : ownAbout(s)}`;
+  if (s.hasAddress === false) return `${ownAddressPrompt()}${ownCases({...s, insured:false})}
+    ${ownRepair()}${ownAddressPrompt(true)}${UI.journal("Удобно устроиться")}${ownGoods(s)}`;
+  return `${brigadeStatus(s, "own")}${ownZhku(s)}${ownCases(s)}
+    ${ownGoods(s)}${ownNearby(s)}${ownRepair()}
+    ${UI.journal("Удобно устроиться")}${ownAbout(s)}`;
 }
 
 function dealPrompt(goal, visible) {
@@ -396,13 +404,15 @@ function markDealSuccessful(goal) {
   const reset = restart ? { [restart]: 0 } : {};
   const nextPurchase = restart === "buy" ? { buyDealDone: false, buyStatus: "", quizDone: false, buyQuizResume: "" } : {};
   const nextSale = restart === "sell" ? { sellStatus: "", sellQuizDone: false } : {};
+  const purchased = !sell ? bookedHome(state).address : "";
+  const addresses = propertyAddresses(state);
   set({
     tab: goal,
-    ...(sell ? { sold: true, hasAddress: false, ownedAddress: "", sellingToo: false }
-      : { sold: false, buyDealDone: true, showSell: true, hasAddress: true, ownedAddress: PURCHASED_HOME_ADDRESS }),
+    ...(sell ? { sold:true, hasAddress:false, ownedAddresses:addresses, sellingToo:false }
+      : { ...switchProperty(state, purchased, [...new Set([purchased, ...addresses])]), sold:false, buyDealDone:true, showSell:true }),
     ...nextPurchase,
     ...nextSale,
-    addrPage: 0,
+    addrPage: sell ? state.addrPage : 0,
     planDone: planDone.includes(key) ? planDone : [...planDone, key],
     planCursor: { ...state.planCursor, ...reset, [goal]: sell ? step : step + 1 },
     planFrom: { ...state.planFrom, ...reset, [goal]: Math.max(step, state.planFrom?.[goal] ?? 0) },
@@ -567,7 +577,7 @@ function prototypePlanScreen(id, title, body, group) {
 prototypePlanScreen("sell-publish", "Разместить объявление", () => `
   <h1 class="h25">Продать квартиру</h1>
   <p class="m20">Проверьте адрес и цену перед публикацией.</p>
-  <div class="card plan-route-card"><b>${quizFieldValue(state.quizAddress || "Проспект Славы, 51")}</b><p>${quizFieldValue(state.salePrice || "22 800 000")} ₽</p></div>
+  <div class="card plan-route-card"><b>${quizFieldValue(selectedPropertyAddress(state) || state.quizAddress || "Укажите адрес")}</b><p>${quizFieldValue(state.salePrice || "22 800 000")} ₽</p></div>
   <button class="btn primary" data-publish>Опубликовать объявление</button>`, "Мой дом");
 prototypePlanScreen("sell-messages", "Мессенджер", () => `
   <h1 class="h25">Сообщения покупателей</h1>
@@ -584,7 +594,7 @@ prototypePlanScreen("buy-mortgage-approval", "Ипотека на покупку
   <button class="btn primary" data-mortgage-request>Отправить заявку</button>`, "Ипотека");
 
 document.addEventListener("click", (event) => {
-  const action = event.target.closest(".phone :is([data-publish], [data-deal-ok], [data-deal-next], [data-preapproved], [data-mortgage-request], [data-buy-ks], [data-viewing-review], [data-plan-complete])");
+  const action = event.target.closest(".phone :is([data-publish], [data-deal-ok], [data-deal-next], [data-preapproved], [data-mortgage-request], [data-viewing-review], [data-plan-complete])");
   if (!action) return;
   if (action.dataset.planComplete) {
     const [goal, index] = action.dataset.planComplete.split(":");
@@ -615,17 +625,17 @@ document.addEventListener("click", (event) => {
     go("buy-mortgage-approval");
   } else if (action.hasAttribute("data-mortgage-request")) {
     finishBuyerMortgage();
-  } else if (action.hasAttribute("data-buy-ks")) {
+  } else if (action.dataset.viewingReview === "bad") {
+    set({ buyViewingReview:"bad" }, false);
     openKsFor("buy");
-  } else {
-    if (action.dataset.viewingReview === "good") completePlanStep("buy", 4);
-    updatePlanOnHome(action.dataset.viewingReview === "good" ? "buy-opportunities" : "", { buyViewingReview: action.dataset.viewingReview });
+  } else if (action.dataset.viewingReview === "good") {
+    completePlanStep("buy", 4);
+    updatePlanOnHome("buy-opportunities", { buyViewingReview:"good" });
   }
 });
 
 
-// Внешние ссылки (шаг «Снимитесь с регистрации», ссылки на карте) открываются внутри телефона
-// на экране с верхней панелью и кнопкой «Закрыть», а не в новой вкладке.
+// Для ссылок карты показываем внутренний предпросмотр. Госуслуги открываются напрямую.
 const WEB_PAGES = {
   "www.gosuslugi.ru": ["Снятие с регистрации", "Подайте заявление на снятие с регистрационного учёта по месту жительства. Это нужно сделать перед продажей жилья."],
 };
@@ -645,7 +655,7 @@ screen("web-view", {
 });
 document.addEventListener("click", event => {
   const link = event.target.closest(".phone a[href^='http']");
-  if (!link) return;
+  if (!link || link.dataset.plan === "sell:6") return;
   event.preventDefault();
   event.stopPropagation();
   const plan = link.dataset.plan;
