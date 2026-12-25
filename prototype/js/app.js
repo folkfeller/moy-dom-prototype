@@ -707,7 +707,11 @@ document.addEventListener("click", (e) => {
     const patch = JSON.parse(el.dataset.set);
     // data-soft: меняется только содержимое экрана ниже, без перерисовки всего экрана (цель в онбординге)
     if (el.hasAttribute("data-soft")) { set(patch, false); softRender(); }
-    else if (currentId === "home" && patch.tab && patch.tab !== state.tab) { set(patch, false); render(); }
+    else if (currentId === "home" && patch.tab && patch.tab !== state.tab) {
+      if (state.tab === "sell" && !state.sold && state.hasAddress !== false) patch.showSell = true;
+      set(patch, false);
+      render();
+    }
     else set(patch, !el.dataset.go || el.dataset.go === currentId);
   }
   if (el.dataset.toast) toast(el.dataset.toast);

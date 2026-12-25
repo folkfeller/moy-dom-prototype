@@ -32,6 +32,7 @@ check('No-address owner sees blurred costs and add-address action', 'SCREENS.hom
 check('Zero budget keeps discovery even after completing quiz', 'buyOpps({...DEFAULT_STATE,savings:"0",quizDone:true,obPassed:["ob-buy-terms"]}).includes("Присмотреть новое жильё")');
 check('Two districts are summarized in the chip', 'buyLocationLabel({...DEFAULT_STATE,quizDistricts:["Фрунзенский","Московский"]}).replaceAll(" "," ") === "2 района"');
 check('Purchase header uses the booked listing address, independent of owned home', 'heroAddressSlides({...DEFAULT_STATE,onboarded:true,tab:"buy",buyStatus:"book",bookedListing:"3"})[0] === BUY_LISTINGS[2].address');
+check('Sale tab remains available when an owner switches to buying', 'SCREENS.home.html({...DEFAULT_STATE,onboarded:true,goal:"own",tab:"buy",hasAddress:true}).includes(\'>Продать</button>\')');
 check('Changing address isolates policy and sale cursor', '(() => {const a={...DEFAULT_STATE,insured:true,planCursor:{sell:5,buy:3}}; const b={...a,...switchProperty(a,HERO_ADDRESSES[1])}; const c=switchProperty(b,HERO_ADDRESSES[0]); return !b.insured && !b.planCursor.sell && b.planCursor.buy===3 && c.insured && c.planCursor.sell===5;})()');
 check('No-address sale preview is inert', 'SCREENS.home.html({...DEFAULT_STATE,hasAddress:false,tab:"sell"}).includes("inert aria-hidden")');
 check('All moving contractors exist', '["Яндекс Доставка","ГрузовичкоФ","Газелькин"].every(name=>movingHelp(DEFAULT_STATE).includes(name))');

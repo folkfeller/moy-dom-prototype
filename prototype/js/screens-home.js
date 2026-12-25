@@ -412,8 +412,9 @@ screen("home", {
     const geo = saving ? "Сберегаете или покупаете новое жильё?" : tab === "buy" ? "Ваш план на жильё" : "Укажите адрес";
     if (!hasAddress && !afterSale && tab === "sell") body = `<div class="address-required"><div class="address-preview" inert aria-hidden="true">${body}</div><div class="address-required-prompt"><h2 class="h25">Добавьте адрес жилья</h2><p class="m20">Покажем оценку и план продажи</p><button class="btn primary" data-go="add-address" data-set='{"addressFromHome":true}'>Добавить адрес</button></div></div>`;
     const noAddressOwner = !hasAddress && (s.goal === "own" || tab === "own");
-    const includeSell = !noAddressOwner && (!hasAddress || tab === "sell" || s.showSell || s.goal === "sell" || tab === "own" && s.goal === "own");
-    return `${hero({ tab, geo, editGeo: !afterSale && tab !== "buy", dot: s.sold ? 0 : s.addrPage, addresses:heroAddressSlides(effective), includeSell, includeOwn:hasAddress || noAddressOwner, afterSale, night: s.night, season: s.heroSeason })}<main class="sheet-body${saving ? " after-sale" : ""}">${body}</main>${aviAction(tab)}${UI.homeIndicator()}`;
+    const includeSell = !noAddressOwner && (!hasAddress || tab === "sell" || s.showSell || s.sellingToo || s.goal === "sell" || s.goal === "own");
+    const addressPage = afterSale || tab === "buy" ? 0 : s.addrPage;
+    return `${hero({ tab, geo, editGeo: !afterSale && tab !== "buy", dot: addressPage, addresses:heroAddressSlides(effective), includeSell, includeOwn:hasAddress || noAddressOwner, afterSale, night: s.night, season: s.heroSeason })}<main class="sheet-body${saving ? " after-sale" : ""}">${body}</main>${aviAction(tab)}${UI.homeIndicator()}`;
   },
 });
 
